@@ -1,0 +1,27 @@
+[
+  {
+    "url_gambar": "https://example.com/images/legenda-danau-toba.jpg",
+    "judul": "Legenda Danau Toba",
+    "link_cerita": "https://example.com/cerita/legenda-danau-toba"
+  },
+  {
+    "url_gambar": "https://example.com/images/malin-kundang.jpg",
+    "judul": "Kisah Malin Kundang",
+    "link_cerita": "https://example.com/cerita/malin-kundang"
+  },
+  {
+    "url_gambar": "https://example.com/images/timun-mas.jpg",
+    "judul": "Petualangan Timun Mas",
+    "link_cerita": "https://example.com/cerita/timun-mas"
+  },
+  {
+    "url_gambar": "https://example.com/images/bawang-merah-bawang-putih.jpg",
+    "judul": "Bawang Merah dan Bawang Putih",
+    "link_cerita": "https://example.com/cerita/bawang-merah-bawang-putih"
+  },
+  {
+    "url_gambar": "https://example.com/images/sangkuriang.jpg",
+    "judul": "Legenda Sangkuriang dan Tangkuban Perahu",
+    "link_cerita": "https://example.com/cerita/sangkuriang"
+  }
+]
