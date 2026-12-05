@@ -2,7 +2,7 @@
 <html lang="id"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran Studio — V9</title>
+  <title>PetaPikiran Studio — 10</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <style>
@@ -1489,1130 +1489,180 @@ function jsonOut(obj) {
         isConnected: false,
         isCollabSession: false,
         isSyncing: false,
-        syncTimer: null
+        isPolling: false,
+        lastRemoteUpdatedAt: '',
+        lastLocalChangeAt: 0,
+        syncTimer: null,
+        pollTimer: null
       };
 
-      // Palet Warna Kurasi Modern (Background, Border, Teks)
-      const COLOR_PALETTE = [
-        { id: 'indigo', bg: '#4f46e5', border: '#3730a3', text: '#ffffff', edge: '#6366f1' },
-        { id: 'sky',    bg: '#0284c7', border: '#0369a1', text: '#ffffff', edge: '#0ea5e9' },
-        { id: 'emerald',bg: '#059669', border: '#047857', text: '#ffffff', edge: '#10b981' },
-        { id: 'amber',  bg: '#d97706', border: '#b45309', text: '#ffffff', edge: '#f59e0b' },
-        { id: 'rose',   bg: '#e11d48', border: '#be123c', text: '#ffffff', edge: '#f43f5e' },
-        { id: 'purple', bg: '#7c3aed', border: '#6d28d9', text: '#ffffff', edge: '#8b5cf6' },
-        { id: 'soft-indigo',  bg: '#eef2ff', border: '#818cf8', text: '#1e1b4b', edge: '#6366f1' },
-        { id: 'soft-sky',     bg: '#e0f2fe', border: '#38bdf8', text: '#0c4a6e', edge: '#0ea5e9' },
-        { id: 'soft-emerald', bg: '#d1fae5', border: '#34d399', text: '#064e3b', edge: '#10b981' },
-        { id: 'soft-amber',   bg: '#fef3c7', border: '#fbbf24', text: '#78350f', edge: '#f59e0b' },
-        { id: 'soft-rose',    bg: '#ffe4e6', border: '#fb7185', text: '#881337', edge: '#f43f5e' },
-        { id: 'neutral',      bg: '#ffffff', border: '#cbd5e1', text: '#0f172a', edge: '#94a3b8' }
-      ];
-
-      // Katalog Ikon Lengkap per Kategori (Dirender via Twemoji Online)
-      const EMOJI_CATEGORIES = [
-        {
-          id: 'populer',
-          label: 'Populer',
-          items: ['', '💡', '🎯', '🚀', '📌', '✅', '⭐', '🔥', '📊', '🧠', '⚡', '📅', '📝', '📁', '🔍', '⚙️', '💎', '🏆', '💰', '📈', '🎨', '💻', '📱', '🌐', '🤝', '👥', '❤️', '⚠️', '❓', '🎉']
-        },
-        {
-          id: 'bisnis',
-          label: 'Bisnis',
-          items: ['💼', '🏢', '🏦', '💳', '💵', '💸', '📉', '📋', '🗂️', '📂', '📑', '🧾', '✉️', '📧', '📦', '🚚', '🛒', '🏷️', '📣', '📢', '🎙️', '🤝', '✍️', '🔑', '🔒', '🛡️', '⚖️', '🏛️', '🌍', '🧭']
-        },
-        {
-          id: 'teknologi',
-          label: 'Teknologi',
-          items: ['🖥️', '⌨️', '🖱️', '🖨️', '💾', '💿', '📡', '🔋', '🔌', '🛠️', '🔧', '🔨', '🔩', '🧪', '🧬', '🔬', '🔭', '🤖', '👾', '🎮', '🕹️', '📷', '📹', '🎬', '🎧', '🎵', '📶', '☁️', '🔗', '🧩']
-        },
-        {
-          id: 'status',
-          label: 'Simbol',
-          items: ['✔️', '❌', '⭕', '❗', '‼️', '⁉️', '💯', '➕', '➖', '➗', '✖️', '➡️', '⬅️', '⬆️', '⬇️', '🔄', '🔁', '🔀', '▶️', '⏸️', '⏹️', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚫', '⚪', '🚩']
-        },
-        {
-          id: 'edukasi',
-          label: 'Edukasi',
-          items: ['📚', '📖', '📓', '📒', '📕', '📗', '📘', '📙', '🎓', '🏫', '✏️', '🖊️', '🖍️', '📐', '📏', '📎', '🖇️', '✂️', '🗑️', '⏰', '⏱️', '⏳', '🗓️', '🏅', '🥇', '🥈', '🥉', '🎗️', '🎁', '🎈']
-        },
-        {
-          id: 'alam',
-          label: 'Ekspresi',
-          items: ['😀', '😃', '😄', '😁', '🤩', '🥳', '😎', '🤓', '🧐', '🤔', '🫡', '👍', '👎', '👏', '🙌', '🙏', '💪', '👀', '🌟', '✨', '☀️', '🌈', '🌊', '🌱', '🌿', '🍀', '🌸', '🍎', '☕', '🍕']
-        }
-      ];
-
-      let activeEmojiCategory = 'populer';
-
-      // Helper merender Twemoji SVG dengan aman
-      function parseTwemojiSafe(targetEl) {
-        if (window.twemoji && typeof window.twemoji.parse === 'function') {
-          try {
-            window.twemoji.parse(targetEl, {
-              folder: 'svg',
-              ext: '.svg',
-              base: 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/'
-            });
-          } catch (_) {}
-        }
-      }
-
-      // Data Contoh Awal yang Informatif
-      function createDefaultSampleData() {
-        return {
-          title: 'Rencana Peluncuran Produk Digital',
-          nodes: {
-            'root': {
-              id: 'root',
-              parentId: null,
-              text: 'Peluncuran Aplikasi Baru',
-              x: 0,
-              y: 0,
-              color: 'indigo',
-              shape: 'rounded',
-              icon: '🚀',
-              note: 'Target rilis kuartal ini dengan fokus pada pengalaman pengguna.',
-              collapsed: false
-            },
-            'n1': {
-              id: 'n1',
-              parentId: 'root',
-              text: 'Riset & Strategi',
-              x: -280,
-              y: -140,
-              color: 'soft-sky',
-              shape: 'rounded',
-              icon: '🧠',
-              note: 'Wawancara 20 calon pengguna & analisis kompetitor.',
-              collapsed: false
-            },
-            'n1_1': {
-              id: 'n1_1',
-              parentId: 'n1',
-              text: 'Validasi Masalah Pasar',
-              x: -540,
-              y: -200,
-              color: 'neutral',
-              shape: 'card',
-              icon: '🎯',
-              note: '',
-              collapsed: false
-            },
-            'n1_2': {
-              id: 'n1_2',
-              parentId: 'n1',
-              text: 'Penentuan Fitur MVP',
-              x: -540,
-              y: -90,
-              color: 'neutral',
-              shape: 'card',
-              icon: '✅',
-              note: '',
-              collapsed: false
-            },
-            'n2': {
-              id: 'n2',
-              parentId: 'root',
-              text: 'Desain & Pengembangan',
-              x: 290,
-              y: -130,
-              color: 'soft-emerald',
-              shape: 'rounded',
-              icon: '⚡',
-              note: 'Sprint mingguan setiap hari Senin.',
-              collapsed: false
-            },
-            'n2_1': {
-              id: 'n2_1',
-              parentId: 'n2',
-              text: 'Prototipe UI/UX Interaktif',
-              x: 560,
-              y: -190,
-              color: 'neutral',
-              shape: 'pill',
-              icon: '💡',
-              note: '',
-              collapsed: false
-            },
-            'n2_2': {
-              id: 'n2_2',
-              parentId: 'n2',
-              text: 'Pengujian Performa & Keamanan',
-              x: 560,
-              y: -75,
-              color: 'neutral',
-              shape: 'pill',
-              icon: '🔥',
-              note: '',
-              collapsed: false
-            },
-            'n3': {
-              id: 'n3',
-              parentId: 'root',
-              text: 'Pemasaran & Distribusi',
-              x: 280,
-              y: 140,
-              color: 'soft-amber',
-              shape: 'rounded',
-              icon: '📊',
-              note: 'Kampanye pra-peluncuran 2 minggu sebelumnya.',
-              collapsed: false
-            },
-            'n3_1': {
-              id: 'n3_1',
-              parentId: 'n3',
-              text: 'Landing Page & Waitlist',
-              x: 550,
-              y: 140,
-              color: 'neutral',
-              shape: 'card',
-              icon: '📌',
-              note: '',
-              collapsed: false
-            },
-            'n4': {
-              id: 'n4',
-              parentId: 'root',
-              text: 'Evaluasi & Metrik KPI',
-              x: -280,
-              y: 130,
-              color: 'soft-rose',
-              shape: 'rounded',
-              icon: '⭐',
-              note: 'Pantau retensi hari ke-7 dan kepuasan pengguna.',
-              collapsed: false
-            }
-          }
-        };
-      }
-
-      // State Aplikasi
-      let state = {
-        title: 'Peta Pikiran Baru',
+      // State Utama Peta Pikiran
+      const state = {
+        title: 'Peta Pikiran Proyek',
         nodes: {},
         selectedId: 'root',
         editingId: null,
-        searchQuery: '',
-        layoutMode: 'radial',
-        view: {
-          x: window.innerWidth / 2,
-          y: window.innerHeight / 2,
-          scale: 1
-        }
+        layoutMode: 'horizontal',
+        viewport: { x: 0, y: 0, scale: 1 },
+        history: [],
+        future: [],
+        clipboard: null,
+        searchQuery: ''
       };
 
-      // Riwayat Undo & Redo
-      let undoStack = [];
-      let redoStack = [];
-      const MAX_HISTORY = 40;
-      let clipboardSubtree = null;
-
-      // Referensi Elemen DOM
+      // Referensi Elemen DOM Utama
       const viewportEl = document.getElementById('viewport');
       const worldEl = document.getElementById('world');
       const edgesSvgEl = document.getElementById('edges-svg');
       const nodesLayerEl = document.getElementById('nodes-layer');
       const titleInputEl = document.getElementById('project-title');
-      const saveTextEl = document.getElementById('save-text');
-      const saveDotEl = document.getElementById('save-dot');
-      const zoomLabelEl = document.getElementById('zoom-label');
       const searchInputEl = document.getElementById('search-input');
+      const saveDotEl = document.getElementById('save-dot');
+      const saveTextEl = document.getElementById('save-text');
+      const zoomLabelEl = document.getElementById('zoom-label');
+      const inspectorPanelEl = document.getElementById('inspector-panel');
 
-      // Inspektor Elemen
-      const inspectorPanel = document.getElementById('inspector-panel');
-      const inspText = document.getElementById('insp-text');
-      const inspColors = document.getElementById('insp-colors');
-      const inspShapes = document.getElementById('insp-shapes');
-      const inspEmojiCats = document.getElementById('insp-emoji-cats');
-      const inspEmojis = document.getElementById('insp-emojis');
-      const inspNote = document.getElementById('insp-note');
+      // Palet Warna Node
+      const COLOR_PALETTE = {
+        indigo: { bg: '#4f46e5', border: '#3730a3', text: '#ffffff', edge: '#4f46e5' },
+        sky: { bg: '#0284c7', border: '#0369a1', text: '#ffffff', edge: '#0ea5e9' },
+        emerald: { bg: '#059669', border: '#047857', text: '#ffffff', edge: '#10b981' },
+        amber: { bg: '#d97706', border: '#b45309', text: '#ffffff', edge: '#f59e0b' },
+        rose: { bg: '#e11d48', border: '#be123c', text: '#ffffff', edge: '#f43f5e' },
+        purple: { bg: '#7c3aed', border: '#6d28d9', text: '#ffffff', edge: '#8b5cf6' },
+        'soft-indigo': { bg: '#eef2ff', border: '#818cf8', text: '#1e1b4b', edge: '#6366f1' },
+        'soft-sky': { bg: '#e0f2fe', border: '#38bdf8', text: '#0c4a6e', edge: '#0ea5e9' },
+        'soft-emerald': { bg: '#d1fae5', border: '#34d399', text: '#064e3b', edge: '#10b981' },
+        'soft-amber': { bg: '#fef3c7', border: '#fbbf24', text: '#78350f', edge: '#f59e0b' },
+        'soft-rose': { bg: '#ffe4e6', border: '#fb7185', text: '#881337', edge: '#f43f5e' },
+        neutral: { bg: '#ffffff', border: '#cbd5e1', text: '#0f172a', edge: '#94a3b8' }
+      };
 
-      // ========================================================================
-      // UTILITAS HIERARKI & EXPORT NATIVE .DOCX / .XLSX (OOXML ZIP GENERATOR)
-      // ========================================================================
-      function escapeXmlStr(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&apos;');
+      const EMOJI_CATEGORIES = {
+        populer: ['', '💡', '🎯', '🚀', '📌', '✅', '⭐', '🔥', '📊', '🧠', '⚡', '📅', '📝', '📁', '🔍', '⚙️', '💎', '🏆', '💰', '📈', '🎨', '💻', '📱', '🌐', '🤝', '👥', '❤️', '⚠️', '❓', '🎉'],
+        bisnis: ['💼', '📈', '📉', '📊', '💰', '💳', '🏦', '🏢', '🤝', '📋', '📌', '📍', '🗂️', '🗃️', '📅', '⏰', '🎯', '🏆', '🥇', '📣', '📢', '🛒', '📦', '🚚', '🧾', '⚖️', '🔑', '🛡️', '🌐', '📞'],
+        teknologi: ['💻', '🖥️', '📱', '⌨️', '🖱️', '🖨️', '💾', '💿', '📡', '🔋', '🔌', '⚙️', '🛠️', '🔧', '🔩', '🤖', '🧬', '🔬', '🔭', '🧪', '🛰️', '🚀', '☁️', '🔒', '🔓', '📶', '🎮', '🕹️', '🎧', '📷'],
+        status: ['✅', '☑️', '✔️', '❌', '❎', '⚠️', '🚫', '⛔', '❓', '❗', '‼️', '💯', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚪', '⚫', '🔺', '🔻', '▶️', '⏸️', '⏹️', '🔄', '➕', '➖', '➡️', '⬆️'],
+        edukasi: ['📚', '📖', '📝', '✏️', '🖊️', '🖍️', '📐', '📏', '🎓', '🏫', '🧠', '💡', '🔍', '🔎', '🗂️', '📰', '📄', '📑', '🔖', '🏷️', '🧮', '🌍', '🗺️', '🧭', '🏛️', '🎭', '🎨', '🎵', '🎬', '🏅'],
+        alam: ['😀', '😎', '🤔', '🥳', '🤩', '🙌', '👏', '👍', '💪', '🌟', '⭐', '✨', '🔥', '💥', '🌈', '☀️', '🌙', '⚡', '🌊', '🌱', '🌿', '🍀', '🌲', '🌻', '🍎', '☕', '🍕', '🎁', '🎈', '🎉']
+      };
+
+      function showToast(msg) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = msg;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 2600);
       }
 
-      // Tabel CRC32 untuk arsip ZIP OOXML (.docx / .xlsx) mandiri
-      const CRC32_TABLE = (() => {
-        const table = new Uint32Array(256);
-        for (let i = 0; i < 256; i++) {
-          let c = i;
-          for (let k = 0; k < 8; k++) {
-            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-          }
-          table[i] = c >>> 0;
-        }
-        return table;
-      })();
-
-      function computeCrc32(bytes) {
-        let crc = 0xffffffff;
-        for (let i = 0; i < bytes.length; i++) {
-          crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-        }
-        return (crc ^ 0xffffffff) >>> 0;
+      function generateId() {
+        return 'node_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
       }
 
-      function createZipBlob(files, mimeType) {
-        const enc = new TextEncoder();
-        const localParts = [];
-        const centralParts = [];
-        let offset = 0;
-
-        files.forEach(file => {
-          const nameBytes = enc.encode(file.name);
-          const dataBytes = typeof file.content === 'string' ? enc.encode(file.content) : file.content;
-          const crc = computeCrc32(dataBytes);
-          const size = dataBytes.length;
-
-          // Local File Header (30 bytes + filename)
-          const localHeader = new ArrayBuffer(30 + nameBytes.length);
-          const lv = new DataView(localHeader);
-          lv.setUint32(0, 0x04034b50, true);
-          lv.setUint16(4, 20, true);
-          lv.setUint16(6, 0x0800, true); // UTF-8 flag
-          lv.setUint16(8, 0, true);      // STORE (uncompressed)
-          lv.setUint16(10, 0, true);
-          lv.setUint16(12, 0, true);
-          lv.setUint32(14, crc, true);
-          lv.setUint32(18, size, true);
-          lv.setUint32(22, size, true);
-          lv.setUint16(26, nameBytes.length, true);
-          lv.setUint16(28, 0, true);
-          new Uint8Array(localHeader, 30).set(nameBytes);
-
-          localParts.push(new Uint8Array(localHeader), dataBytes);
-
-          // Central Directory Header (46 bytes + filename)
-          const centralHeader = new ArrayBuffer(46 + nameBytes.length);
-          const cv = new DataView(centralHeader);
-          cv.setUint32(0, 0x02014b50, true);
-          cv.setUint16(4, 20, true);
-          cv.setUint16(6, 20, true);
-          cv.setUint16(8, 0x0800, true);
-          cv.setUint16(10, 0, true);
-          cv.setUint16(12, 0, true);
-          cv.setUint16(14, 0, true);
-          cv.setUint32(16, crc, true);
-          cv.setUint32(20, size, true);
-          cv.setUint32(24, size, true);
-          cv.setUint16(28, nameBytes.length, true);
-          cv.setUint16(30, 0, true);
-          cv.setUint16(32, 0, true);
-          cv.setUint16(34, 0, true);
-          cv.setUint16(36, 0, true);
-          cv.setUint32(38, 0, true);
-          cv.setUint32(42, offset, true);
-          new Uint8Array(centralHeader, 46).set(nameBytes);
-
-          centralParts.push(new Uint8Array(centralHeader));
-          offset += 30 + nameBytes.length + size;
-        });
-
-        const centralSize = centralParts.reduce((acc, b) => acc + b.length, 0);
-        const eocd = new ArrayBuffer(22);
-        const ev = new DataView(eocd);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(4, 0, true);
-        ev.setUint16(6, 0, true);
-        ev.setUint16(8, files.length, true);
-        ev.setUint16(10, files.length, true);
-        ev.setUint32(12, centralSize, true);
-        ev.setUint32(16, offset, true);
-        ev.setUint16(20, 0, true);
-
-        return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: mimeType });
+      function getColorObj(colorKey) {
+        return COLOR_PALETTE[colorKey] || COLOR_PALETTE.neutral;
       }
 
-      function buildFlattenedHierarchyRows() {
-        const rows = [];
-        const root = state.nodes['root'];
-        if (!root) return rows;
-
-        function traverse(node, level, numbering, parentTitle) {
-          rows.push({
-            id: node.id,
-            level,
-            numbering,
-            parentTitle,
-            icon: node.icon || '',
-            text: node.text || '',
-            note: node.note || '',
-            color: node.color || 'neutral'
-          });
-          const children = getChildren(node.id);
-          children.forEach((child, idx) => {
-            const nextNum = numbering ? `${numbering}.${idx + 1}` : `${idx + 1}`;
-            traverse(child, level + 1, nextNum, (node.text || '').replace(/\n+/g, ' '));
-          });
-        }
-
-        traverse(root, 0, '', '-');
-        return rows;
-      }
-
-      function buildWordRunsXml(text, opts = {}) {
-        const lines = String(text || '').split('\n');
-        const rPrParts = [];
-        if (opts.bold) rPrParts.push('<w:b/>');
-        if (opts.italic) rPrParts.push('<w:i/>');
-        if (opts.color) rPrParts.push(`<w:color w:val="${opts.color}"/>`);
-        if (opts.size) rPrParts.push(`<w:sz w:val="${opts.size}"/><w:szCs w:val="${opts.size}"/>`);
-        const rPr = rPrParts.length ? `<w:rPr>${rPrParts.join('')}</w:rPr>` : '';
-
-        return lines.map((line, idx) => {
-          const brXml = idx > 0 ? '<w:br/>' : '';
-          return `<w:r>${rPr}${brXml}<w:t xml:space="preserve">${escapeXmlStr(line)}</w:t></w:r>`;
-        }).join('');
-      }
-
-      function exportToWord() {
-        const rows = buildFlattenedHierarchyRows();
-        if (rows.length === 0) return;
-
-        const docTitle = state.title || 'Peta Pikiran';
-        const dateStr = new Date().toLocaleDateString('id-ID', {
-          day: 'numeric', month: 'long', year: 'numeric'
-        });
-
-        let bodyParagraphsXml = `
-          <w:p>
-            <w:pPr><w:spacing w:after="60"/></w:pPr>
-            ${buildWordRunsXml(docTitle, { bold: true, size: 36, color: '0F172A' })}
-          </w:p>
-          <w:p>
-            <w:pPr>
-              <w:pBdr><w:bottom w:val="single" w:sz="6" w:space="6" w:color="CBD5E1"/></w:pBdr>
-              <w:spacing w:after="220"/>
-            </w:pPr>
-            ${buildWordRunsXml(`Diekspor dari PetaPikiran Studio • ${dateStr} • Total ${rows.length} Topik`, { size: 19, color: '64748B' })}
-          </w:p>
-        `;
-
-        rows.forEach(item => {
-          const iconPrefix = item.icon ? `${item.icon} ` : '';
-          if (item.level === 0) {
-            bodyParagraphsXml += `
-              <w:p>
-                <w:pPr>
-                  <w:pBdr><w:left w:val="single" w:sz="24" w:space="10" w:color="4F46E5"/></w:pBdr>
-                  <w:shd w:val="clear" w:color="auto" w:fill="EEF2FF"/>
-                  <w:spacing w:before="120" w:after="${item.note ? '60' : '180'}"/>
-                </w:pPr>
-                ${buildWordRunsXml(`${iconPrefix}${item.text}`, { bold: true, size: 28, color: '1E1B4B' })}
-              </w:p>
-            `;
-            if (item.note) {
-              bodyParagraphsXml += `
-                <w:p>
-                  <w:pPr>
-                    <w:pBdr><w:left w:val="single" w:sz="24" w:space="10" w:color="4F46E5"/></w:pBdr>
-                    <w:shd w:val="clear" w:color="auto" w:fill="EEF2FF"/>
-                    <w:spacing w:after="180"/>
-                  </w:pPr>
-                  ${buildWordRunsXml(`Catatan: ${item.note}`, { size: 20, color: '475569' })}
-                </w:p>
-              `;
-            }
-          } else {
-            const leftIndentTwips = (item.level - 1) * 360;
-            const sizeHalfPt = item.level === 1 ? 25 : (item.level === 2 ? 22 : 21);
-            const isBold = item.level <= 2;
-
-            bodyParagraphsXml += `
-              <w:p>
-                <w:pPr>
-                  <w:ind w:left="${leftIndentTwips}"/>
-                  <w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="CBD5E1"/></w:pBdr>
-                  <w:spacing w:before="${item.level === 1 ? '140' : '60'}" w:after="${item.note ? '40' : '80'}"/>
-                </w:pPr>
-                ${buildWordRunsXml(`${item.numbering}. `, { bold: true, size: sizeHalfPt, color: '4F46E5' })}
-                ${buildWordRunsXml(`${iconPrefix}${item.text}`, { bold: isBold, size: sizeHalfPt, color: '0F172A' })}
-              </w:p>
-            `;
-
-            if (item.note) {
-              bodyParagraphsXml += `
-                <w:p>
-                  <w:pPr>
-                    <w:ind w:left="${leftIndentTwips}"/>
-                    <w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="CBD5E1"/></w:pBdr>
-                    <w:spacing w:after="90"/>
-                  </w:pPr>
-                  ${buildWordRunsXml(`📝 ${item.note}`, { size: 19, color: '475569' })}
-                </w:p>
-              `;
-            }
-          }
-        });
-
-        const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
-</Types>`;
-
-        const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>`;
-
-        const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>`;
-
-        const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:docDefaults>
-    <w:rPrDefault>
-      <w:rPr>
-        <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
-        <w:sz w:val="22"/>
-        <w:szCs w:val="22"/>
-      </w:rPr>
-    </w:rPrDefault>
-  </w:docDefaults>
-</w:styles>`;
-
-        const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:body>
-    ${bodyParagraphsXml}
-    <w:sectPr>
-      <w:pgSz w:w="11906" w:h="16838"/>
-      <w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/>
-    </w:sectPr>
-  </w:body>
-</w:document>`;
-
-        const docxBlob = createZipBlob([
-          { name: '[Content_Types].xml', content: contentTypesXml },
-          { name: '_rels/.rels', content: rootRelsXml },
-          { name: 'word/_rels/document.xml.rels', content: docRelsXml },
-          { name: 'word/styles.xml', content: stylesXml },
-          { name: 'word/document.xml', content: documentXml }
-        ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-
-        const url = URL.createObjectURL(docxBlob);
-        const safeName = (state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${safeName}.docx`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Dokumen Word (.docx) berhasil diunduh');
-      }
-
-      function getExcelColName(colIndexZeroBased) {
-        let name = '';
-        let n = colIndexZeroBased + 1;
-        while (n > 0) {
-          const rem = (n - 1) % 26;
-          name = String.fromCharCode(65 + rem) + name;
-          n = Math.floor((n - 1) / 26);
-        }
-        return name;
-      }
-
-      function makeExcelInlineCellXml(colIdx, rowNum, styleIdx, text) {
-        const ref = `${getExcelColName(colIdx)}${rowNum}`;
-        if (text === null || text === undefined || text === '') {
-          return `<c r="${ref}" s="${styleIdx}"/>`;
-        }
-        return `<c r="${ref}" s="${styleIdx}" t="inlineStr"><is><t xml:space="preserve">${escapeXmlStr(text)}</t></is></c>`;
-      }
-
-      function exportToExcel() {
-        const rows = buildFlattenedHierarchyRows();
-        if (rows.length === 0) return;
-
-        const docTitle = state.title || 'Peta Pikiran';
-        const maxDepth = rows.reduce((m, r) => Math.max(m, r.level), 0);
-        const totalCols = 4 + (maxDepth + 1);
-
-        // Definisi lebar kolom otomatis
-        let colsXml = '<cols>';
-        colsXml += '<col min="1" max="1" width="15" customWidth="1"/>'; // No. Struktur
-        colsXml += '<col min="2" max="2" width="10" customWidth="1"/>'; // Level
-        for (let lv = 0; lv <= maxDepth; lv++) {
-          const cNum = 3 + lv;
-          colsXml += `<col min="${cNum}" max="${cNum}" width="32" customWidth="1"/>`;
-        }
-        colsXml += `<col min="${3 + maxDepth + 1}" max="${3 + maxDepth + 1}" width="26" customWidth="1"/>`; // Induk Cabang
-        colsXml += `<col min="${3 + maxDepth + 2}" max="${3 + maxDepth + 2}" width="44" customWidth="1"/>`; // Catatan
-        colsXml += '</cols>';
-
-        let sheetRowsXml = '';
-
-        // Baris 1: Judul Utama (Style 1 = Title Banner)
-        let titleRowCells = makeExcelInlineCellXml(0, 1, 1, docTitle);
-        for (let c = 1; c < totalCols; c++) {
-          titleRowCells += makeExcelInlineCellXml(c, 1, 1, '');
-        }
-        sheetRowsXml += `<row r="1" ht="28" customHeight="1">${titleRowCells}</row>`;
-
-        // Baris 2: Header Tabel (Style 2 = Header Biru Indigo)
-        const headers = ['No. Struktur', 'Level'];
-        for (let lv = 0; lv <= maxDepth; lv++) {
-          headers.push(lv === 0 ? 'Topik Utama (Root)' : `Cabang Level ${lv}`);
-        }
-        headers.push('Induk Cabang', 'Catatan / Deskripsi');
-
-        const headerCells = headers.map((h, idx) => makeExcelInlineCellXml(idx, 2, 2, h)).join('');
-        sheetRowsXml += `<row r="2" ht="24" customHeight="1">${headerCells}</row>`;
-
-        // Baris 3+: Data Hierarki
-        rows.forEach((item, idx) => {
-          const excelRowNum = idx + 3;
-          const isAlt = idx % 2 === 1;
-          const baseStyle = isAlt ? 4 : 3;
-          const centerStyle = isAlt ? 6 : 5;
-          const boldStyle = isAlt ? 8 : 7;
-
-          let cells = '';
-          cells += makeExcelInlineCellXml(0, excelRowNum, centerStyle, item.numbering || '0');
-          cells += makeExcelInlineCellXml(1, excelRowNum, centerStyle, String(item.level));
-
-          for (let lv = 0; lv <= maxDepth; lv++) {
-            const colIdx = 2 + lv;
-            if (lv === item.level) {
-              const label = `${item.icon ? item.icon + ' ' : ''}${item.text}`;
-              cells += makeExcelInlineCellXml(colIdx, excelRowNum, item.level <= 1 ? boldStyle : baseStyle, label);
-            } else {
-              cells += makeExcelInlineCellXml(colIdx, excelRowNum, baseStyle, '');
-            }
-          }
-
-          cells += makeExcelInlineCellXml(2 + maxDepth + 1, excelRowNum, baseStyle, item.parentTitle);
-          cells += makeExcelInlineCellXml(2 + maxDepth + 2, excelRowNum, baseStyle, item.note);
-
-          const lineCount = Math.max(
-            (item.text || '').split('\n').length,
-            (item.note || '').split('\n').length
-          );
-          const rowHeight = Math.max(22, lineCount * 18 + 6);
-          sheetRowsXml += `<row r="${excelRowNum}" ht="${rowHeight}" customHeight="1">${cells}</row>`;
-        });
-
-        const lastColRef = `${getExcelColName(totalCols - 1)}1`;
-
-        const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-</Types>`;
-
-        const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>`;
-
-        const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-  <sheets>
-    <sheet name="Peta Pikiran" sheetId="1" r:id="rId1"/>
-  </sheets>
-</workbook>`;
-
-        const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>`;
-
-        const xlStylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="4">
-    <font><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
-    <font><b/><sz val="14"/><color rgb="FF1E1B4B"/><name val="Calibri"/></font>
-    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
-    <font><b/><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
-  </fonts>
-  <fills count="5">
-    <fill><patternFill patternType="none"/></fill>
-    <fill><patternFill patternType="gray125"/></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFEEF2FF"/><bgColor indexed="64"/></patternFill></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FF4F46E5"/><bgColor indexed="64"/></patternFill></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>
-  </fills>
-  <borders count="2">
-    <border><left/><right/><top/><bottom/><diagonal/></border>
-    <border>
-      <left style="thin"><color rgb="FFCBD5E1"/></left>
-      <right style="thin"><color rgb="FFCBD5E1"/></right>
-      <top style="thin"><color rgb="FFCBD5E1"/></top>
-      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
-      <diagonal/>
-    </border>
-  </borders>
-  <cellStyleXfs count="1">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
-  </cellStyleXfs>
-  <cellXfs count="9">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" leftIndent="1"/></xf>
-    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-  </cellXfs>
-</styleSheet>`;
-
-        const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  ${colsXml}
-  <sheetData>
-    ${sheetRowsXml}
-  </sheetData>
-  <mergeCells count="1">
-    <mergeCell ref="A1:${lastColRef}"/>
-  </mergeCells>
-</worksheet>`;
-
-        const xlsxBlob = createZipBlob([
-          { name: '[Content_Types].xml', content: contentTypesXml },
-          { name: '_rels/.rels', content: rootRelsXml },
-          { name: 'xl/workbook.xml', content: workbookXml },
-          { name: 'xl/_rels/workbook.xml.rels', content: workbookRelsXml },
-          { name: 'xl/styles.xml', content: xlStylesXml },
-          { name: 'xl/worksheets/sheet1.xml', content: worksheetXml }
-        ], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-
-        const url = URL.createObjectURL(xlsxBlob);
-        const safeName = (state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${safeName}.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Spreadsheet Excel (.xlsx) berhasil diunduh');
-      }
-
-      // ========================================================================
-      // INISIALISASI APLIKASI, TEMA & PENYIMPANAN LOCALSTORAGE (CACHE BROWSER)
-      // ========================================================================
-      function init() {
-        initTheme();
-        buildInspectorControls();
-
-        const loaded = loadFromStorage();
-        if (!loaded) {
-          const sample = createDefaultSampleData();
-          state.title = sample.title;
-          state.nodes = sample.nodes;
-          state.selectedId = 'root';
-          normalizeAllSiblingOrders();
-          saveToStorage(false);
-        } else {
-          normalizeAllSiblingOrders();
-        }
-
-        titleInputEl.value = state.title;
-        renderAll();
-        setTimeout(() => fitToScreen(false), 60);
-        bindEvents();
-      }
-
-      function initTheme() {
-        const savedTheme = localStorage.getItem(THEME_KEY);
-        if (savedTheme === 'dark') {
-          document.body.classList.add('dark-mode');
-          document.getElementById('icon-moon').style.display = 'none';
-          document.getElementById('icon-sun').style.display = 'block';
-        }
-      }
-
-      function toggleTheme() {
-        const isDark = document.body.classList.toggle('dark-mode');
-        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-        document.getElementById('icon-moon').style.display = isDark ? 'none' : 'block';
-        document.getElementById('icon-sun').style.display = isDark ? 'block' : 'none';
-        renderAll();
-      }
-
-      function saveToStorage(showIndicator = true) {
-        try {
-          const payload = {
-            version: 1,
-            updatedAt: new Date().toISOString(),
-            title: state.title,
-            nodes: state.nodes
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-          if (showIndicator) {
-            saveDotEl.style.background = 'var(--success)';
-            saveTextEl.textContent = driveState.isConnected
-              ? `Tersinkron ke Google Drive (${driveState.fileName || 'peta-pikiran.json'})`
-              : 'Tersimpan otomatis di cache browser';
-          }
-          scheduleGoogleDriveSync();
-        } catch (err) {
-          console.error('Gagal menyimpan ke localStorage:', err);
-          saveDotEl.style.background = 'var(--danger)';
-          saveTextEl.textContent = 'Peringatan: Cache browser penuh';
-        }
-      }
-
-      // ========================================================================
-      // INTEGRASI FOLDER GOOGLE DRIVE (APPS SCRIPT BRIDGE) & KOLABORASI (?edit=)
-      // ========================================================================
-      function generateRandomEditToken(len = 24) {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        const arr = new Uint8Array(len);
-        if (window.crypto && window.crypto.getRandomValues) {
-          window.crypto.getRandomValues(arr);
-        } else {
-          for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
-        }
-        return Array.from(arr, b => chars[b % chars.length]).join('');
-      }
-
-      function persistDriveConfig() {
-        try {
-          localStorage.setItem(GDRIVE_CONFIG_KEY, JSON.stringify({
-            gasUrl: driveState.gasUrl,
-            folderName: driveState.folderName,
-            fileId: driveState.fileId,
-            fileName: driveState.fileName,
-            editToken: driveState.editToken
-          }));
-        } catch (_) {}
-      }
-
-      function loadDriveConfig() {
-        try {
-          const raw = localStorage.getItem(GDRIVE_CONFIG_KEY);
-          if (raw) {
-            const cfg = JSON.parse(raw);
-            driveState.gasUrl = cfg.gasUrl || '';
-            driveState.folderName = cfg.folderName || '';
-            driveState.fileId = cfg.fileId || '';
-            driveState.fileName = cfg.fileName || '';
-            driveState.editToken = cfg.editToken || '';
-          }
-        } catch (_) {}
-      }
-
-      function buildShareEditUrl() {
-        if (!driveState.editToken) {
-          driveState.editToken = generateRandomEditToken(24);
-        }
-        const url = new URL(window.location.href);
-        url.searchParams.set('edit', driveState.editToken);
-        if (driveState.gasUrl) {
-          url.searchParams.set('gas', driveState.gasUrl);
-        }
-        if (driveState.fileId) {
-          url.searchParams.set('fileId', driveState.fileId);
-        }
-        return url.toString();
-      }
-
-      function applyEditTokenToCurrentUrl() {
-        const shareUrl = buildShareEditUrl();
-        try {
-          window.history.replaceState({}, '', shareUrl);
-        } catch (_) {}
-        const shareInput = document.getElementById('gdrive-share-url');
-        if (shareInput) shareInput.value = shareUrl;
-        persistDriveConfig();
-        return shareUrl;
-      }
-
-      async function initCollaborationFromUrl() {
-        loadDriveConfig();
-        const params = new URLSearchParams(window.location.search);
-        const urlEditToken = params.get('edit');
-        const urlGas = params.get('gas');
-        const urlFileId = params.get('fileId');
-
-        if (urlGas) {
-          driveState.gasUrl = urlGas;
-        }
-        if (urlFileId) {
-          driveState.fileId = urlFileId;
-        }
-        if (urlEditToken) {
-          driveState.editToken = urlEditToken;
-          driveState.isCollabSession = true;
-          const btnLabel = document.getElementById('gdrive-btn-label');
-          if (btnLabel) btnLabel.textContent = 'Edit Bersama';
-        }
-
-        persistDriveConfig();
-        updateDriveModalUI();
-
-        if (driveState.gasUrl) {
-          if (urlFileId || urlEditToken) {
-            await loadFileFromGasDrive({ fileId: urlFileId, token: urlEditToken });
-          } else {
-            await refreshGasDriveFileList(false);
-          }
-        } else if (urlEditToken) {
-          // Fallback cache lokal bila belum ada endpoint Apps Script
+      function parseTwemoji(el) {
+        if (window.twemoji && el) {
           try {
-            const sharedRaw = localStorage.getItem(`petapikiran_collab_${urlEditToken}`);
-            if (sharedRaw) {
-              const parsed = JSON.parse(sharedRaw);
-              if (parsed && parsed.nodes && parsed.nodes.root) {
-                state.title = parsed.title || state.title;
-                state.nodes = parsed.nodes;
-                titleInputEl.value = state.title;
-                normalizeAllSiblingOrders();
-                renderAll();
-              }
-            }
+            window.twemoji.parse(el, { folder: 'svg', ext: '.svg' });
           } catch (_) {}
         }
       }
 
-      function updateDriveModalUI() {
-        const gasInput = document.getElementById('gdrive-gas-url');
-        const folderNameEl = document.getElementById('gdrive-folder-name');
-        const fileNameEl = document.getElementById('gdrive-file-name');
-        const shareInput = document.getElementById('gdrive-share-url');
-        const btnLabel = document.getElementById('gdrive-btn-label');
-
-        if (gasInput && !gasInput.value && driveState.gasUrl) {
-          gasInput.value = driveState.gasUrl;
-        }
-
-        const safeFileName = ((state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')) + '.json';
-        if (folderNameEl) {
-          if (driveState.isConnected) {
-            folderNameEl.style.color = 'var(--success)';
-            folderNameEl.textContent = `Terhubung: ${driveState.folderName || 'Folder Drive'}`;
-          } else if (driveState.gasUrl) {
-            folderNameEl.style.color = 'var(--accent)';
-            folderNameEl.textContent = 'Menghubungkan...';
-          } else {
-            folderNameEl.style.color = 'var(--text-secondary)';
-            folderNameEl.textContent = 'Belum terhubung';
-          }
-        }
-
-        if (fileNameEl) {
-          fileNameEl.textContent = driveState.fileName || safeFileName;
-        }
-        if (shareInput) {
-          shareInput.value = buildShareEditUrl();
-        }
-        if (btnLabel && driveState.isConnected) {
-          btnLabel.textContent = driveState.isCollabSession ? 'Edit Bersama (Aktif)' : 'Drive Terhubung';
-        }
+      function pushHistory() {
+        state.history.push(JSON.stringify({ title: state.title, nodes: state.nodes }));
+        if (state.history.length > 40) state.history.shift();
+        state.future = [];
+        updateUndoRedoButtons();
       }
 
-      async function refreshGasDriveFileList(notify = true) {
-        if (!driveState.gasUrl) {
-          if (notify) showToast('Masukkan URL Web App Google Apps Script (/exec) terlebih dahulu');
-          return false;
-        }
-
-        const listGroup = document.getElementById('gdrive-folder-files-group');
-        const listEl = document.getElementById('gdrive-file-list');
-        if (listGroup && listEl) {
-          listGroup.style.display = 'flex';
-          listEl.innerHTML = '<div class="drive-file-item">Memuat daftar file JSON dari folder Google Drive...</div>';
-        }
-
-        try {
-          const url = new URL(driveState.gasUrl);
-          url.searchParams.set('action', 'list');
-          const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
-          const data = await res.json();
-
-          if (!data || !data.ok) {
-            throw new Error((data && data.error) || 'Respons Apps Script tidak valid');
-          }
-
-          driveState.isConnected = true;
-          driveState.folderName = data.folderName || 'Folder Google Drive';
-          driveState.files = Array.isArray(data.files) ? data.files : [];
-          persistDriveConfig();
-          updateDriveModalUI();
-
-          if (listEl) {
-            listEl.innerHTML = '';
-            if (driveState.files.length === 0) {
-              listEl.innerHTML = '<div class="drive-file-item" style="color: var(--text-secondary);">Folder masih kosong. Klik "Simpan / Perbarui File JSON di Drive" untuk membuat file pertama.</div>';
-            } else {
-              driveState.files.forEach(f => {
-                const item = document.createElement('div');
-                item.className = 'drive-file-item' + (f.id === driveState.fileId ? ' active' : '');
-                const dateLabel = f.updated ? new Date(f.updated).toLocaleDateString('id-ID') : '';
-                item.innerHTML = `<span>📄 ${f.name}</span><span style="font-size:11px; opacity:0.8;">${dateLabel} • Buka</span>`;
-                item.addEventListener('click', () => loadFileFromGasDrive({ fileId: f.id }));
-                listEl.appendChild(item);
-              });
-            }
-          }
-
-          if (notify) {
-            showToast(`Terhubung ke folder "${driveState.folderName}" (${driveState.files.length} file JSON)`);
-          }
-          return true;
-        } catch (err) {
-          driveState.isConnected = false;
-          updateDriveModalUI();
-          if (listEl) {
-            listEl.innerHTML = `<div class="drive-file-item" style="color: var(--danger);">Gagal terhubung: ${err.message}. Pastikan Deploy Web App diatur ke "Anyone".</div>`;
-          }
-          if (notify) showToast('Gagal terhubung ke Google Apps Script: ' + err.message);
-          return false;
-        }
+      function updateUndoRedoButtons() {
+        const btnUndo = document.getElementById('btn-undo');
+        const btnRedo = document.getElementById('btn-redo');
+        if (btnUndo) btnUndo.disabled = state.history.length === 0;
+        if (btnRedo) btnRedo.disabled = state.future.length === 0;
       }
 
-      async function loadFileFromGasDrive({ fileId = '', token = '' } = {}) {
-        if (!driveState.gasUrl) return false;
-        showToast('Memuat file JSON dari folder Google Drive...');
-
-        try {
-          const url = new URL(driveState.gasUrl);
-          url.searchParams.set('action', 'get');
-          if (fileId) url.searchParams.set('fileId', fileId);
-          if (token) url.searchParams.set('token', token);
-
-          const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
-          const result = await res.json();
-
-          if (!result || !result.ok || !result.data || !result.data.nodes || !result.data.nodes.root) {
-            throw new Error((result && result.error) || 'File JSON tidak ditemukan di folder Drive');
-          }
-
-          pushHistory();
-          driveState.isConnected = true;
-          driveState.fileId = result.fileId || fileId;
-          driveState.fileName = result.fileName || driveState.fileName;
-          if (result.data.editToken) {
-            driveState.editToken = result.data.editToken;
-          }
-
-          state.title = result.data.title || driveState.fileName.replace(/\.json$/i, '') || 'Peta Pikiran Drive';
-          state.nodes = result.data.nodes;
-          state.selectedId = 'root';
-
-          titleInputEl.value = state.title;
-          normalizeAllSiblingOrders();
-          applyEditTokenToCurrentUrl();
-          persistDriveConfig();
-          updateDriveModalUI();
-          saveToStorage(false);
-          renderAll();
-          fitToScreen(true);
-
-          saveTextEl.textContent = `Tersinkron ke Google Drive (${driveState.fileName})`;
-          showToast(`Berhasil membuka "${driveState.fileName}" dari Google Drive!`);
-          await refreshGasDriveFileList(false);
-          return true;
-        } catch (err) {
-          showToast('Info Drive: ' + err.message);
-          return false;
-        }
+      function undo() {
+        if (!state.history.length) return;
+        state.future.push(JSON.stringify({ title: state.title, nodes: state.nodes }));
+        const prev = JSON.parse(state.history.pop());
+        state.title = prev.title;
+        state.nodes = prev.nodes;
+        if (titleInputEl) titleInputEl.value = state.title;
+        renderAll();
+        saveToStorage();
+        updateUndoRedoButtons();
       }
 
-      async function saveJsonToGoogleDrive(notify = false, forceNewFile = false) {
-        if (!driveState.editToken) {
-          driveState.editToken = generateRandomEditToken(24);
-        }
+      function redo() {
+        if (!state.future.length) return;
+        state.history.push(JSON.stringify({ title: state.title, nodes: state.nodes }));
+        const next = JSON.parse(state.future.pop());
+        state.title = next.title;
+        state.nodes = next.nodes;
+        if (titleInputEl) titleInputEl.value = state.title;
+        renderAll();
+        saveToStorage();
+        updateUndoRedoButtons();
+      }
 
-        const safeFileName = ((state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')) + '.json';
-        const payloadObj = {
-          app: 'PetaPikiran Studio',
-          version: '1.0',
-          editToken: driveState.editToken,
-          updatedAt: new Date().toISOString(),
-          title: state.title,
-          nodes: state.nodes
-        };
+      function getChildren(parentId) {
+        return Object.values(state.nodes)
+          .filter((n) => n.parentId === parentId)
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      }
 
-        try {
-          localStorage.setItem(`petapikiran_collab_${driveState.editToken}`, JSON.stringify(payloadObj));
-        } catch (_) {}
-
-        if (!driveState.gasUrl) {
-          if (notify) {
-            showToast('Masukkan & hubungkan URL Web App Google Apps Script (/exec) terlebih dahulu');
-          }
-          return false;
-        }
-
-        if (driveState.isSyncing) return false;
-        driveState.isSyncing = true;
-        if (saveTextEl) saveTextEl.textContent = 'Menyimpan perubahan ke Google Drive...';
-
-        try {
-          const targetFileId = forceNewFile ? '' : (driveState.fileId || '');
-          const targetFileName = forceNewFile
-            ? `${safeFileName.replace(/\.json$/i, '')}-${Date.now().toString(36)}.json`
-            : (driveState.fileName || safeFileName);
-
-          const res = await fetch(driveState.gasUrl, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              fileId: targetFileId,
-              fileName: targetFileName,
-              payload: payloadObj
-            })
+      function normalizeAllSiblingOrders() {
+        const groups = {};
+        Object.values(state.nodes).forEach((n) => {
+          const p = n.parentId || '__none__';
+          if (!groups[p]) groups[p] = [];
+          groups[p].push(n);
+        });
+        Object.values(groups).forEach((list) => {
+          list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          list.forEach((item, idx) => {
+            item.order = idx;
           });
-
-          const data = await res.json();
-          if (!data || !data.ok) {
-            throw new Error((data && data.error) || 'Gagal menyimpan ke folder Google Drive');
-          }
-
-          driveState.isConnected = true;
-          driveState.fileId = data.fileId;
-          driveState.fileName = data.fileName || targetFileName;
-          applyEditTokenToCurrentUrl();
-          persistDriveConfig();
-          updateDriveModalUI();
-
-          if (saveTextEl) {
-            saveTextEl.textContent = `Tersinkron ke Google Drive (${driveState.fileName})`;
-          }
-          if (notify) {
-            showToast(`File "${driveState.fileName}" berhasil disimpan di folder Google Drive!`);
-            await refreshGasDriveFileList(false);
-          }
-          return true;
-        } catch (err) {
-          console.error('Gagal sync ke Google Apps Script:', err);
-          if (saveTextEl) saveTextEl.textContent = 'Gagal sinkron ke Drive (tersimpan di cache lokal)';
-          if (notify) showToast('Gagal menyimpan ke Drive: ' + err.message);
-          return false;
-        } finally {
-          driveState.isSyncing = false;
-        }
+        });
       }
 
-      function scheduleGoogleDriveSync() {
-        if (!driveState.gasUrl || !driveState.isConnected) return;
-        if (driveState.syncTimer) clearTimeout(driveState.syncTimer);
-        driveState.syncTimer = setTimeout(() => {
-          saveJsonToGoogleDrive(false, false);
-        }, 1200);
+      function isNodeVisible(nodeId) {
+        let curr = state.nodes[nodeId];
+        while (curr && curr.parentId) {
+          const parent = state.nodes[curr.parentId];
+          if (!parent) break;
+          if (parent.collapsed) return false;
+          curr = parent;
+        }
+        return true;
+      }
+
+      function createDefaultMindMap() {
+        state.title = 'Peluncuran Aplikasi Baru';
+        if (titleInputEl) titleInputEl.value = state.title;
+        state.nodes = {
+          root: { id: 'root', parentId: null, text: 'Peluncuran Aplikasi Baru', note: 'Target rilis kuartal ini dengan fokus pada pengalaman pengguna.', color: 'indigo', shape: 'rounded', icon: '🚀', x: 0, y: 0, order: 0, collapsed: false },
+          n1: { id: 'n1', parentId: 'root', text: 'Riset & Strategi', note: 'Wawancara 20 calon pengguna & analisis kompetitor.', color: 'soft-sky', shape: 'rounded', icon: '🧠', x: 320, y: -130, order: 0, collapsed: false },
+          n1_1: { id: 'n1_1', parentId: 'n1', text: 'Validasi Masalah Pasar', note: '', color: 'neutral', shape: 'card', icon: '🎯', x: 610, y: -165, order: 0, collapsed: false },
+          n1_2: { id: 'n1_2', parentId: 'n1', text: 'Penentuan Fitur MVP', note: '', color: 'neutral', shape: 'card', icon: '✅', x: 610, y: -95, order: 1, collapsed: false },
+          n2: { id: 'n2', parentId: 'root', text: 'Desain & Pengembangan', note: 'Sprint mingguan setiap hari Senin.', color: 'soft-emerald', shape: 'rounded', icon: '⚡', x: 320, y: 0, order: 1, collapsed: false },
+          n2_1: { id: 'n2_1', parentId: 'n2', text: 'Prototipe UI/UX Interaktif', note: '', color: 'neutral', shape: 'pill', icon: '💡', x: 610, y: -35, order: 0, collapsed: false },
+          n2_2: { id: 'n2_2', parentId: 'n2', text: 'Pengujian Performa & Keamanan', note: '', color: 'neutral', shape: 'pill', icon: '🔥', x: 610, y: 35, order: 1, collapsed: false },
+          n3: { id: 'n3', parentId: 'root', text: 'Pemasaran & Distribusi', note: 'Kampanye pra-peluncuran 2 minggu sebelumnya.', color: 'soft-amber', shape: 'rounded', icon: '📊', x: 320, y: 130, order: 2, collapsed: false },
+          n3_1: { id: 'n3_1', parentId: 'n3', text: 'Landing Page & Waitlist', note: '', color: 'neutral', shape: 'card', icon: '📌', x: 610, y: 130, order: 0, collapsed: false }
+        };
+        state.selectedId = 'root';
+        autoArrangeLayout('horizontal', false);
       }
 
       function loadFromStorage() {
@@ -2621,759 +1671,162 @@ function jsonOut(obj) {
           if (!raw) return false;
           const parsed = JSON.parse(raw);
           if (parsed && parsed.nodes && parsed.nodes.root) {
-            state.title = parsed.title || 'Peta Pikiran';
+            state.title = parsed.title || 'Peta Pikiran Proyek';
             state.nodes = parsed.nodes;
-            state.selectedId = 'root';
+            if (titleInputEl) titleInputEl.value = state.title;
             return true;
           }
         } catch (err) {
-          console.error('Gagal memuat data dari cache:', err);
+          console.warn('Gagal memuat cache lokal:', err);
         }
         return false;
       }
 
-      function pushHistory() {
-        const snapshot = JSON.stringify({
-          title: state.title,
-          nodes: state.nodes,
-          selectedId: state.selectedId
-        });
-        if (undoStack.length > 0 && undoStack[undoStack.length - 1] === snapshot) return;
-        undoStack.push(snapshot);
-        if (undoStack.length > MAX_HISTORY) undoStack.shift();
-        redoStack = [];
-        updateHistoryButtons();
-      }
-
-      function undo() {
-        if (undoStack.length === 0) return;
-        const currentSnapshot = JSON.stringify({
-          title: state.title,
-          nodes: state.nodes,
-          selectedId: state.selectedId
-        });
-        redoStack.push(currentSnapshot);
-        const prev = JSON.parse(undoStack.pop());
-        state.title = prev.title;
-        state.nodes = prev.nodes;
-        state.selectedId = prev.selectedId;
-        titleInputEl.value = state.title;
-        renderAll();
-        setTimeout(() => fitToScreen(false), 60);
-        initCollaborationFromUrl();
-        bindEvents();
-      }
-
-      function redo() {
-        if (redoStack.length === 0) return;
-        const currentSnapshot = JSON.stringify({
-          title: state.title,
-          nodes: state.nodes,
-          selectedId: state.selectedId
-        });
-        undoStack.push(currentSnapshot);
-        const next = JSON.parse(redoStack.pop());
-        state.title = next.title;
-        state.nodes = next.nodes;
-        state.selectedId = next.selectedId;
-        titleInputEl.value = state.title;
-        updateHistoryButtons();
-        saveToStorage();
-        renderAll();
-        showToast('Perubahan diulangi (Redo)');
-      }
-
-      function updateHistoryButtons() {
-        document.getElementById('btn-undo').disabled = undoStack.length === 0;
-        document.getElementById('btn-redo').disabled = redoStack.length === 0;
-      }
-
-      // ========================================================================
-      // UTILITAS TREE / STRUKTUR NODE
-      // ========================================================================
-      function generateId() {
-        return 'node_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
-      }
-
-      function normalizeSiblingOrder(parentId) {
-        if (!parentId) return;
-        const siblings = Object.values(state.nodes)
-          .filter(n => n.parentId === parentId)
-          .sort((a, b) => {
-            const oa = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
-            const ob = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
-            if (oa !== ob) return oa - ob;
-            return a.y - b.y;
-          });
-        siblings.forEach((n, idx) => {
-          n.order = idx;
-        });
-      }
-
-      function normalizeAllSiblingOrders() {
-        const parentIds = new Set(['root']);
-        Object.values(state.nodes).forEach(n => {
-          if (n.parentId) parentIds.add(n.parentId);
-        });
-        parentIds.forEach(pid => normalizeSiblingOrder(pid));
-      }
-
-      function getChildren(parentId) {
-        return Object.values(state.nodes)
-          .filter(n => n.parentId === parentId)
-          .sort((a, b) => {
-            const oa = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
-            const ob = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
-            if (oa !== ob) return oa - ob;
-            return a.y - b.y;
-          });
-      }
-
-      function getDescendantIds(nodeId) {
-        const result = [];
-        const stack = [nodeId];
-        while (stack.length > 0) {
-          const currId = stack.pop();
-          Object.values(state.nodes).forEach(n => {
-            if (n.parentId === currId) {
-              result.push(n.id);
-              stack.push(n.id);
-            }
-          });
-        }
-        return result;
-      }
-
-      function shiftSubtree(nodeId, dx, dy) {
-        if (dx === 0 && dy === 0) return;
-        const descIds = getDescendantIds(nodeId);
-        descIds.forEach(id => {
-          const child = state.nodes[id];
-          if (child) {
-            child.x = Math.round(child.x + dx);
-            child.y = Math.round(child.y + dy);
-          }
-        });
-      }
-
-      function moveNodeOrder(nodeId, delta) {
-        const node = state.nodes[nodeId];
-        if (!node || !node.parentId) {
-          showToast('Node utama (Root) tidak memiliki urutan saudara');
-          return;
-        }
-        normalizeSiblingOrder(node.parentId);
-        const siblings = getChildren(node.parentId);
-        const currentIndex = siblings.findIndex(s => s.id === nodeId);
-        const targetIndex = currentIndex + delta;
-
-        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= siblings.length) {
-          showToast(delta < 0 ? 'Sudah berada di urutan paling atas' : 'Sudah berada di urutan paling bawah');
-          return;
-        }
-
-        pushHistory();
-        const swapTarget = siblings[targetIndex];
-        const tempOrder = node.order;
-        node.order = swapTarget.order;
-        swapTarget.order = tempOrder;
-
-        autoArrangeCurrentLayout();
-
-        saveToStorage();
-        renderAll();
-        showToast(`Urutan cabang dipindah ke #${targetIndex + 1} dari ${siblings.length}`);
-      }
-
-      function detectActiveLayoutMode() {
-        if (state.layoutMode) return state.layoutMode;
-        const root = state.nodes['root'];
-        const topChildren = getChildren('root');
-        if (!root || topChildren.length === 0) return 'radial';
-        const hasLeft = topChildren.some(c => c.x < root.x - 10);
-        const hasRight = topChildren.some(c => c.x > root.x + 10);
-        const mostlyVertical = topChildren.every(c => Math.abs(c.y - root.y) > Math.abs(c.x - root.x));
-        return mostlyVertical ? 'vertical' : (hasLeft && hasRight ? 'radial' : 'horizontal');
-      }
-
-      function autoArrangeCurrentLayout() {
-        const mode = detectActiveLayoutMode();
-        state.layoutMode = mode;
-        renderNodes();
-        recomputeLayoutWithoutHistory(mode);
-        renderAll();
-      }
-
-      function isNodeVisible(nodeId) {
-        let curr = state.nodes[nodeId];
-        while (curr && curr.parentId) {
-          const parent = state.nodes[curr.parentId];
-          if (!parent) return false;
-          if (parent.collapsed) return false;
-          curr = parent;
-        }
-        return true;
-      }
-
-      function getColorObj(colorId) {
-        const found = COLOR_PALETTE.find(c => c.id === colorId);
-        if (!found) return COLOR_PALETTE[COLOR_PALETTE.length - 1];
-        if (found.id === 'neutral' && document.body.classList.contains('dark-mode')) {
-          return {
-            id: 'neutral',
-            bg: '#1e293b',
-            border: '#475569',
-            text: '#f8fafc',
-            edge: '#64748b'
-          };
-        }
-        return found;
-      }
-
-      function toggleCollapse(nodeId) {
-        const node = state.nodes[nodeId];
-        if (!node || node.id === 'root') return;
-        pushHistory();
-        node.collapsed = !node.collapsed;
-        autoArrangeCurrentLayout();
-        saveToStorage();
-      }
-
-      function addChildNode(parentId) {
-        const parent = state.nodes[parentId || state.selectedId || 'root'];
-        if (!parent) return;
-
-        pushHistory();
-        parent.collapsed = false;
-        normalizeSiblingOrder(parent.id);
-        const existingChildren = getChildren(parent.id);
-
-        const newId = generateId();
-        const isFromRoot = parent.id === 'root';
-        const defaultColors = ['soft-sky', 'soft-emerald', 'soft-amber', 'soft-rose', 'soft-indigo'];
-        const pickedColor = isFromRoot
-          ? defaultColors[existingChildren.length % defaultColors.length]
-          : 'neutral';
-
-        state.nodes[newId] = {
-          id: newId,
-          parentId: parent.id,
-          text: 'Topik Baru',
-          x: parent.x + 220,
-          y: parent.y,
-          order: existingChildren.length,
-          color: pickedColor,
-          shape: isFromRoot ? 'rounded' : 'card',
-          icon: '',
-          note: '',
-          collapsed: false
-        };
-
-        state.selectedId = newId;
-        autoArrangeCurrentLayout();
-        saveToStorage();
-        startInlineEdit(newId);
-      }
-
-      function addSiblingNode(nodeId) {
-        const current = state.nodes[nodeId || state.selectedId];
-        if (!current) return;
-        if (!current.parentId || current.id === 'root') {
-          addChildNode('root');
-          return;
-        }
-
-        const parent = state.nodes[current.parentId];
-        if (!parent) return;
-
-        pushHistory();
-        normalizeSiblingOrder(parent.id);
-        const siblings = getChildren(parent.id);
-        const currentIdx = siblings.findIndex(s => s.id === current.id);
-        const insertOrder = currentIdx >= 0 ? currentIdx + 1 : siblings.length;
-
-        siblings.forEach((s, idx) => {
-          if (idx >= insertOrder) s.order = idx + 1;
-        });
-
-        const newId = generateId();
-        state.nodes[newId] = {
-          id: newId,
-          parentId: parent.id,
-          text: 'Topik Baru',
-          x: current.x,
-          y: current.y + 60,
-          order: insertOrder,
-          color: current.color || 'neutral',
-          shape: current.shape || 'rounded',
-          icon: '',
-          note: '',
-          collapsed: false
-        };
-
-        state.selectedId = newId;
-        autoArrangeCurrentLayout();
-        saveToStorage();
-        startInlineEdit(newId);
-      }
-
-      function deleteNode(nodeId) {
-        const node = state.nodes[nodeId];
-        if (!node || node.id === 'root') {
-          showToast('Node utama (Root) tidak dapat dihapus');
-          return;
-        }
-
-        pushHistory();
-        const parentId = node.parentId || 'root';
-        const toDelete = [node.id, ...getDescendantIds(node.id)];
-        toDelete.forEach(id => {
-          delete state.nodes[id];
-        });
-
-        normalizeSiblingOrder(parentId);
-        state.selectedId = state.nodes[parentId] ? parentId : 'root';
-        autoArrangeCurrentLayout();
-        saveToStorage();
-        showToast('Node berhasil dihapus');
-      }
-
-      // ========================================================================
-      // COPY, PASTE / DUPLIKAT & GABUNG CABANG (REPARENTING)
-      // ========================================================================
-      function copyNodeSubtree(nodeId) {
-        const rootCopy = state.nodes[nodeId];
-        if (!rootCopy) return false;
-
-        const ids = [rootCopy.id, ...getDescendantIds(rootCopy.id)];
-        const items = ids.map(id => JSON.parse(JSON.stringify(state.nodes[id])));
-        clipboardSubtree = {
-          sourceRootId: rootCopy.id,
-          items
-        };
-        showToast(`"${rootCopy.text.split('\n')[0]}" disalin (Tekan Ctrl+V untuk tempel)`);
-        return true;
-      }
-
-      function pasteNodeSubtree() {
-        if (!clipboardSubtree || !clipboardSubtree.items || clipboardSubtree.items.length === 0) {
-          showToast('Belum ada thread yang disalin');
-          return;
-        }
-
-        pushHistory();
-        const idMap = {};
-        clipboardSubtree.items.forEach(item => {
-          idMap[item.id] = generateId();
-        });
-
-        // Hitung posisi area kosong di kanvas agar tidak menumpuk
-        const visibleNodes = Object.values(state.nodes).filter(n => isNodeVisible(n.id));
-        let maxY = 0;
-        let avgX = 180;
-        if (visibleNodes.length > 0) {
-          maxY = Math.max(...visibleNodes.map(n => n.y + getNodeBoxSize(n).h / 2));
-          const nonRoot = visibleNodes.filter(n => n.id !== 'root');
-          if (nonRoot.length > 0) {
-            avgX = Math.round(nonRoot.reduce((sum, n) => sum + n.x, 0) / nonRoot.length);
-          }
-        }
-
-        const sourceRoot = clipboardSubtree.items.find(i => i.id === clipboardSubtree.sourceRootId) || clipboardSubtree.items[0];
-        const targetRootX = Math.max(160, avgX);
-        const targetRootY = Math.round(maxY + 95);
-        const deltaX = targetRootX - sourceRoot.x;
-        const deltaY = targetRootY - sourceRoot.y;
-
-        normalizeSiblingOrder('root');
-        const rootSiblingsCount = getChildren('root').length;
-
-        clipboardSubtree.items.forEach(orig => {
-          const newId = idMap[orig.id];
-          const isClonedRoot = orig.id === sourceRoot.id;
-          const newParentId = isClonedRoot ? 'root' : (idMap[orig.parentId] || 'root');
-
-          state.nodes[newId] = {
-            ...JSON.parse(JSON.stringify(orig)),
-            id: newId,
-            parentId: newParentId,
-            x: Math.round(orig.x + deltaX),
-            y: Math.round(orig.y + deltaY),
-            order: isClonedRoot ? rootSiblingsCount : orig.order
-          };
-        });
-
-        const newRootId = idMap[sourceRoot.id];
-        state.selectedId = newRootId;
-        saveToStorage();
-        renderAll();
-        showToast('Thread berhasil diduplikasi ke area kosong (tarik ke ujung kanan thread lain untuk menggabungkan)');
-      }
-
-      function duplicateNodeImmediate(nodeId) {
-        if (copyNodeSubtree(nodeId)) {
-          pasteNodeSubtree();
-        }
-      }
-
-      function reparentNode(nodeId, newParentId) {
-        const node = state.nodes[nodeId];
-        const newParent = state.nodes[newParentId];
-        if (!node || !newParent || node.id === 'root' || node.id === newParent.id) return false;
-
-        // Cegah loop (induk dipindah ke anaknya sendiri)
-        const descendants = getDescendantIds(node.id);
-        if (descendants.includes(newParent.id)) {
-          showToast('Tidak dapat menggabungkan cabang ke sub-cabangnya sendiri');
-          return false;
-        }
-
-        pushHistory();
-        const oldParentId = node.parentId;
-        node.parentId = newParent.id;
-        newParent.collapsed = false;
-
-        normalizeSiblingOrder(newParent.id);
-        const siblings = getChildren(newParent.id).filter(s => s.id !== node.id);
-        node.order = siblings.length;
-        normalizeSiblingOrder(newParent.id);
-        if (oldParentId && oldParentId !== newParent.id) {
-          normalizeSiblingOrder(oldParentId);
-        }
-
-        state.selectedId = node.id;
-        autoArrangeCurrentLayout();
-        saveToStorage();
-        showToast(`Cabang digabungkan ke "${newParent.text.split('\n')[0]}"`);
-        return true;
-      }
-
-      function findRightEdgeDropTarget(draggedNodeId, pointerClientX, pointerClientY) {
-        const invalidIds = new Set([draggedNodeId, ...getDescendantIds(draggedNodeId)]);
-        const allEls = nodesLayerEl.querySelectorAll('.mind-node');
-        let bestDrop = null;
-        let bestDist = Infinity;
-
-        allEls.forEach(targetEl => {
-          const tid = targetEl.dataset.id;
-          if (!tid || invalidIds.has(tid)) return;
-
-          const rect = targetEl.getBoundingClientRect();
-          const topBandBottom = rect.top + Math.min(18, rect.height * 0.34);
-          const bottomBandTop = rect.bottom - Math.min(18, rect.height * 0.34);
-
-          // 1. Deteksi zona urutan atas/bawah pada target selain root
-          if (
-            tid !== 'root' &&
-            pointerClientX >= rect.left - 16 &&
-            pointerClientX <= rect.right + 16
-          ) {
-            if (pointerClientY >= rect.top - 22 && pointerClientY <= topBandBottom) {
-              const dist = Math.abs(pointerClientY - rect.top);
-              if (dist < bestDist) {
-                bestDist = dist;
-                bestDrop = { targetId: tid, position: 'top' };
-              }
-              return;
-            }
-            if (pointerClientY >= bottomBandTop && pointerClientY <= rect.bottom + 22) {
-              const dist = Math.abs(pointerClientY - rect.bottom);
-              if (dist < bestDist) {
-                bestDist = dist;
-                bestDrop = { targetId: tid, position: 'bottom' };
-              }
-              return;
-            }
-          }
-
-          // 2. Deteksi zona gabung cabang di bagian ujung kanan kotak target
-          const zoneLeft = rect.left + rect.width * 0.55;
-          const zoneRight = rect.right + 48;
-          const zoneTop = rect.top - 14;
-          const zoneBottom = rect.bottom + 14;
-
-          if (
-            pointerClientX >= zoneLeft &&
-            pointerClientX <= zoneRight &&
-            pointerClientY >= zoneTop &&
-            pointerClientY <= zoneBottom
-          ) {
-            const dist = Math.hypot(pointerClientX - rect.right, pointerClientY - (rect.top + rect.height / 2));
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestDrop = { targetId: tid, position: 'right' };
-            }
-          }
-        });
-
-        return bestDrop;
-      }
-
-      function reorderRelativeToNode(nodeId, targetId, position) {
-        const node = state.nodes[nodeId];
-        const target = state.nodes[targetId];
-        if (!node || !target || node.id === 'root' || target.id === 'root' || node.id === target.id) return false;
-
-        const descendants = getDescendantIds(node.id);
-        if (descendants.includes(target.id) || descendants.includes(target.parentId)) {
-          showToast('Tidak dapat memindahkan cabang ke sub-cabangnya sendiri');
-          return false;
-        }
-
-        const newParentId = target.parentId || 'root';
-        const oldParentId = node.parentId;
-
-        pushHistory();
-        node.parentId = newParentId;
-        normalizeSiblingOrder(newParentId);
-
-        const siblings = getChildren(newParentId).filter(s => s.id !== node.id);
-        const targetIdx = siblings.findIndex(s => s.id === target.id);
-        const insertIdx = targetIdx < 0
-          ? siblings.length
-          : (position === 'top' ? targetIdx : targetIdx + 1);
-
-        siblings.splice(insertIdx, 0, node);
-        siblings.forEach((s, idx) => {
-          s.order = idx;
-        });
-
-        if (oldParentId && oldParentId !== newParentId) {
-          normalizeSiblingOrder(oldParentId);
-        }
-
-        state.selectedId = node.id;
-        autoArrangeCurrentLayout();
-        saveToStorage();
-        const posLabel = position === 'top' ? 'atas' : 'bawah';
-        showToast(`Urutan dipindahkan ke ${posLabel} "${target.text.split('\n')[0]}" (#${insertIdx + 1})`);
-        return true;
-      }
-
-      // ========================================================================
-      // ALGORITMA AUTO-LAYOUT (RADIAL DUA SISI, HORIZONTAL, VERTIKAL)
-      // ========================================================================
-      function getNodeBoxSize(node) {
-        const el = nodesLayerEl.querySelector(`.mind-node[data-id="${node.id}"]`);
+      function measureNodeBox(node) {
+        const el = nodesLayerEl ? nodesLayerEl.querySelector(`.mind-node[data-id="${node.id}"]`) : null;
         if (el) {
-          return {
-            w: Math.max(96, el.offsetWidth),
-            h: Math.max(40, el.offsetHeight)
-          };
+          return { w: el.offsetWidth || 160, h: el.offsetHeight || 46 };
         }
-        const lines = (node.text || 'Topik').split('\n');
-        const noteLines = node.note ? node.note.split('\n') : [];
-        const maxLen = lines.reduce((m, l) => Math.max(m, l.length), 6);
-        const estW = node.customWidth || Math.max(100, maxLen * 8 + (node.icon ? 56 : 36));
-        return {
-          w: estW,
-          h: lines.length * 20 + (noteLines.length > 0 ? noteLines.length * 16 + 10 : 22)
-        };
+        const lines = (node.text || '').split('\n');
+        const maxChars = Math.max(...lines.map((l) => l.length), 6);
+        const w = node.customWidth || Math.max(110, maxChars * 8.5 + (node.icon ? 56 : 36));
+        const h = (node.id === 'root' ? 54 : 42) + (lines.length - 1) * 19 + (node.note ? 24 : 0);
+        return { w, h };
       }
 
-      function applyAutoLayout(mode) {
-        const root = state.nodes['root'];
-        if (!root) return;
-
-        pushHistory();
+      function autoArrangeLayout(mode = state.layoutMode, recordHistory = true) {
+        if (!state.nodes.root) return;
+        if (recordHistory) pushHistory();
         state.layoutMode = mode;
-        recomputeLayoutWithoutHistory(mode);
+        normalizeAllSiblingOrders();
 
-        if (mode === 'radial') {
-          showToast('Auto-Arrange: Radial Rapi sesuai urutan diterapkan');
-        } else if (mode === 'horizontal') {
-          showToast('Auto-Arrange: Pohon Horizontal Rapi diterapkan');
-        } else if (mode === 'vertical') {
-          showToast('Auto-Arrange: Pohon Vertikal Rapi diterapkan');
+        const H_GAP = 54;
+        const V_GAP = 16;
+
+        function getSubtreeSpan(nodeId, axis) {
+          const node = state.nodes[nodeId];
+          if (!node) return 46;
+          const box = measureNodeBox(node);
+          const children = node.collapsed ? [] : getChildren(nodeId);
+          if (children.length === 0) {
+            return axis === 'y' ? box.h : box.w;
+          }
+          const childSpans = children.map((c) => getSubtreeSpan(c.id, axis));
+          const totalChildren = childSpans.reduce((a, b) => a + b, 0) + V_GAP * (children.length - 1);
+          return Math.max(axis === 'y' ? box.h : box.w, totalChildren);
         }
 
-        saveToStorage();
-        renderAll();
-        fitToScreen(true);
-      }
+        function layoutHorizontal(nodeId, x, centerY, dir = 1) {
+          const node = state.nodes[nodeId];
+          if (!node) return;
+          const box = measureNodeBox(node);
+          node.x = x;
+          node.y = centerY;
+          const children = node.collapsed ? [] : getChildren(nodeId);
+          if (children.length === 0) return;
 
-      function recomputeLayoutWithoutHistory(mode) {
-        const root = state.nodes['root'];
-        if (!root) return;
+          const spans = children.map((c) => getSubtreeSpan(c.id, 'y'));
+          const totalH = spans.reduce((a, b) => a + b, 0) + V_GAP * (children.length - 1);
+          let curY = centerY - totalH / 2;
 
+          children.forEach((child, i) => {
+            const cBox = measureNodeBox(child);
+            const childCenterY = curY + spans[i] / 2;
+            const childX = x + dir * (box.w / 2 + H_GAP + cBox.w / 2);
+            layoutHorizontal(child.id, childX, childCenterY, dir);
+            curY += spans[i] + V_GAP;
+          });
+        }
+
+        function layoutVertical(nodeId, centerX, y) {
+          const node = state.nodes[nodeId];
+          if (!node) return;
+          const box = measureNodeBox(node);
+          node.x = centerX;
+          node.y = y;
+          const children = node.collapsed ? [] : getChildren(nodeId);
+          if (children.length === 0) return;
+
+          const spans = children.map((c) => getSubtreeSpan(c.id, 'x'));
+          const totalW = spans.reduce((a, b) => a + b, 0) + V_GAP * (children.length - 1);
+          let curX = centerX - totalW / 2;
+
+          children.forEach((child, i) => {
+            const cBox = measureNodeBox(child);
+            const childCenterX = curX + spans[i] / 2;
+            const childY = y + box.h / 2 + H_GAP + cBox.h / 2;
+            layoutVertical(child.id, childCenterX, childY);
+            curX += spans[i] + V_GAP;
+          });
+        }
+
+        const root = state.nodes.root;
         root.x = 0;
         root.y = 0;
 
-        const rootSize = getNodeBoxSize(root);
-        const hGap = 44;
-        const vGap = 16;
-
-        if (mode === 'radial') {
-          const topChildren = getChildren('root');
-          const rightGroup = [];
-          const leftGroup = [];
-          const halfCount = Math.ceil(topChildren.length / 2);
-          topChildren.forEach((child, idx) => {
-            if (idx < halfCount) rightGroup.push(child);
-            else leftGroup.push(child);
+        if (mode === 'vertical') {
+          layoutVertical('root', 0, 0);
+        } else if (mode === 'radial') {
+          const rootChildren = root.collapsed ? [] : getChildren('root');
+          const rightList = [];
+          const leftList = [];
+          rootChildren.forEach((c, idx) => {
+            if (idx % 2 === 0) rightList.push(c);
+            else leftList.push(c);
           });
-
-          layoutHorizontalSubtree(rightGroup, 1, rootSize.w / 2, hGap, vGap);
-          layoutHorizontalSubtree(leftGroup, -1, rootSize.w / 2, hGap, vGap);
-        } else if (mode === 'horizontal') {
-          const topChildren = getChildren('root');
-          layoutHorizontalSubtree(topChildren, 1, rootSize.w / 2, hGap, vGap);
-        } else if (mode === 'vertical') {
-          const topChildren = getChildren('root');
-          layoutVerticalSubtree(topChildren, rootSize.h / 2, 22, 46);
+          const rootBox = measureNodeBox(root);
+          [
+            { list: rightList, dir: 1 },
+            { list: leftList, dir: -1 }
+          ].forEach(({ list, dir }) => {
+            if (!list.length) return;
+            const spans = list.map((c) => getSubtreeSpan(c.id, 'y'));
+            const totalH = spans.reduce((a, b) => a + b, 0) + V_GAP * (list.length - 1);
+            let curY = -totalH / 2;
+            list.forEach((child, i) => {
+              const cBox = measureNodeBox(child);
+              const childCenterY = curY + spans[i] / 2;
+              const childX = dir * (rootBox.w / 2 + H_GAP + cBox.w / 2);
+              layoutHorizontal(child.id, childX, childCenterY, dir);
+              curY += spans[i] + V_GAP;
+            });
+          });
+        } else {
+          layoutHorizontal('root', 0, 0, 1);
         }
-      }
 
-      function measureHorizontalSubtreeHeight(node, vGap) {
-        const selfSize = getNodeBoxSize(node);
-        const children = node.collapsed ? [] : getChildren(node.id);
-        if (children.length === 0) return selfSize.h;
-        let childrenTotalH = 0;
-        children.forEach((child, idx) => {
-          childrenTotalH += measureHorizontalSubtreeHeight(child, vGap);
-          if (idx < children.length - 1) childrenTotalH += vGap;
-        });
-        return Math.max(selfSize.h, childrenTotalH);
-      }
-
-      function layoutHorizontalSubtree(nodes, direction, parentEdgeX, hGap, vGap) {
-        if (!nodes || nodes.length === 0) return;
-        const heights = nodes.map(n => measureHorizontalSubtreeHeight(n, vGap));
-        const totalH = heights.reduce((acc, h) => acc + h, 0) + Math.max(0, nodes.length - 1) * vGap;
-        let currentTop = -totalH / 2;
-
-        nodes.forEach((node, idx) => {
-          const boxH = heights[idx];
-          const selfSize = getNodeBoxSize(node);
-          const centerY = currentTop + boxH / 2;
-          const centerX = parentEdgeX + direction * (hGap + selfSize.w / 2);
-
-          node.x = Math.round(centerX);
-          node.y = Math.round(centerY);
-
-          const children = node.collapsed ? [] : getChildren(node.id);
-          if (children.length > 0) {
-            const childParentEdgeX = node.x + direction * (selfSize.w / 2);
-            layoutHorizontalSubtreeAtY(children, direction, childParentEdgeX, node.y, hGap, vGap);
-          }
-
-          currentTop += boxH + vGap;
-        });
-      }
-
-      function layoutHorizontalSubtreeAtY(nodes, direction, parentEdgeX, centerOffsetY, hGap, vGap) {
-        if (!nodes || nodes.length === 0) return;
-        const heights = nodes.map(n => measureHorizontalSubtreeHeight(n, vGap));
-        const totalH = heights.reduce((acc, h) => acc + h, 0) + Math.max(0, nodes.length - 1) * vGap;
-        let currentTop = centerOffsetY - totalH / 2;
-
-        nodes.forEach((node, idx) => {
-          const boxH = heights[idx];
-          const selfSize = getNodeBoxSize(node);
-          const centerY = currentTop + boxH / 2;
-          const centerX = parentEdgeX + direction * (hGap + selfSize.w / 2);
-
-          node.x = Math.round(centerX);
-          node.y = Math.round(centerY);
-
-          const children = node.collapsed ? [] : getChildren(node.id);
-          if (children.length > 0) {
-            const childParentEdgeX = node.x + direction * (selfSize.w / 2);
-            layoutHorizontalSubtreeAtY(children, direction, childParentEdgeX, node.y, hGap, vGap);
-          }
-
-          currentTop += boxH + vGap;
-        });
-      }
-
-      function measureVerticalSubtreeWidth(node, hGap) {
-        const selfSize = getNodeBoxSize(node);
-        const children = node.collapsed ? [] : getChildren(node.id);
-        if (children.length === 0) return selfSize.w;
-        let childrenTotalW = 0;
-        children.forEach((child, idx) => {
-          childrenTotalW += measureVerticalSubtreeWidth(child, hGap);
-          if (idx < children.length - 1) childrenTotalW += hGap;
-        });
-        return Math.max(selfSize.w, childrenTotalW);
-      }
-
-      function layoutVerticalSubtree(nodes, parentEdgeY, hGap, vGap, centerOffsetX = 0) {
-        if (!nodes || nodes.length === 0) return;
-        const widths = nodes.map(n => measureVerticalSubtreeWidth(n, hGap));
-        const totalW = widths.reduce((acc, w) => acc + w, 0) + Math.max(0, nodes.length - 1) * hGap;
-        let currentLeft = centerOffsetX - totalW / 2;
-
-        nodes.forEach((node, idx) => {
-          const boxW = widths[idx];
-          const selfSize = getNodeBoxSize(node);
-          const centerX = currentLeft + boxW / 2;
-          const centerY = parentEdgeY + vGap + selfSize.h / 2;
-
-          node.x = Math.round(centerX);
-          node.y = Math.round(centerY);
-
-          const children = node.collapsed ? [] : getChildren(node.id);
-          if (children.length > 0) {
-            const childParentEdgeY = node.y + selfSize.h / 2;
-            layoutVerticalSubtree(children, childParentEdgeY, hGap, vGap, node.x);
-          }
-
-          currentLeft += boxW + hGap;
-        });
-      }
-
-      // ========================================================================
-      // RENDERING DOM NODE & GARIS PENGHUBUNG SVG BEZIER
-      // ========================================================================
-      function renderAll() {
-        applyWorldTransform();
-        renderNodes();
-        renderEdges();
-        syncInspector();
-      }
-
-      function applyWorldTransform() {
-        const { x, y, scale } = state.view;
-        worldEl.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-        viewportEl.style.backgroundSize = `${24 * scale}px ${24 * scale}px`;
-        viewportEl.style.backgroundPosition = `${x}px ${y}px`;
-        zoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
+        renderAll();
+        saveToStorage();
       }
 
       function renderNodes() {
+        if (!nodesLayerEl) return;
         nodesLayerEl.innerHTML = '';
-        const query = state.searchQuery.trim().toLowerCase();
+        const query = (state.searchQuery || '').trim().toLowerCase();
 
-        Object.values(state.nodes).forEach(node => {
+        Object.values(state.nodes).forEach((node) => {
           if (!isNodeVisible(node.id)) return;
-
           const colorObj = getColorObj(node.color);
-          const isRoot = node.id === 'root';
-          const isSelected = node.id === state.selectedId;
-          const isMatch = query && (
-            node.text.toLowerCase().includes(query) ||
-            (node.note && node.note.toLowerCase().includes(query))
-          );
-
           const el = document.createElement('div');
           el.className = 'mind-node';
-          if (isRoot) el.classList.add('is-root');
-          if (isSelected) el.classList.add('selected');
-          if (isMatch) el.classList.add('search-match');
+          if (node.id === 'root') el.classList.add('is-root');
+          if (node.id === state.selectedId) el.classList.add('selected');
           if (node.shape === 'pill') el.classList.add('shape-pill');
           if (node.shape === 'card') el.classList.add('shape-card');
-
-          el.dataset.id = node.id;
-          el.style.left = `${node.x}px`;
-          el.style.top = `${node.y}px`;
           if (node.customWidth) {
             el.classList.add('custom-width');
-            el.style.width = `${node.customWidth}px`;
+            el.style.width = node.customWidth + 'px';
           }
+          if (query && ((node.text || '').toLowerCase().includes(query) || (node.note || '').toLowerCase().includes(query))) {
+            el.classList.add('search-match');
+          }
+
+          el.dataset.id = node.id;
           el.style.backgroundColor = colorObj.bg;
           el.style.borderColor = colorObj.border;
           el.style.color = colorObj.text;
+          el.style.left = node.x + 'px';
+          el.style.top = node.y + 'px';
 
           const mainRow = document.createElement('div');
           mainRow.className = 'node-main-row';
@@ -3387,108 +1840,107 @@ function jsonOut(obj) {
 
           const textDiv = document.createElement('div');
           textDiv.className = 'node-text';
-          textDiv.textContent = node.text;
+          textDiv.textContent = node.text || 'Topik';
           mainRow.appendChild(textDiv);
           el.appendChild(mainRow);
 
-          if (node.note && node.note.trim() !== '') {
-            const noteBadge = document.createElement('div');
-            noteBadge.className = 'node-note-badge';
-            noteBadge.textContent = `📝 ${node.note}`;
-            noteBadge.title = 'Klik 2x untuk mengedit deskripsi';
-            noteBadge.addEventListener('dblclick', e => {
-              e.stopPropagation();
-              startInlineNoteEdit(node.id);
-            });
-            el.appendChild(noteBadge);
+          if (node.note) {
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'node-note-badge';
+            noteDiv.textContent = '📝 ' + node.note;
+            el.appendChild(noteDiv);
           }
 
-          // Handle geser lebar di tepi kanan node
-          const resizeHandle = document.createElement('div');
-          resizeHandle.className = 'node-resize-handle';
-          resizeHandle.title = 'Geser untuk mengatur lebar kotak (Klik 2x untuk reset otomatis)';
-          attachNodeResizeEvents(resizeHandle, el, node);
-          el.appendChild(resizeHandle);
-
           const children = getChildren(node.id);
-          if (!isRoot && children.length > 0) {
+          if (children.length > 0 && node.id !== 'root') {
             const colBtn = document.createElement('button');
             colBtn.type = 'button';
             colBtn.className = 'collapse-btn';
-            colBtn.textContent = node.collapsed ? `+${children.length}` : '−';
+            colBtn.textContent = node.collapsed ? '+' + children.length : '−';
             colBtn.title = node.collapsed ? 'Bentangkan cabang' : 'Ciutkan cabang';
-            colBtn.addEventListener('pointerdown', e => e.stopPropagation());
-            colBtn.addEventListener('click', e => {
+            colBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+            colBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              toggleCollapse(node.id);
+              node.collapsed = !node.collapsed;
+              autoArrangeLayout(state.layoutMode, false);
             });
             el.appendChild(colBtn);
           }
 
-          attachNodePointerEvents(el, node);
-
-          el.addEventListener('dblclick', e => {
+          const resizeHandle = document.createElement('div');
+          resizeHandle.className = 'node-resize-handle';
+          resizeHandle.title = 'Geser untuk atur lebar (Klik 2x = otomatis)';
+          resizeHandle.addEventListener('dblclick', (e) => {
             e.stopPropagation();
-            if (e.target && e.target.closest('.node-note-badge')) {
-              startInlineNoteEdit(node.id);
-            } else {
-              startInlineEdit(node.id);
-            }
+            delete node.customWidth;
+            autoArrangeLayout(state.layoutMode, true);
           });
+          resizeHandle.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const startX = e.clientX;
+            const startW = el.offsetWidth;
+            resizeHandle.classList.add('resizing');
+            const onMove = (ev) => {
+              const delta = (ev.clientX - startX) / state.viewport.scale;
+              node.customWidth = Math.max(95, Math.round(startW + delta));
+              el.style.width = node.customWidth + 'px';
+              el.classList.add('custom-width');
+              renderEdges();
+            };
+            const onUp = () => {
+              resizeHandle.classList.remove('resizing');
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              autoArrangeLayout(state.layoutMode, true);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+          el.appendChild(resizeHandle);
 
+          attachNodeEvents(el, node);
           nodesLayerEl.appendChild(el);
+          parseTwemoji(el);
         });
-
-        parseTwemojiSafe(nodesLayerEl);
       }
 
       function renderEdges() {
+        if (!edgesSvgEl) return;
         edgesSvgEl.innerHTML = '';
 
-        Object.values(state.nodes).forEach(node => {
+        Object.values(state.nodes).forEach((node) => {
           if (!node.parentId || !isNodeVisible(node.id)) return;
           const parent = state.nodes[node.parentId];
           if (!parent || !isNodeVisible(parent.id)) return;
 
-          const parentBox = getNodeBoxSize(parent);
-          const childBox = getNodeBoxSize(node);
-          const dxCenter = node.x - parent.x;
-          const dyCenter = node.y - parent.y;
-
+          const pBox = measureNodeBox(parent);
+          const cBox = measureNodeBox(node);
           const colorObj = getColorObj(node.color !== 'neutral' ? node.color : parent.color);
-          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 
-          const isVerticalMode = state.layoutMode === 'vertical';
-          const useHorizontal = !isVerticalMode
-            ? (Math.abs(dxCenter) > 12 || Math.abs(dyCenter) <= (parentBox.h + childBox.h) / 2 + 12)
-            : (Math.abs(dxCenter) > Math.abs(dyCenter) * 1.4);
-
-          let d = '';
-          if (useHorizontal) {
-            const dir = dxCenter >= 0 ? 1 : -1;
-            const x1 = parent.x + dir * (parentBox.w / 2);
-            const y1 = parent.y;
-            const x2 = node.x - dir * (childBox.w / 2);
-            const y2 = node.y;
-            const spanX = Math.abs(x2 - x1);
-            const curveOffset = Math.max(26, Math.min(85, spanX * 0.45));
-            const cx1 = x1 + dir * curveOffset;
-            const cx2 = x2 - dir * curveOffset;
-            d = `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`;
+          let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+          if (state.layoutMode === 'vertical') {
+            x1 = parent.x;
+            y1 = parent.y + pBox.h / 2;
+            x2 = node.x;
+            y2 = node.y - cBox.h / 2;
+            const midY = (y1 + y2) / 2;
+            cx1 = x1; cy1 = midY;
+            cx2 = x2; cy2 = midY;
           } else {
-            const dirY = dyCenter >= 0 ? 1 : -1;
-            const x1 = parent.x;
-            const y1 = parent.y + dirY * (parentBox.h / 2);
-            const x2 = node.x;
-            const y2 = node.y - dirY * (childBox.h / 2);
-            const spanY = Math.abs(y2 - y1);
-            const curveOffsetY = Math.max(22, Math.min(80, spanY * 0.45));
-            const cy1 = y1 + dirY * curveOffsetY;
-            const cy2 = y2 - dirY * curveOffsetY;
-            d = `M ${x1} ${y1} C ${x1} ${cy1}, ${x2} ${cy2}, ${x2} ${y2}`;
+            const isRight = node.x >= parent.x;
+            x1 = parent.x + (isRight ? pBox.w / 2 : -pBox.w / 2);
+            y1 = parent.y;
+            x2 = node.x + (isRight ? -cBox.w / 2 : cBox.w / 2);
+            y2 = node.y;
+            const bend = Math.min(85, Math.max(24, Math.abs(x2 - x1) * 0.45));
+            cx1 = x1 + (isRight ? bend : -bend);
+            cy1 = y1;
+            cx2 = x2 + (isRight ? -bend : bend);
+            cy2 = y2;
           }
 
-          path.setAttribute('d', d);
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
           path.setAttribute('fill', 'none');
           path.setAttribute('stroke', colorObj.edge);
           path.setAttribute('stroke-width', parent.id === 'root' ? '2' : '1.5');
@@ -3498,1247 +1950,913 @@ function jsonOut(obj) {
         });
       }
 
-      // ========================================================================
-      // INTERAKSI DRAG NODE, INLINE EDIT, PAN & ZOOM KANVAS
-      // ========================================================================
-      function attachNodePointerEvents(el, node) {
-        let isDragging = false;
-        let startClientX = 0;
-        let startClientY = 0;
-        let origX = node.x;
-        let origY = node.y;
-        let subtreeOrigPos = [];
-        let moved = false;
-        let currentDropTarget = null;
-
-        const clearDropHighlight = () => {
-          nodesLayerEl.querySelectorAll('.mind-node.drop-target-right, .mind-node.drop-target-top, .mind-node.drop-target-bottom').forEach(n => {
-            n.classList.remove('drop-target-right', 'drop-target-top', 'drop-target-bottom');
-          });
-          currentDropTarget = null;
-        };
-
-        el.addEventListener('pointerdown', e => {
-          if (state.editingId === node.id) return;
-          if (e.button !== 0 && e.pointerType === 'mouse') return;
+      function attachNodeEvents(el, node) {
+        el.addEventListener('dblclick', (e) => {
           e.stopPropagation();
-
-          isDragging = true;
-          moved = false;
-          currentDropTarget = null;
-          startClientX = e.clientX;
-          startClientY = e.clientY;
-          origX = node.x;
-          origY = node.y;
-          subtreeOrigPos = getDescendantIds(node.id).map(id => {
-            const child = state.nodes[id];
-            return { id, x: child ? child.x : 0, y: child ? child.y : 0 };
-          });
-
-          if (state.selectedId !== node.id) {
-            state.selectedId = node.id;
-            nodesLayerEl.querySelectorAll('.mind-node.selected').forEach(n => n.classList.remove('selected'));
-            el.classList.add('selected');
-            syncInspector();
-          }
-
-          try {
-            if (el.isConnected && !el.hasPointerCapture(e.pointerId)) {
-              el.setPointerCapture(e.pointerId);
-            }
-          } catch (_) {}
+          startInlineEdit(node.id);
         });
 
-        el.addEventListener('pointermove', e => {
-          if (!isDragging) return;
-          const dx = Math.round((e.clientX - startClientX) / state.view.scale);
-          const dy = Math.round((e.clientY - startClientY) / state.view.scale);
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || state.editingId === node.id) return;
+          e.stopPropagation();
+          selectNode(node.id, false);
 
-          if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = node.x;
+          const origY = node.y;
+          let moved = false;
+
+          const subtreeIds = [];
+          const collectSub = (id) => {
+            getChildren(id).forEach((ch) => {
+              subtreeIds.push(ch.id);
+              collectSub(ch.id);
+            });
+          };
+          collectSub(node.id);
+          const origSubPos = subtreeIds.map((id) => ({ id, x: state.nodes[id].x, y: state.nodes[id].y }));
+
+          const onMove = (ev) => {
+            const dx = (ev.clientX - startX) / state.viewport.scale;
+            const dy = (ev.clientY - startY) / state.viewport.scale;
+            if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 5) return;
             moved = true;
-            pushHistory();
-          }
-
-          if (moved) {
             node.x = origX + dx;
             node.y = origY + dy;
-            el.style.left = `${node.x}px`;
-            el.style.top = `${node.y}px`;
+            el.style.left = node.x + 'px';
+            el.style.top = node.y + 'px';
 
-            subtreeOrigPos.forEach(item => {
-              const childNode = state.nodes[item.id];
-              if (!childNode) return;
-              childNode.x = item.x + dx;
-              childNode.y = item.y + dy;
-              const childEl = nodesLayerEl.querySelector(`.mind-node[data-id="${item.id}"]`);
-              if (childEl) {
-                childEl.style.left = `${childNode.x}px`;
-                childEl.style.top = `${childNode.y}px`;
+            origSubPos.forEach((sp) => {
+              const subNode = state.nodes[sp.id];
+              if (!subNode) return;
+              subNode.x = sp.x + dx;
+              subNode.y = sp.y + dy;
+              const subEl = nodesLayerEl.querySelector(`.mind-node[data-id="${sp.id}"]`);
+              if (subEl) {
+                subEl.style.left = subNode.x + 'px';
+                subEl.style.top = subNode.y + 'px';
               }
             });
-
-            // Deteksi apakah ditarik ke bagian atas/bawah/ujung kanan thread lain (kecuali root)
-            if (node.id !== 'root') {
-              const dropInfo = findRightEdgeDropTarget(node.id, e.clientX, e.clientY);
-              const prevKey = currentDropTarget ? `${currentDropTarget.targetId}:${currentDropTarget.position}` : '';
-              const nextKey = dropInfo ? `${dropInfo.targetId}:${dropInfo.position}` : '';
-              if (prevKey !== nextKey) {
-                clearDropHighlight();
-                if (dropInfo) {
-                  const targetEl = nodesLayerEl.querySelector(`.mind-node[data-id="${dropInfo.targetId}"]`);
-                  if (targetEl) {
-                    targetEl.classList.add(`drop-target-${dropInfo.position}`);
-                  }
-                  currentDropTarget = dropInfo;
-                }
-              }
-            }
-
             renderEdges();
-          }
-        });
+          };
 
-        const endDrag = e => {
-          if (!isDragging) return;
-          isDragging = false;
-          const dropInfo = currentDropTarget;
-          clearDropHighlight();
-
-          try {
-            if (el.isConnected && el.hasPointerCapture(e.pointerId)) {
-              el.releasePointerCapture(e.pointerId);
-            }
-          } catch (_) {}
-
-          if (moved) {
-            if (dropInfo && node.id !== 'root') {
-              // Batalkan snapshot drag mentah lalu jalankan pengurutan / reparenting bersih
-              undoStack.pop();
-              if (dropInfo.position === 'right') {
-                reparentNode(node.id, dropInfo.targetId);
-              } else {
-                reorderRelativeToNode(node.id, dropInfo.targetId, dropInfo.position);
-              }
-            } else {
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            if (moved) {
+              pushHistory();
               saveToStorage();
             }
-          }
-        };
+          };
 
-        el.addEventListener('pointerup', endDrag);
-        el.addEventListener('pointercancel', endDrag);
-      }
-
-      function attachNodeResizeEvents(handle, el, node) {
-        let isResizing = false;
-        let startX = 0;
-        let startW = 0;
-        let changed = false;
-
-        handle.addEventListener('pointerdown', e => {
-          if (e.button !== 0 && e.pointerType === 'mouse') return;
-          e.stopPropagation();
-          e.preventDefault();
-
-          isResizing = true;
-          changed = false;
-          startX = e.clientX;
-          startW = el.offsetWidth;
-          handle.classList.add('resizing');
-
-          if (state.selectedId !== node.id) {
-            state.selectedId = node.id;
-            nodesLayerEl.querySelectorAll('.mind-node.selected').forEach(n => n.classList.remove('selected'));
-            el.classList.add('selected');
-            syncInspector();
-          }
-
-          try {
-            if (handle.isConnected && !handle.hasPointerCapture(e.pointerId)) {
-              handle.setPointerCapture(e.pointerId);
-            }
-          } catch (_) {}
-        });
-
-        handle.addEventListener('pointermove', e => {
-          if (!isResizing) return;
-          e.stopPropagation();
-          const dx = (e.clientX - startX) / state.view.scale;
-          const newW = Math.max(96, Math.min(900, Math.round(startW + dx)));
-
-          if (!changed && Math.abs(newW - startW) > 2) {
-            changed = true;
-            pushHistory();
-          }
-
-          if (changed) {
-            node.customWidth = newW;
-            el.classList.add('custom-width');
-            el.style.width = `${newW}px`;
-            const widthLabel = document.getElementById('insp-width-label');
-            if (widthLabel && state.selectedId === node.id) {
-              widthLabel.textContent = `${newW}px`;
-            }
-            renderEdges();
-          }
-        });
-
-        const endResize = e => {
-          if (!isResizing) return;
-          isResizing = false;
-          handle.classList.remove('resizing');
-          try {
-            if (handle.isConnected && handle.hasPointerCapture(e.pointerId)) {
-              handle.releasePointerCapture(e.pointerId);
-            }
-          } catch (_) {}
-          if (changed) {
-            saveToStorage();
-            syncInspector();
-          }
-        };
-
-        handle.addEventListener('pointerup', endResize);
-        handle.addEventListener('pointercancel', endResize);
-
-        handle.addEventListener('dblclick', e => {
-          e.stopPropagation();
-          if (node.customWidth) {
-            pushHistory();
-            delete node.customWidth;
-            saveToStorage();
-            renderAll();
-            showToast('Lebar kotak dikembalikan ke otomatis');
-          }
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
         });
       }
 
       function startInlineEdit(nodeId) {
         const node = state.nodes[nodeId];
         if (!node) return;
+        const el = nodesLayerEl.querySelector(`.mind-node[data-id="${nodeId}"]`);
+        const textDiv = el ? el.querySelector('.node-text') : null;
+        if (!textDiv) return;
+
         state.editingId = nodeId;
-        state.selectedId = nodeId;
-        renderNodes();
-
-        const nodeEl = nodesLayerEl.querySelector(`.mind-node[data-id="${nodeId}"] .node-text`);
-        if (!nodeEl) return;
-
-        nodeEl.contentEditable = 'true';
-        nodeEl.focus();
+        textDiv.contentEditable = 'true';
+        textDiv.focus();
 
         const range = document.createRange();
-        range.selectNodeContents(nodeEl);
+        range.selectNodeContents(textDiv);
         const sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
 
-        let finished = false;
-        const finishEdit = (saveChanges) => {
-          if (finished) return;
-          finished = true;
+        const finish = () => {
+          textDiv.contentEditable = 'false';
           state.editingId = null;
-          if (saveChanges) {
-            const newText = (nodeEl.innerText || '').replace(/\r/g, '').trim();
-            if (newText && newText !== node.text) {
-              pushHistory();
-              node.text = newText;
-              saveToStorage();
-            }
+          const newText = (textDiv.innerText || '').trim();
+          if (newText && newText !== node.text) {
+            pushHistory();
+            node.text = newText;
           }
-          autoArrangeCurrentLayout();
-          saveToStorage();
+          autoArrangeLayout(state.layoutMode, false);
+          updateInspectorUI();
         };
 
-        nodeEl.addEventListener('blur', () => finishEdit(true), { once: true });
-        nodeEl.addEventListener('keydown', e => {
-          e.stopPropagation();
+        textDiv.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            finishEdit(true);
+            textDiv.blur();
           } else if (e.key === 'Escape') {
-            e.preventDefault();
-            finishEdit(false);
+            textDiv.textContent = node.text;
+            textDiv.blur();
           }
-        });
+        }, { once: false });
+
+        textDiv.addEventListener('blur', finish, { once: true });
       }
 
-      function startInlineNoteEdit(nodeId) {
-        const node = state.nodes[nodeId];
+      function selectNode(nodeId, reRender = true) {
+        if (!state.nodes[nodeId]) return;
+        state.selectedId = nodeId;
+        if (reRender) {
+          renderNodes();
+        } else {
+          nodesLayerEl.querySelectorAll('.mind-node').forEach((el) => {
+            el.classList.toggle('selected', el.dataset.id === nodeId);
+          });
+        }
+        if (inspectorPanelEl) inspectorPanelEl.classList.remove('hidden');
+        updateInspectorUI();
+      }
+
+      function updateInspectorUI() {
+        const node = state.nodes[state.selectedId];
         if (!node) return;
-        state.editingId = nodeId;
-        state.selectedId = nodeId;
-        renderNodes();
+        const inspText = document.getElementById('insp-text');
+        const inspNote = document.getElementById('insp-note');
+        const inspWidthLabel = document.getElementById('insp-width-label');
+        const orderGroup = document.getElementById('insp-order-group');
+        const orderLabel = document.getElementById('insp-order-label');
 
-        const noteEl = nodesLayerEl.querySelector(`.mind-node[data-id="${nodeId}"] .node-note-badge`);
-        if (!noteEl) return;
+        if (inspText && document.activeElement !== inspText) inspText.value = node.text || '';
+        if (inspNote && document.activeElement !== inspNote) inspNote.value = node.note || '';
+        if (inspWidthLabel) inspWidthLabel.textContent = node.customWidth ? `${node.customWidth}px` : 'Otomatis';
 
-        noteEl.textContent = node.note || '';
-        noteEl.contentEditable = 'true';
-        noteEl.focus();
-
-        const range = document.createRange();
-        range.selectNodeContents(noteEl);
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-
-        let finished = false;
-        const finishNoteEdit = (saveChanges) => {
-          if (finished) return;
-          finished = true;
-          state.editingId = null;
-          if (saveChanges) {
-            const newNote = (noteEl.innerText || '').replace(/\r/g, '').trim();
-            if (newNote !== (node.note || '')) {
-              pushHistory();
-              node.note = newNote;
-            }
-          }
-          autoArrangeCurrentLayout();
-          saveToStorage();
-        };
-
-        noteEl.addEventListener('blur', () => finishNoteEdit(true), { once: true });
-        noteEl.addEventListener('keydown', e => {
-          e.stopPropagation();
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            finishNoteEdit(true);
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            finishNoteEdit(false);
-          }
-        });
-      }
-
-      function setupViewportPanZoom() {
-        let isPanning = false;
-        let panStartX = 0;
-        let panStartY = 0;
-        let origViewX = 0;
-        let origViewY = 0;
-
-        viewportEl.addEventListener('pointerdown', e => {
-          if (e.button !== 0 && e.pointerType === 'mouse') return;
-          isPanning = true;
-          viewportEl.classList.add('grabbing');
-          panStartX = e.clientX;
-          panStartY = e.clientY;
-          origViewX = state.view.x;
-          origViewY = state.view.y;
-          try {
-            if (viewportEl.isConnected && !viewportEl.hasPointerCapture(e.pointerId)) {
-              viewportEl.setPointerCapture(e.pointerId);
-            }
-          } catch (_) {}
-        });
-
-        viewportEl.addEventListener('pointermove', e => {
-          if (!isPanning) return;
-          state.view.x = origViewX + (e.clientX - panStartX);
-          state.view.y = origViewY + (e.clientY - panStartY);
-          applyWorldTransform();
-        });
-
-        const endPan = e => {
-          if (!isPanning) return;
-          isPanning = false;
-          viewportEl.classList.remove('grabbing');
-          try {
-            if (viewportEl.isConnected && viewportEl.hasPointerCapture(e.pointerId)) {
-              viewportEl.releasePointerCapture(e.pointerId);
-            }
-          } catch (_) {}
-        };
-
-        viewportEl.addEventListener('pointerup', endPan);
-        viewportEl.addEventListener('pointercancel', endPan);
-
-        viewportEl.addEventListener('wheel', e => {
-          e.preventDefault();
-          const factor = e.deltaY < 0 ? 1.1 : 0.9;
-          zoomAtPoint(factor, e.clientX, e.clientY);
-        }, { passive: false });
-      }
-
-      function zoomAtPoint(factor, clientX, clientY) {
-        const oldScale = state.view.scale;
-        const newScale = Math.min(2.6, Math.max(0.25, oldScale * factor));
-        if (newScale === oldScale) return;
-
-        const rect = viewportEl.getBoundingClientRect();
-        const px = clientX - rect.left;
-        const py = clientY - rect.top;
-
-        state.view.x = px - ((px - state.view.x) / oldScale) * newScale;
-        state.view.y = py - ((py - state.view.y) / oldScale) * newScale;
-        state.view.scale = newScale;
-        applyWorldTransform();
-      }
-
-      function fitToScreen(animate = false) {
-        const visibleNodes = Object.values(state.nodes).filter(n => isNodeVisible(n.id));
-        if (visibleNodes.length === 0) return;
-
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        visibleNodes.forEach(n => {
-          const box = getNodeBoxSize(n);
-          minX = Math.min(minX, n.x - box.w / 2);
-          maxX = Math.max(maxX, n.x + box.w / 2);
-          minY = Math.min(minY, n.y - box.h / 2);
-          maxY = Math.max(maxY, n.y + box.h / 2);
-        });
-
-        const padX = 140;
-        const padY = 140;
-        const contentW = Math.max(260, (maxX - minX) + padX * 2);
-        const contentH = Math.max(200, (maxY - minY) + padY * 2);
-
-        const vw = viewportEl.clientWidth || window.innerWidth;
-        const vh = viewportEl.clientHeight || window.innerHeight;
-        const scale = Math.min(1.15, Math.max(0.3, Math.min(vw / contentW, vh / contentH)));
-
-        const centerX = (minX + maxX) / 2;
-        const centerY = (minY + maxY) / 2;
-
-        if (animate) {
-          worldEl.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
-          setTimeout(() => { worldEl.style.transition = ''; }, 270);
+        if (node.parentId && orderGroup) {
+          const siblings = getChildren(node.parentId);
+          const idx = siblings.findIndex((s) => s.id === node.id);
+          orderGroup.style.display = 'flex';
+          if (orderLabel) orderLabel.textContent = `#${idx + 1} dari ${siblings.length}`;
+          const upBtn = document.getElementById('insp-btn-up');
+          const downBtn = document.getElementById('insp-btn-down');
+          if (upBtn) upBtn.disabled = idx <= 0;
+          if (downBtn) downBtn.disabled = idx >= siblings.length - 1;
+        } else if (orderGroup) {
+          orderGroup.style.display = 'none';
         }
 
-        state.view.scale = scale;
-        state.view.x = vw / 2 - centerX * scale;
-        state.view.y = vh / 2 - centerY * scale;
-        applyWorldTransform();
+        document.querySelectorAll('#insp-colors .color-swatch').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.color === (node.color || 'neutral'));
+        });
+        document.querySelectorAll('#insp-shapes .shape-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.shape === (node.shape || 'rounded'));
+        });
+        document.querySelectorAll('#insp-emojis .emoji-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.emoji === (node.icon || ''));
+        });
       }
 
-      // ========================================================================
-      // PEMBANGUNAN & SINKRONISASI PANEL INSPEKTOR KANAN
-      // ========================================================================
       function buildInspectorControls() {
-        // 1. Palet Warna Node
-        if (inspColors) {
-          inspColors.innerHTML = '';
-          COLOR_PALETTE.forEach(c => {
+        const colorsContainer = document.getElementById('insp-colors');
+        if (colorsContainer) {
+          colorsContainer.innerHTML = '';
+          Object.entries(COLOR_PALETTE).forEach(([key, val]) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'color-swatch';
-            btn.dataset.color = c.id;
-            btn.style.backgroundColor = c.bg;
-            btn.style.borderColor = c.border;
-            btn.title = c.id;
+            btn.dataset.color = key;
+            btn.style.backgroundColor = val.bg;
+            btn.style.borderColor = val.border;
+            btn.title = key;
             btn.addEventListener('click', () => {
               const node = state.nodes[state.selectedId];
               if (!node) return;
               pushHistory();
-              node.color = c.id;
-              saveToStorage();
+              node.color = key;
               renderAll();
-            });
-            inspColors.appendChild(btn);
-          });
-        }
-
-        // 2. Bentuk Kotak Node
-        if (inspShapes) {
-          inspShapes.querySelectorAll('.shape-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const node = state.nodes[state.selectedId];
-              if (!node) return;
-              pushHistory();
-              node.shape = btn.dataset.shape;
               saveToStorage();
-              renderAll();
             });
+            colorsContainer.appendChild(btn);
           });
         }
 
-        // 3. Tab Kategori Ikon Twemoji
-        if (inspEmojiCats) {
-          inspEmojiCats.innerHTML = '';
-          EMOJI_CATEGORIES.forEach(cat => {
-            const tabBtn = document.createElement('button');
-            tabBtn.type = 'button';
-            tabBtn.className = 'emoji-cat-btn' + (cat.id === activeEmojiCategory ? ' active' : '');
-            tabBtn.dataset.cat = cat.id;
-            tabBtn.textContent = cat.label;
-            tabBtn.addEventListener('click', () => {
-              activeEmojiCategory = cat.id;
-              inspEmojiCats.querySelectorAll('.emoji-cat-btn').forEach(b => {
-                b.classList.toggle('active', b.dataset.cat === activeEmojiCategory);
-              });
-              renderEmojiGrid();
-            });
-            inspEmojiCats.appendChild(tabBtn);
-          });
-        }
-
-        renderEmojiGrid();
-      }
-
-      function renderEmojiGrid() {
-        if (!inspEmojis) return;
-        inspEmojis.innerHTML = '';
-        const selectedNode = state.nodes[state.selectedId];
-        const currentIcon = selectedNode ? (selectedNode.icon || '') : '';
-        const catObj = EMOJI_CATEGORIES.find(c => c.id === activeEmojiCategory) || EMOJI_CATEGORIES[0];
-
-        catObj.items.forEach(em => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'emoji-btn' + (em === currentIcon ? ' active' : '');
-          btn.dataset.emoji = em;
-          btn.textContent = em || '🚫';
-          btn.title = em ? `Gunakan ikon ${em}` : 'Tanpa ikon';
+        document.querySelectorAll('#insp-shapes .shape-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const node = state.nodes[state.selectedId];
             if (!node) return;
             pushHistory();
-            node.icon = em;
-            saveToStorage();
-            renderAll();
+            node.shape = btn.dataset.shape;
+            autoArrangeLayout(state.layoutMode, false);
           });
-          inspEmojis.appendChild(btn);
         });
 
-        parseTwemojiSafe(inspEmojis);
+        const catsContainer = document.getElementById('insp-emoji-cats');
+        const emojisContainer = document.getElementById('insp-emojis');
+        const renderEmojiList = (catKey) => {
+          if (!emojisContainer) return;
+          emojisContainer.innerHTML = '';
+          (EMOJI_CATEGORIES[catKey] || EMOJI_CATEGORIES.populer).forEach((emoji) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'emoji-btn';
+            btn.dataset.emoji = emoji;
+            btn.textContent = emoji || '🚫';
+            btn.title = emoji ? `Gunakan ikon ${emoji}` : 'Tanpa ikon';
+            btn.addEventListener('click', () => {
+              const node = state.nodes[state.selectedId];
+              if (!node) return;
+              pushHistory();
+              node.icon = emoji;
+              autoArrangeLayout(state.layoutMode, false);
+            });
+            emojisContainer.appendChild(btn);
+          });
+          parseTwemoji(emojisContainer);
+          updateInspectorUI();
+        };
+
+        if (catsContainer) {
+          catsContainer.innerHTML = '';
+          const labels = { populer: 'Populer', bisnis: 'Bisnis', teknologi: 'Teknologi', status: 'Simbol', edukasi: 'Edukasi', alam: 'Ekspresi' };
+          Object.keys(EMOJI_CATEGORIES).forEach((catKey, idx) => {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = 'emoji-cat-btn' + (idx === 0 ? ' active' : '');
+            tab.dataset.cat = catKey;
+            tab.textContent = labels[catKey] || catKey;
+            tab.addEventListener('click', () => {
+              catsContainer.querySelectorAll('.emoji-cat-btn').forEach((b) => b.classList.remove('active'));
+              tab.classList.add('active');
+              renderEmojiList(catKey);
+            });
+            catsContainer.appendChild(tab);
+          });
+        }
+        renderEmojiList('populer');
       }
 
-      function syncInspector() {
-        const node = state.nodes[state.selectedId];
-        if (!node) {
-          inspectorPanel.classList.add('hidden');
+      function addChildNode(parentId = state.selectedId) {
+        const parent = state.nodes[parentId] || state.nodes.root;
+        if (!parent) return;
+        pushHistory();
+        parent.collapsed = false;
+        const siblings = getChildren(parent.id);
+        const newId = generateId();
+        state.nodes[newId] = {
+          id: newId,
+          parentId: parent.id,
+          text: 'Cabang Baru',
+          note: '',
+          color: 'neutral',
+          shape: 'rounded',
+          icon: '',
+          x: parent.x + 220,
+          y: parent.y,
+          order: siblings.length,
+          collapsed: false
+        };
+        state.selectedId = newId;
+        autoArrangeLayout(state.layoutMode, false);
+        setTimeout(() => startInlineEdit(newId), 30);
+      }
+
+      function addSiblingNode(nodeId = state.selectedId) {
+        const node = state.nodes[nodeId];
+        if (!node || !node.parentId) {
+          addChildNode('root');
           return;
         }
-        inspectorPanel.classList.remove('hidden');
-
-        if (document.activeElement !== inspText) {
-          inspText.value = node.text;
-        }
-        if (document.activeElement !== inspNote) {
-          inspNote.value = node.note || '';
-        }
-
-        inspColors.querySelectorAll('.color-swatch').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.color === node.color);
-        });
-
-        inspShapes.querySelectorAll('.shape-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.shape === (node.shape || 'rounded'));
-        });
-
-        // Otomatis pindah ke kategori yang memuat ikon node terpilih jika ada
-        if (node.icon) {
-          const foundCat = EMOJI_CATEGORIES.find(c => c.items.includes(node.icon));
-          if (foundCat && foundCat.id !== activeEmojiCategory) {
-            activeEmojiCategory = foundCat.id;
-            inspEmojiCats.querySelectorAll('.emoji-cat-btn').forEach(b => {
-              b.classList.toggle('active', b.dataset.cat === activeEmojiCategory);
-            });
-            renderEmojiGrid();
-          }
-        }
-
-        inspEmojis.querySelectorAll('.emoji-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.emoji === (node.icon || ''));
-        });
-
-        const isRoot = node.id === 'root';
-        document.getElementById('btn-delete-node').disabled = isRoot;
-
-        const widthLabel = document.getElementById('insp-width-label');
-        const btnResetWidth = document.getElementById('insp-btn-reset-width');
-        if (widthLabel && btnResetWidth) {
-          widthLabel.textContent = node.customWidth ? `${node.customWidth}px` : 'Otomatis';
-          btnResetWidth.disabled = !node.customWidth;
-        }
-
-        const orderGroup = document.getElementById('insp-order-group');
-        const btnMoveUp = document.getElementById('btn-move-up');
-        const btnMoveDown = document.getElementById('btn-move-down');
-        const inspBtnUp = document.getElementById('insp-btn-up');
-        const inspBtnDown = document.getElementById('insp-btn-down');
-        const orderLabel = document.getElementById('insp-order-label');
-
-        if (isRoot || !node.parentId) {
-          orderGroup.style.display = 'none';
-          btnMoveUp.disabled = true;
-          btnMoveDown.disabled = true;
-        } else {
-          orderGroup.style.display = 'flex';
-          const siblings = getChildren(node.parentId);
-          const idx = siblings.findIndex(s => s.id === node.id);
-          const isFirst = idx <= 0;
-          const isLast = idx >= siblings.length - 1;
-
-          orderLabel.textContent = `#${idx + 1} dari ${siblings.length}`;
-          btnMoveUp.disabled = isFirst;
-          btnMoveDown.disabled = isLast;
-          inspBtnUp.disabled = isFirst;
-          inspBtnDown.disabled = isLast;
-        }
-      }
-
-      // ========================================================================
-      // IMPORT & EXPORT JSON
-      // ========================================================================
-      function exportToJson() {
-        const exportPayload = {
-          app: 'PetaPikiran Studio',
-          version: '1.0',
-          exportedAt: new Date().toISOString(),
-          title: state.title,
-          nodes: state.nodes
+        pushHistory();
+        const siblings = getChildren(node.parentId);
+        const newId = generateId();
+        state.nodes[newId] = {
+          id: newId,
+          parentId: node.parentId,
+          text: 'Topik Baru',
+          note: '',
+          color: 'neutral',
+          shape: 'rounded',
+          icon: '',
+          x: node.x,
+          y: node.y + 60,
+          order: (node.order ?? siblings.length) + 0.5,
+          collapsed: false
         };
-
-        const jsonStr = JSON.stringify(exportPayload, null, 2);
-        const blob = new Blob([jsonStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const safeName = (state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${safeName}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('File JSON berhasil diunduh');
+        normalizeAllSiblingOrders();
+        state.selectedId = newId;
+        autoArrangeLayout(state.layoutMode, false);
+        setTimeout(() => startInlineEdit(newId), 30);
       }
 
-      function importFromJsonFile(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          try {
-            const parsed = JSON.parse(e.target.result);
-            if (!parsed || typeof parsed.nodes !== 'object' || !parsed.nodes.root) {
-              throw new Error('Struktur JSON tidak valid atau tidak memiliki node root.');
-            }
-            pushHistory();
-            state.title = parsed.title || file.name.replace(/\.json$/i, '') || 'Peta Pikiran Impor';
-            state.nodes = parsed.nodes;
-            state.selectedId = 'root';
-            normalizeAllSiblingOrders();
-            titleInputEl.value = state.title;
-            saveToStorage();
-            renderAll();
-            fitToScreen(true);
-            showToast('File JSON berhasil dimuat ke kanvas');
-          } catch (err) {
-            showToast('Gagal memuat JSON: Format file tidak valid');
-            console.error(err);
-          }
+      function deleteNode(nodeId = state.selectedId) {
+        if (!nodeId || nodeId === 'root' || !state.nodes[nodeId]) return;
+        pushHistory();
+        const parentId = state.nodes[nodeId].parentId || 'root';
+        const removeRec = (id) => {
+          getChildren(id).forEach((ch) => removeRec(ch.id));
+          delete state.nodes[id];
         };
-        reader.readAsText(file);
+        removeRec(nodeId);
+        state.selectedId = state.nodes[parentId] ? parentId : 'root';
+        normalizeAllSiblingOrders();
+        autoArrangeLayout(state.layoutMode, false);
       }
 
-      // ========================================================================
-      // EXPORT KE PDF BERESOLUSI TINGGI (GENERATOR PDF BINER MANDIRI)
-      // ========================================================================
-      function exportToPdf() {
-        const visibleNodes = Object.values(state.nodes).filter(n => isNodeVisible(n.id));
-        if (visibleNodes.length === 0) return;
+      function moveNodeOrder(delta) {
+        const node = state.nodes[state.selectedId];
+        if (!node || !node.parentId) return;
+        const siblings = getChildren(node.parentId);
+        const idx = siblings.findIndex((s) => s.id === node.id);
+        const targetIdx = idx + delta;
+        if (targetIdx < 0 || targetIdx >= siblings.length) return;
+        pushHistory();
+        const temp = siblings[idx].order;
+        siblings[idx].order = siblings[targetIdx].order;
+        siblings[targetIdx].order = temp;
+        autoArrangeLayout(state.layoutMode, false);
+      }
 
-        showToast('Membuat dokumen PDF beresolusi tinggi...');
+      function updateViewportTransform() {
+        if (!worldEl || !viewportEl) return;
+        const { x, y, scale } = state.viewport;
+        worldEl.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        viewportEl.style.backgroundSize = `${24 * scale}px ${24 * scale}px`;
+        viewportEl.style.backgroundPosition = `${x}px ${y}px`;
+        if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
+      }
 
-        // 1. Hitung bounding box seluruh peta pikiran
+      function fitToScreen(animate = false) {
+        const visibleNodes = Object.values(state.nodes).filter((n) => isNodeVisible(n.id));
+        if (!visibleNodes.length || !viewportEl) return;
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        visibleNodes.forEach(n => {
-          const box = getNodeBoxSize(n);
-          const halfW = box.w / 2 + 20;
-          const halfH = box.h / 2 + 20;
-          minX = Math.min(minX, n.x - halfW);
-          maxX = Math.max(maxX, n.x + halfW);
-          minY = Math.min(minY, n.y - halfH);
-          maxY = Math.max(maxY, n.y + halfH);
+        visibleNodes.forEach((n) => {
+          const b = measureNodeBox(n);
+          minX = Math.min(minX, n.x - b.w / 2);
+          maxX = Math.max(maxX, n.x + b.w / 2);
+          minY = Math.min(minY, n.y - b.h / 2);
+          maxY = Math.max(maxY, n.y + b.h / 2);
         });
-
-        const margin = 80;
-        const headerSpace = 65;
-        const worldW = Math.max(800, (maxX - minX) + margin * 2);
-        const worldH = Math.max(550, (maxY - minY) + margin * 2 + headerSpace);
-
-        // Skala pixel tinggi (2x) agar teks tajam saat dicetak
-        const dpr = 2;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(worldW * dpr);
-        canvas.height = Math.round(worldH * dpr);
-        const ctx = canvas.getContext('2d');
-        ctx.scale(dpr, dpr);
-
-        // Latar belakang putih bersih untuk cetak PDF
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, worldW, worldH);
-
-        // Pola titik halus
-        ctx.fillStyle = '#e2e8f0';
-        for (let gx = 24; gx < worldW; gx += 28) {
-          for (let gy = 24; gy < worldH; gy += 28) {
-            ctx.beginPath();
-            ctx.arc(gx, gy, 1.1, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        // Judul Dokumen di Kiri Atas
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText(state.title || 'Peta Pikiran', 36, 26);
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(`Diekspor dari PetaPikiran Studio • ${new Date().toLocaleDateString('id-ID')}`, 36, 52);
-
-        const offsetX = -minX + margin;
-        const offsetY = -minY + margin + headerSpace;
-
-        // Hitung ukuran kotak setiap node terlebih dahulu agar garis menempel tepat di tepi kiri/kanan
-        const pdfBoxMap = {};
-        visibleNodes.forEach(node => {
-          const isRoot = node.id === 'root';
-          const fontSize = isRoot ? 16 : 13.5;
-          ctx.font = `${isRoot ? '700' : '600'} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-
-          const padX = isRoot ? 24 : 18;
-          const padY = isRoot ? 14 : 10;
-          const label = (node.icon ? node.icon + ' ' : '') + node.text;
-          const rawParagraphs = label.split('\n');
-          const innerMaxW = node.customWidth ? Math.max(60, node.customWidth - padX * 2) : Infinity;
-
-          const lines = [];
-          rawParagraphs.forEach(p => {
-            if (isFinite(innerMaxW)) {
-              wrapCanvasText(ctx, p, innerMaxW).forEach(wl => lines.push(wl));
-            } else {
-              lines.push(p);
-            }
-          });
-
-          const lineHeight = fontSize * 1.35;
-          const hasNote = node.note && node.note.trim() !== '';
-
-          let maxLineW = 70;
-          lines.forEach(l => {
-            maxLineW = Math.max(maxLineW, ctx.measureText(l).width);
-          });
-
-          const boxW = node.customWidth ? node.customWidth : (maxLineW + padX * 2);
-          const noteWrapW = Math.max(80, boxW - padX * 2);
-          ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-          const noteLines = [];
-          if (hasNote) {
-            ('📝 ' + node.note).split('\n').forEach(np => {
-              wrapCanvasText(ctx, np, noteWrapW).forEach(wnl => noteLines.push(wnl));
-            });
-          }
-          const noteLineHeight = 14;
-          const noteTotalH = noteLines.length > 0 ? (noteLines.length * noteLineHeight + 6) : 0;
-
-          pdfBoxMap[node.id] = {
-            boxW,
-            boxH: lines.length * lineHeight + padY * 2 + noteTotalH,
-            lines,
-            lineHeight,
-            noteLines,
-            noteLineHeight,
-            padY
-          };
-        });
-
-        // 2. Gambar Garis Kurva Bezier Penghubung dari tepi kiri/kanan kotak
-        visibleNodes.forEach(node => {
-          if (!node.parentId) return;
-          const parent = state.nodes[node.parentId];
-          if (!parent || !pdfBoxMap[parent.id] || !pdfBoxMap[node.id]) return;
-
-          const pBox = pdfBoxMap[parent.id];
-          const cBox = pdfBoxMap[node.id];
-          const pCx = parent.x + offsetX;
-          const pCy = parent.y + offsetY;
-          const cCx = node.x + offsetX;
-          const cCy = node.y + offsetY;
-          const dxCenter = cCx - pCx;
-          const dyCenter = cCy - pCy;
-
-          const colorObj = getColorObj(node.color !== 'neutral' ? node.color : parent.color);
-          ctx.strokeStyle = colorObj.edge;
-          ctx.lineWidth = parent.id === 'root' ? 2 : 1.5;
-          ctx.lineCap = 'round';
-
-          const isVerticalMode = state.layoutMode === 'vertical';
-          const useHorizontal = !isVerticalMode
-            ? (Math.abs(dxCenter) > 12 || Math.abs(dyCenter) <= (pBox.boxH + cBox.boxH) / 2 + 12)
-            : (Math.abs(dxCenter) > Math.abs(dyCenter) * 1.4);
-
-          ctx.beginPath();
-          if (useHorizontal) {
-            const dir = dxCenter >= 0 ? 1 : -1;
-            const x1 = pCx + dir * (pBox.boxW / 2);
-            const y1 = pCy;
-            const x2 = cCx - dir * (cBox.boxW / 2);
-            const y2 = cCy;
-            const spanX = Math.abs(x2 - x1);
-            const curveOffset = Math.max(26, Math.min(85, spanX * 0.45));
-            ctx.moveTo(x1, y1);
-            ctx.bezierCurveTo(x1 + dir * curveOffset, y1, x2 - dir * curveOffset, y2, x2, y2);
-          } else {
-            const dirY = dyCenter >= 0 ? 1 : -1;
-            const x1 = pCx;
-            const y1 = pCy + dirY * (pBox.boxH / 2);
-            const x2 = cCx;
-            const y2 = cCy - dirY * (cBox.boxH / 2);
-            const spanY = Math.abs(y2 - y1);
-            const curveOffsetY = Math.max(22, Math.min(80, spanY * 0.45));
-            ctx.moveTo(x1, y1);
-            ctx.bezierCurveTo(x1, y1 + dirY * curveOffsetY, x2, y2 - dirY * curveOffsetY, x2, y2);
-          }
-          ctx.stroke();
-        });
-
-        // 3. Gambar Kotak Node & Teks di atas Garis
-        visibleNodes.forEach(node => {
-          const isRoot = node.id === 'root';
-          const colorObj = getColorObj(node.color);
-          const box = pdfBoxMap[node.id];
-          if (!box) return;
-
-          const cx = node.x + offsetX;
-          const cy = node.y + offsetY;
-          const left = cx - box.boxW / 2;
-          const top = cy - box.boxH / 2;
-          const radius = node.shape === 'pill' ? box.boxH / 2 : (node.shape === 'card' ? 8 : 12);
-
-          ctx.fillStyle = colorObj.bg;
-          ctx.strokeStyle = colorObj.border;
-          ctx.lineWidth = isRoot ? 2.5 : 1.8;
-          drawRoundedRect(ctx, left, top, box.boxW, box.boxH, radius);
-          ctx.fill();
-          ctx.stroke();
-
-          if (node.shape === 'card') {
-            ctx.fillStyle = colorObj.border;
-            ctx.fillRect(left, top + 3, 5, box.boxH - 6);
-          }
-
-          const fontSize = isRoot ? 16 : 13.5;
-          ctx.fillStyle = colorObj.text;
-          ctx.font = `${isRoot ? '700' : '600'} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-
-          box.lines.forEach((line, idx) => {
-            const textY = top + box.padY + (idx + 0.5) * box.lineHeight;
-            ctx.fillText(line, cx, textY);
-          });
-
-          if (box.noteLines && box.noteLines.length > 0) {
-            ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            ctx.globalAlpha = 0.85;
-            const noteStartY = top + box.padY + box.lines.length * box.lineHeight + 6;
-            box.noteLines.forEach((nLine, nIdx) => {
-              const ny = noteStartY + (nIdx + 0.5) * box.noteLineHeight;
-              ctx.fillText(nLine, cx, ny);
-            });
-            ctx.globalAlpha = 1;
-          }
-        });
-
-        // 4. Konversi Canvas menjadi File PDF Biner 1.4 Mandiri
-        const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.94);
-        const pdfBlob = createPdfBlobFromJpeg(jpegDataUrl, canvas.width, canvas.height);
-
-        const url = URL.createObjectURL(pdfBlob);
-        const safeName = (state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${safeName}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-
-        showToast('File PDF berhasil diunduh!');
+        const vw = viewportEl.clientWidth || window.innerWidth;
+        const vh = viewportEl.clientHeight || window.innerHeight;
+        const contentW = Math.max(200, maxX - minX + 180);
+        const contentH = Math.max(200, maxY - minY + 180);
+        const scale = Math.max(0.35, Math.min(1.25, Math.min(vw / contentW, vh / contentH)));
+        state.viewport.scale = scale;
+        state.viewport.x = vw / 2 - ((minX + maxX) / 2) * scale;
+        state.viewport.y = vh / 2 - ((minY + maxY) / 2) * scale;
+        updateViewportTransform();
       }
 
-      function wrapCanvasText(ctx, text, maxWidth) {
-        const words = text.split(' ');
-        const lines = [];
-        let current = '';
+      function setupViewportPanZoom() {
+        if (!viewportEl) return;
+        let isPanning = false;
+        let panStartX = 0, panStartY = 0;
 
-        words.forEach(word => {
-          const test = current ? current + ' ' + word : word;
-          if (ctx.measureText(test).width > maxWidth && current) {
-            lines.push(current);
-            current = word;
-          } else {
-            current = test;
-          }
+        viewportEl.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          isPanning = true;
+          panStartX = e.clientX - state.viewport.x;
+          panStartY = e.clientY - state.viewport.y;
+          viewportEl.classList.add('grabbing');
         });
-        if (current) lines.push(current);
-        return lines.length ? lines : [''];
+
+        window.addEventListener('pointermove', (e) => {
+          if (!isPanning) return;
+          state.viewport.x = e.clientX - panStartX;
+          state.viewport.y = e.clientY - panStartY;
+          updateViewportTransform();
+        });
+
+        window.addEventListener('pointerup', () => {
+          isPanning = false;
+          viewportEl.classList.remove('grabbing');
+        });
+
+        viewportEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          const newScale = Math.max(0.25, Math.min(2.5, state.viewport.scale * factor));
+          const ratio = newScale / state.viewport.scale;
+          state.viewport.x = e.clientX - (e.clientX - state.viewport.x) * ratio;
+          state.viewport.y = e.clientY - (e.clientY - state.viewport.y) * ratio;
+          state.viewport.scale = newScale;
+          updateViewportTransform();
+        }, { passive: false });
       }
 
-      function drawRoundedRect(ctx, x, y, w, h, r) {
-        const radius = Math.min(r, w / 2, h / 2);
-        ctx.beginPath();
-        ctx.moveTo(x + radius, y);
-        ctx.arcTo(x + w, y, x + w, y + h, radius);
-        ctx.arcTo(x + w, y + h, x, y + h, radius);
-        ctx.arcTo(x, y + h, x, y, radius);
-        ctx.arcTo(x, y, x + w, y, radius);
-        ctx.closePath();
+      function renderAll() {
+        renderNodes();
+        renderEdges();
+        updateInspectorUI();
       }
 
-      /**
-       * Membangun struktur biner PDF 1.4 valid secara langsung dari stream JPEG
-       * Tanpa dependensi library eksternal apa pun.
-       */
-      function createPdfBlobFromJpeg(jpegDataUrl, imgW, imgH) {
-        const base64 = jpegDataUrl.split(',')[1];
-        const rawBin = atob(base64);
-        const imgBytes = new Uint8Array(rawBin.length);
-        for (let i = 0; i < rawBin.length; i++) {
-          imgBytes[i] = rawBin.charCodeAt(i);
-        }
-
-        // Ukuran halaman PDF dalam point (1 pt = 1/72 inch)
-        const pageW = Math.round(imgW * 0.5);
-        const pageH = Math.round(imgH * 0.5);
-
-        const enc = new TextEncoder();
-        const chunks = [];
-        const offsets = [0];
-        let byteLength = 0;
-
-        function pushStr(str) {
-          const bytes = enc.encode(str);
-          chunks.push(bytes);
-          byteLength += bytes.length;
-        }
-
-        function pushBytes(bytes) {
-          chunks.push(bytes);
-          byteLength += bytes.length;
-        }
-
-        pushStr('%PDF-1.4\n');
-
-        // Obj 1: Catalog
-        offsets.push(byteLength);
-        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-
-        // Obj 2: Pages
-        offsets.push(byteLength);
-        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-
-        // Obj 3: Page
-        offsets.push(byteLength);
-        pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
-
-        // Obj 4: Image XObject (DCTDecode / JPEG)
-        offsets.push(byteLength);
-        pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
-        pushBytes(imgBytes);
-        pushStr('\nendstream\nendobj\n');
-
-        // Obj 5: Content Stream menggambar Image memenuhi halaman
-        const contentStream = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q\n`;
-        offsets.push(byteLength);
-        pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
-
-        // Cross-reference Table
-        const xrefStart = byteLength;
-        pushStr(`xref\n0 ${offsets.length}\n`);
-        pushStr('0000000000 65535 f \n');
-        for (let i = 1; i < offsets.length; i++) {
-          pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
-        }
-
-        pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
-
-        return new Blob(chunks, { type: 'application/pdf' });
+      function loadTheme() {
+        const isDark = localStorage.getItem(THEME_KEY) === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        const moon = document.getElementById('icon-moon');
+        const sun = document.getElementById('icon-sun');
+        if (moon) moon.style.display = isDark ? 'none' : 'block';
+        if (sun) sun.style.display = isDark ? 'block' : 'none';
       }
 
-      // ========================================================================
-      // BINDING EVENT UI & SHORTCUT KEYBOARD
-      // ========================================================================
       function bindEvents() {
-        setupViewportPanZoom();
+        if (titleInputEl) {
+          titleInputEl.addEventListener('input', () => {
+            state.title = titleInputEl.value;
+            saveToStorage();
+          });
+        }
+        if (searchInputEl) {
+          searchInputEl.addEventListener('input', () => {
+            state.searchQuery = searchInputEl.value;
+            renderNodes();
+          });
+        }
 
-        // Judul proyek
-        titleInputEl.addEventListener('change', () => {
+        const bindClick = (id, fn) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('click', fn);
+        };
+
+        bindClick('btn-undo', undo);
+        bindClick('btn-redo', redo);
+        bindClick('btn-add-child', () => addChildNode());
+        bindClick('btn-add-sibling', () => addSiblingNode());
+        bindClick('btn-edit-node', () => startInlineEdit(state.selectedId));
+        bindClick('btn-delete-node', () => deleteNode());
+        bindClick('btn-move-up', () => moveNodeOrder(-1));
+        bindClick('btn-move-down', () => moveNodeOrder(1));
+        bindClick('insp-btn-up', () => moveNodeOrder(-1));
+        bindClick('insp-btn-down', () => moveNodeOrder(1));
+        bindClick('btn-layout-radial', () => autoArrangeLayout('radial', true));
+        bindClick('btn-layout-horizontal', () => autoArrangeLayout('horizontal', true));
+        bindClick('btn-layout-vertical', () => autoArrangeLayout('vertical', true));
+        bindClick('btn-fit-screen', () => fitToScreen(true));
+        bindClick('btn-zoom-in', () => {
+          state.viewport.scale = Math.min(2.5, state.viewport.scale * 1.15);
+          updateViewportTransform();
+        });
+        bindClick('btn-zoom-out', () => {
+          state.viewport.scale = Math.max(0.25, state.viewport.scale * 0.85);
+          updateViewportTransform();
+        });
+        bindClick('btn-close-inspector', () => inspectorPanelEl && inspectorPanelEl.classList.add('hidden'));
+        bindClick('btn-theme', () => {
+          const nextDark = !document.body.classList.contains('dark-mode');
+          localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light');
+          loadTheme();
+        });
+
+        // Modal Baru
+        const confirmModal = document.getElementById('confirm-modal');
+        bindClick('btn-new', () => confirmModal && confirmModal.classList.add('open'));
+        bindClick('modal-cancel', () => confirmModal && confirmModal.classList.remove('open'));
+        bindClick('modal-confirm', () => {
+          if (confirmModal) confirmModal.classList.remove('open');
           pushHistory();
-          state.title = titleInputEl.value.trim() || 'Peta Pikiran';
-          titleInputEl.value = state.title;
+          createDefaultMindMap();
           saveToStorage();
+          fitToScreen(true);
         });
 
-        // Pencarian topik
-        searchInputEl.addEventListener('input', () => {
-          state.searchQuery = searchInputEl.value;
-          renderNodes();
-        });
-
-        // Undo / Redo & Tema
-        document.getElementById('btn-undo').addEventListener('click', undo);
-        document.getElementById('btn-redo').addEventListener('click', redo);
-        document.getElementById('btn-theme').addEventListener('click', toggleTheme);
-
-        // Export JSON, Word (.docx), Excel (.xlsx), dan PDF
-        document.getElementById('btn-export-json').addEventListener('click', exportToJson);
-        document.getElementById('btn-export-word').addEventListener('click', exportToWord);
-        document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
-        document.getElementById('btn-export-pdf').addEventListener('click', exportToPdf);
-
-        // Integrasi Folder Google Drive (Apps Script Bridge) & Tautan Kolaborasi (?edit=token)
-        const gdriveModal = document.getElementById('gdrive-modal');
-        document.getElementById('btn-gdrive-open').addEventListener('click', () => {
-          applyEditTokenToCurrentUrl();
-          updateDriveModalUI();
-          gdriveModal.classList.add('open');
-          if (driveState.gasUrl) {
-            refreshGasDriveFileList(false);
-          }
-        });
-        document.getElementById('gdrive-modal-close').addEventListener('click', () => {
-          gdriveModal.classList.remove('open');
-        });
-        document.getElementById('btn-toggle-gas-code').addEventListener('click', () => {
-          const panel = document.getElementById('gas-code-panel');
-          const isHidden = panel.style.display === 'none';
-          panel.style.display = isHidden ? 'flex' : 'none';
-          document.getElementById('btn-toggle-gas-code').textContent = isHidden ? 'Sembunyikan Kode' : 'Lihat Kode Script';
-        });
-        document.getElementById('btn-copy-gas-code').addEventListener('click', () => {
-          const codeArea = document.getElementById('gas-template-code');
-          codeArea.select();
-          codeArea.setSelectionRange(0, 99999);
-          try {
-            document.execCommand('copy');
-            showToast('Kode Google Apps Script disalin ke clipboard!');
-          } catch (_) {
-            showToast('Gagal menyalin kode');
-          }
-        });
-        document.getElementById('btn-gdrive-connect-gas').addEventListener('click', async () => {
-          const rawUrl = document.getElementById('gdrive-gas-url').value.trim();
-          if (!rawUrl || !rawUrl.includes('script.google.com')) {
-            showToast('Masukkan URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec)');
-            return;
-          }
-          driveState.gasUrl = rawUrl;
-          persistDriveConfig();
-          updateDriveModalUI();
-          await refreshGasDriveFileList(true);
-        });
-        document.getElementById('btn-gdrive-refresh-list').addEventListener('click', () => {
-          refreshGasDriveFileList(true);
-        });
-        document.getElementById('btn-gdrive-save-now').addEventListener('click', () => {
-          saveJsonToGoogleDrive(true, false);
-        });
-        document.getElementById('btn-gdrive-save-as-new').addEventListener('click', () => {
-          saveJsonToGoogleDrive(true, true);
-        });
-        document.getElementById('btn-gdrive-gen-link').addEventListener('click', async () => {
-          driveState.editToken = generateRandomEditToken(24);
-          applyEditTokenToCurrentUrl();
-          if (driveState.gasUrl) {
-            await saveJsonToGoogleDrive(false, false);
-          }
-          showToast('Tautan edit bersama (?edit=...) diperbarui!');
-        });
-        document.getElementById('btn-gdrive-copy-link').addEventListener('click', () => {
-          const shareInput = document.getElementById('gdrive-share-url');
-          if (!shareInput.value) {
-            applyEditTokenToCurrentUrl();
-          }
-          shareInput.select();
-          shareInput.setSelectionRange(0, 99999);
-          try {
-            document.execCommand('copy');
-            showToast('URL kolaborasi (?edit=token) disalin ke clipboard!');
-          } catch (_) {
-            showToast('Gagal menyalin URL');
-          }
+        // Export & Import JSON
+        bindClick('btn-export-json', () => {
+          const blob = new Blob([JSON.stringify({ title: state.title, nodes: state.nodes }, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `${(state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}.json`;
+          a.click();
+          showToast('File JSON berhasil diunduh');
         });
 
         const fileInput = document.getElementById('file-import-input');
-        document.getElementById('btn-import-json').addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', e => {
-          if (e.target.files && e.target.files[0]) {
-            importFromJsonFile(e.target.files[0]);
+        bindClick('btn-import-json', () => fileInput && fileInput.click());
+        if (fileInput) {
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const parsed = JSON.parse(reader.result);
+                if (!parsed || !parsed.nodes || !parsed.nodes.root) throw new Error('Format JSON tidak valid');
+                pushHistory();
+                state.title = parsed.title || file.name.replace(/\.json$/i, '');
+                state.nodes = parsed.nodes;
+                state.selectedId = 'root';
+                if (titleInputEl) titleInputEl.value = state.title;
+                normalizeAllSiblingOrders();
+                renderAll();
+                saveToStorage();
+                fitToScreen(true);
+                showToast('File JSON berhasil dimuat!');
+              } catch (err) {
+                showToast('Gagal membaca JSON: ' + err.message);
+              }
+            };
+            reader.readAsText(file);
             fileInput.value = '';
-          }
-        });
+          });
+        }
 
-        // Modal Peta Baru
-        const confirmModal = document.getElementById('confirm-modal');
-        document.getElementById('btn-new').addEventListener('click', () => {
-          confirmModal.classList.add('open');
-        });
-        document.getElementById('modal-cancel').addEventListener('click', () => {
-          confirmModal.classList.remove('open');
-        });
-        document.getElementById('modal-confirm').addEventListener('click', () => {
-          confirmModal.classList.remove('open');
-          pushHistory();
-          state.title = 'Peta Pikiran Baru';
-          state.nodes = {
-            root: {
-              id: 'root',
-              parentId: null,
-              text: 'Ide Utama',
-              x: 0,
-              y: 0,
-              color: 'indigo',
-              shape: 'rounded',
-              icon: '💡',
-              note: '',
-              collapsed: false
-            }
-          };
-          state.selectedId = 'root';
-          titleInputEl.value = state.title;
-          saveToStorage();
-          renderAll();
-          fitToScreen(true);
-          showToast('Peta pikiran baru dibuat');
-        });
-
-        // Toolbar Kiri
-        document.getElementById('btn-add-child').addEventListener('click', () => addChildNode(state.selectedId));
-        document.getElementById('btn-add-sibling').addEventListener('click', () => addSiblingNode(state.selectedId));
-        document.getElementById('btn-edit-node').addEventListener('click', () => startInlineEdit(state.selectedId));
-        document.getElementById('btn-duplicate-node').addEventListener('click', () => duplicateNodeImmediate(state.selectedId));
-        document.getElementById('btn-delete-node').addEventListener('click', () => deleteNode(state.selectedId));
-
-        document.getElementById('btn-move-up').addEventListener('click', () => moveNodeOrder(state.selectedId, -1));
-        document.getElementById('btn-move-down').addEventListener('click', () => moveNodeOrder(state.selectedId, 1));
-        document.getElementById('insp-btn-up').addEventListener('click', () => moveNodeOrder(state.selectedId, -1));
-        document.getElementById('insp-btn-down').addEventListener('click', () => moveNodeOrder(state.selectedId, 1));
-        document.getElementById('insp-btn-reset-width').addEventListener('click', () => {
+        // Inspektor Input
+        const inspText = document.getElementById('insp-text');
+        const inspNote = document.getElementById('insp-note');
+        if (inspText) {
+          inspText.addEventListener('input', () => {
+            const node = state.nodes[state.selectedId];
+            if (!node) return;
+            node.text = inspText.value;
+            autoArrangeLayout(state.layoutMode, false);
+          });
+        }
+        if (inspNote) {
+          inspNote.addEventListener('input', () => {
+            const node = state.nodes[state.selectedId];
+            if (!node) return;
+            node.note = inspNote.value;
+            autoArrangeLayout(state.layoutMode, false);
+          });
+        }
+        bindClick('insp-btn-reset-width', () => {
           const node = state.nodes[state.selectedId];
-          if (!node || !node.customWidth) return;
-          pushHistory();
+          if (!node) return;
           delete node.customWidth;
-          saveToStorage();
+          autoArrangeLayout(state.layoutMode, true);
+        });
+
+        // Modal Google Drive & Kolaborasi
+        const gdriveModal = document.getElementById('gdrive-modal');
+        bindClick('btn-gdrive-open', () => {
+          updateDriveModalUI();
+          if (gdriveModal) gdriveModal.classList.add('open');
+        });
+        bindClick('gdrive-modal-close', () => gdriveModal && gdriveModal.classList.remove('open'));
+        bindClick('btn-toggle-gas-code', () => {
+          const panel = document.getElementById('gas-code-panel');
+          if (panel) panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+        });
+        bindClick('btn-copy-gas-code', () => {
+          const codeEl = document.getElementById('gas-template-code');
+          if (!codeEl) return;
+          codeEl.select();
+          document.execCommand('copy');
+          showToast('Kode Google Apps Script disalin!');
+        });
+        bindClick('btn-gdrive-connect-gas', async () => {
+          const gasInput = document.getElementById('gdrive-gas-url');
+          if (!gasInput || !gasInput.value.trim()) {
+            showToast('Masukkan URL Web App Google Apps Script terlebih dahulu');
+            return;
+          }
+          driveState.gasUrl = gasInput.value.trim();
+          persistDriveConfig();
+          await refreshGasDriveFileList(true);
+        });
+        bindClick('btn-gdrive-refresh-list', () => refreshGasDriveFileList(true));
+        bindClick('btn-gdrive-save-now', () => saveJsonToGoogleDrive(true, false));
+        bindClick('btn-gdrive-save-as-new', () => saveJsonToGoogleDrive(true, true));
+        bindClick('btn-gdrive-gen-link', () => {
+          driveState.editToken = generateRandomEditToken(24);
+          applyEditTokenToCurrentUrl();
+          persistDriveConfig();
+          updateDriveModalUI();
+          saveJsonToGoogleDrive(false, false);
+          showToast('Token kolaborasi baru dibuat');
+        });
+        bindClick('btn-gdrive-copy-link', () => {
+          const shareInput = document.getElementById('gdrive-share-url');
+          if (!shareInput) return;
+          shareInput.value = buildShareableEditUrl();
+          shareInput.select();
+          document.execCommand('copy');
+          showToast('URL kolaborasi (?edit=...) disalin ke clipboard!');
+        });
+      }
+
+      // ========================================================================
+      // PENYIMPANAN LOKAL & SINKRONISASI GOOGLE DRIVE (APPS SCRIPT BRIDGE)
+      // ========================================================================
+      function saveToStorage(skipRemoteSync = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            title: state.title,
+            nodes: state.nodes,
+            updatedAt: new Date().toISOString()
+          }));
+          if (saveDotEl) saveDotEl.style.background = 'var(--success)';
+          if (saveTextEl) {
+            saveTextEl.textContent = driveState.isConnected
+              ? 'Tersimpan lokal & tersinkron ke Google Drive'
+              : 'Tersimpan otomatis di cache browser';
+          }
+        } catch (err) {
+          console.warn('Gagal menyimpan ke cache lokal:', err);
+        }
+        if (!skipRemoteSync && driveState.isConnected && driveState.gasUrl) {
+          driveState.lastLocalChangeAt = Date.now();
+          scheduleGoogleDriveSync();
+        }
+      }
+
+      function scheduleGoogleDriveSync() {
+        if (driveState.syncTimer) clearTimeout(driveState.syncTimer);
+        driveState.syncTimer = setTimeout(() => {
+          saveJsonToGoogleDrive(false, false);
+        }, 900);
+      }
+
+      function loadDriveConfig() {
+        try {
+          const raw = localStorage.getItem(GDRIVE_CONFIG_KEY);
+          if (!raw) return;
+          const cfg = JSON.parse(raw);
+          if (cfg.gasUrl) driveState.gasUrl = cfg.gasUrl;
+          if (cfg.fileId) driveState.fileId = cfg.fileId;
+          if (cfg.fileName) driveState.fileName = cfg.fileName;
+          if (cfg.editToken) driveState.editToken = cfg.editToken;
+        } catch (_) {}
+      }
+
+      function persistDriveConfig() {
+        try {
+          localStorage.setItem(GDRIVE_CONFIG_KEY, JSON.stringify({
+            gasUrl: driveState.gasUrl,
+            fileId: driveState.fileId,
+            fileName: driveState.fileName,
+            editToken: driveState.editToken
+          }));
+        } catch (_) {}
+      }
+
+      function generateRandomEditToken(len = 24) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let out = '';
+        for (let i = 0; i < len; i++) {
+          out += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return out;
+      }
+
+      function buildShareableEditUrl() {
+        const url = new URL(window.location.href);
+        if (!driveState.editToken) driveState.editToken = generateRandomEditToken(24);
+        url.searchParams.set('edit', driveState.editToken);
+        if (driveState.gasUrl) url.searchParams.set('gas', driveState.gasUrl);
+        if (driveState.fileId) url.searchParams.set('fileId', driveState.fileId);
+        return url.toString();
+      }
+
+      function applyEditTokenToCurrentUrl() {
+        try {
+          const nextUrl = buildShareableEditUrl();
+          window.history.replaceState({}, '', nextUrl);
+        } catch (_) {}
+      }
+
+      function updateDriveModalUI() {
+        const gasInput = document.getElementById('gdrive-gas-url');
+        const folderNameEl = document.getElementById('gdrive-folder-name');
+        const fileNameEl = document.getElementById('gdrive-file-name');
+        const filesGroupEl = document.getElementById('gdrive-folder-files-group');
+        const fileListEl = document.getElementById('gdrive-file-list');
+        const shareInput = document.getElementById('gdrive-share-url');
+        const topBtnLabel = document.getElementById('gdrive-btn-label');
+
+        if (gasInput && !gasInput.value) gasInput.value = driveState.gasUrl || '';
+        if (folderNameEl) {
+          folderNameEl.textContent = driveState.isConnected
+            ? `Terhubung (${driveState.folderName || 'Folder Drive'})`
+            : 'Belum terhubung';
+          folderNameEl.style.color = driveState.isConnected ? 'var(--success)' : 'var(--text-muted)';
+        }
+        if (fileNameEl) {
+          fileNameEl.textContent = driveState.fileName || 'peta-pikiran.json';
+        }
+        if (topBtnLabel) {
+          topBtnLabel.textContent = driveState.isConnected ? 'Drive Aktif' : 'Drive & Bagikan';
+        }
+        if (shareInput) {
+          shareInput.value = driveState.gasUrl ? buildShareableEditUrl() : '';
+        }
+
+        if (filesGroupEl && fileListEl) {
+          if (driveState.isConnected && driveState.files.length > 0) {
+            filesGroupEl.style.display = 'flex';
+            fileListEl.innerHTML = '';
+            driveState.files.forEach((f) => {
+              const item = document.createElement('div');
+              item.className = 'drive-file-item' + (f.id === driveState.fileId ? ' active' : '');
+              item.innerHTML = `<span>📄 ${f.name}</span><span style="font-size:11px;opacity:0.7;">Muat</span>`;
+              item.addEventListener('click', () => loadJsonFromGoogleDrive({ fileId: f.id }, true));
+              fileListEl.appendChild(item);
+            });
+          } else {
+            filesGroupEl.style.display = 'none';
+          }
+        }
+      }
+
+      async function refreshGasDriveFileList(notify = false) {
+        if (!driveState.gasUrl) return false;
+        try {
+          const url = new URL(driveState.gasUrl);
+          url.searchParams.set('action', 'list');
+          url.searchParams.set('_t', Date.now().toString());
+          const res = await fetch(url.toString());
+          const json = await res.json();
+          if (!json || !json.ok) throw new Error((json && json.error) || 'Respon tidak valid');
+          driveState.isConnected = true;
+          driveState.folderName = json.folderName || 'Google Drive';
+          driveState.files = Array.isArray(json.files) ? json.files : [];
+          persistDriveConfig();
+          updateDriveModalUI();
+          if (notify) showToast(`Terhubung ke folder "${driveState.folderName}"`);
+          return true;
+        } catch (err) {
+          driveState.isConnected = false;
+          updateDriveModalUI();
+          if (notify) showToast('Gagal terhubung ke Apps Script: ' + err.message);
+          return false;
+        }
+      }
+
+      async function loadJsonFromGoogleDrive({ fileId, token } = {}, notify = false) {
+        if (!driveState.gasUrl) return false;
+        try {
+          const url = new URL(driveState.gasUrl);
+          url.searchParams.set('action', 'get');
+          if (fileId) url.searchParams.set('fileId', fileId);
+          if (token) url.searchParams.set('token', token);
+          url.searchParams.set('_t', Date.now().toString());
+
+          const res = await fetch(url.toString());
+          const json = await res.json();
+          if (!json || !json.ok || !json.data || !json.data.nodes) {
+            throw new Error((json && json.error) || 'File JSON belum tersedia di Drive');
+          }
+
+          driveState.isConnected = true;
+          driveState.fileId = json.fileId || fileId || driveState.fileId;
+          driveState.fileName = json.fileName || driveState.fileName;
+          if (json.data.editToken) driveState.editToken = json.data.editToken;
+          if (json.data.updatedAt) driveState.lastRemoteUpdatedAt = json.data.updatedAt;
+
+          state.title = json.data.title || state.title;
+          state.nodes = json.data.nodes;
+          if (!state.nodes[state.selectedId]) state.selectedId = 'root';
+          if (titleInputEl) titleInputEl.value = state.title;
+
+          normalizeAllSiblingOrders();
           renderAll();
-          showToast('Lebar kotak dikembalikan ke otomatis');
-        });
-
-        document.getElementById('btn-layout-radial').addEventListener('click', () => applyAutoLayout('radial'));
-        document.getElementById('btn-layout-horizontal').addEventListener('click', () => applyAutoLayout('horizontal'));
-        document.getElementById('btn-layout-vertical').addEventListener('click', () => applyAutoLayout('vertical'));
-
-        // Kontrol Zoom Bawah
-        document.getElementById('btn-zoom-in').addEventListener('click', () => {
-          zoomAtPoint(1.2, window.innerWidth / 2, window.innerHeight / 2);
-        });
-        document.getElementById('btn-zoom-out').addEventListener('click', () => {
-          zoomAtPoint(0.82, window.innerWidth / 2, window.innerHeight / 2);
-        });
-        document.getElementById('btn-fit-screen').addEventListener('click', () => fitToScreen(true));
-
-        // Inspektor Properti
-        document.getElementById('btn-close-inspector').addEventListener('click', () => {
-          inspectorPanel.classList.add('hidden');
-        });
-
-        inspText.addEventListener('input', () => {
-          const node = state.nodes[state.selectedId];
-          if (!node) return;
-          node.text = inspText.value;
-          autoArrangeCurrentLayout();
-          saveToStorage();
-        });
-
-        inspNote.addEventListener('input', () => {
-          const node = state.nodes[state.selectedId];
-          if (!node) return;
-          node.note = inspNote.value;
-          autoArrangeCurrentLayout();
-          saveToStorage();
-        });
-
-        // Shortcut Keyboard Global
-        window.addEventListener('keydown', e => {
-          const tag = document.activeElement ? document.activeElement.tagName : '';
-          const isInputActive = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement.isContentEditable;
-
-          // Copy / Paste Node (Ctrl+C / Ctrl+V) saat tidak sedang mengetik teks
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !isInputActive) {
-            const selectedText = window.getSelection ? window.getSelection().toString() : '';
-            if (!selectedText && state.selectedId) {
-              e.preventDefault();
-              copyNodeSubtree(state.selectedId);
-            }
-            return;
-          }
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && !isInputActive) {
-            if (clipboardSubtree) {
-              e.preventDefault();
-              pasteNodeSubtree();
-            }
-            return;
-          }
-
-          // Undo / Redo tetap aktif kecuali sedang mengetik di input teks
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isInputActive) {
-            e.preventDefault();
-            if (e.shiftKey) redo();
-            else undo();
-            return;
-          }
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !isInputActive) {
-            e.preventDefault();
-            redo();
-            return;
-          }
-
-          if (isInputActive) return;
-
-          if (e.altKey && e.key === 'ArrowUp') {
-            e.preventDefault();
-            moveNodeOrder(state.selectedId, -1);
-          } else if (e.altKey && e.key === 'ArrowDown') {
-            e.preventDefault();
-            moveNodeOrder(state.selectedId, 1);
-          } else if (e.key === 'Tab') {
-            e.preventDefault();
-            addChildNode(state.selectedId);
-          } else if (e.key === 'Enter') {
-            e.preventDefault();
-            addSiblingNode(state.selectedId);
-          } else if (e.key === 'F2') {
-            e.preventDefault();
-            startInlineEdit(state.selectedId);
-          } else if (e.key === 'Delete' || e.key === 'Backspace') {
-            e.preventDefault();
-            deleteNode(state.selectedId);
-          }
-        });
+          saveToStorage(true);
+          persistDriveConfig();
+          applyEditTokenToCurrentUrl();
+          updateDriveModalUI();
+          if (notify) showToast(`Data dimuat dari Google Drive (${driveState.fileName})`);
+          return true;
+        } catch (err) {
+          if (notify) showToast('Info Drive: ' + err.message);
+          return false;
+        }
       }
 
-      function showToast(message) {
-        const container = document.getElementById('toast-container');
-        const el = document.createElement('div');
-        el.className = 'toast';
-        el.textContent = message;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transition = 'opacity 0.2s ease';
-          setTimeout(() => el.remove(), 220);
-        }, 2300);
+      async function saveJsonToGoogleDrive(notify = false, saveAsNew = false) {
+        if (!driveState.gasUrl || driveState.isSyncing) return false;
+        driveState.isSyncing = true;
+        if (saveDotEl) saveDotEl.style.background = '#f59e0b';
+        if (saveTextEl) saveTextEl.textContent = 'Menyinkronkan ke Google Drive...';
+
+        try {
+          if (!driveState.editToken) driveState.editToken = generateRandomEditToken(24);
+          const nowIso = new Date().toISOString();
+          const safeSlug = (state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+          const targetName = saveAsNew
+            ? `${safeSlug}-${Date.now().toString(36)}.json`
+            : (driveState.fileName || `${safeSlug}.json`);
+
+          const res = await fetch(driveState.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              fileId: saveAsNew ? '' : (driveState.fileId || ''),
+              fileName: targetName,
+              payload: {
+                title: state.title,
+                editToken: driveState.editToken,
+                updatedAt: nowIso,
+                nodes: state.nodes
+              }
+            })
+          });
+          const json = await res.json();
+          if (!json || !json.ok) throw new Error((json && json.error) || 'Gagal menulis ke Drive');
+
+          driveState.isConnected = true;
+          driveState.fileId = json.fileId || driveState.fileId;
+          driveState.fileName = json.fileName || targetName;
+          driveState.lastRemoteUpdatedAt = nowIso;
+          persistDriveConfig();
+          applyEditTokenToCurrentUrl();
+          updateDriveModalUI();
+
+          if (saveDotEl) saveDotEl.style.background = 'var(--success)';
+          if (saveTextEl) saveTextEl.textContent = 'Tersimpan & tersinkron ke Google Drive';
+          if (notify) {
+            await refreshGasDriveFileList(false);
+            showToast(`Tersimpan ke Google Drive (${driveState.fileName})`);
+          }
+          return true;
+        } catch (err) {
+          if (saveDotEl) saveDotEl.style.background = 'var(--danger)';
+          if (saveTextEl) saveTextEl.textContent = 'Gagal sinkron ke Drive (tersimpan lokal)';
+          if (notify) showToast('Gagal menyimpan ke Drive: ' + err.message);
+          return false;
+        } finally {
+          driveState.isSyncing = false;
+        }
       }
 
-      // Jalankan Aplikasi saat DOM Siap
-      window.addEventListener('DOMContentLoaded', init);
+      function startCollabPolling() {
+        if (driveState.pollTimer) clearInterval(driveState.pollTimer);
+        driveState.pollTimer = setInterval(async () => {
+          if (!driveState.isConnected || !driveState.gasUrl || driveState.isSyncing || driveState.isPolling) return;
+          if (state.editingId) return;
+          if (Date.now() - driveState.lastLocalChangeAt < 2500) return;
+
+          driveState.isPolling = true;
+          try {
+            const url = new URL(driveState.gasUrl);
+            url.searchParams.set('action', 'get');
+            if (driveState.fileId) url.searchParams.set('fileId', driveState.fileId);
+            else if (driveState.editToken) url.searchParams.set('token', driveState.editToken);
+            url.searchParams.set('_t', Date.now().toString());
+
+            const res = await fetch(url.toString());
+            const json = await res.json();
+            if (json && json.ok && json.data && json.data.nodes) {
+              const remoteTs = json.data.updatedAt || '';
+              if (remoteTs && remoteTs !== driveState.lastRemoteUpdatedAt) {
+                driveState.lastRemoteUpdatedAt = remoteTs;
+                if (json.fileId) driveState.fileId = json.fileId;
+                if (json.fileName) driveState.fileName = json.fileName;
+                state.title = json.data.title || state.title;
+                state.nodes = json.data.nodes;
+                if (!state.nodes[state.selectedId]) state.selectedId = 'root';
+                if (titleInputEl) titleInputEl.value = state.title;
+                normalizeAllSiblingOrders();
+                renderAll();
+                saveToStorage(true);
+                updateDriveModalUI();
+              }
+            }
+          } catch (_) {
+          } finally {
+            driveState.isPolling = false;
+          }
+        }, 4000);
+      }
+
+      async function initCollaborationFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const urlEditToken = params.get('edit');
+        const urlGas = params.get('gas');
+        const urlFileId = params.get('fileId');
+
+        if (urlGas) driveState.gasUrl = urlGas;
+        if (urlFileId) driveState.fileId = urlFileId;
+        if (urlEditToken) {
+          driveState.editToken = urlEditToken;
+          driveState.isCollabSession = true;
+        }
+
+        if (driveState.gasUrl) {
+          persistDriveConfig();
+          const loaded = await loadJsonFromGoogleDrive({
+            fileId: driveState.fileId,
+            token: driveState.editToken
+          }, Boolean(urlEditToken));
+
+          if (!loaded) {
+            await refreshGasDriveFileList(false);
+          } else {
+            fitToScreen(false);
+          }
+          startCollabPolling();
+        }
+        updateDriveModalUI();
+      }
+
+      function init() {
+        loadTheme();
+        loadDriveConfig();
+        buildInspectorControls();
+        setupViewportPanZoom();
+        bindEvents();
+
+        if (!loadFromStorage()) {
+          createDefaultMindMap();
+        } else {
+          normalizeAllSiblingOrders();
+          renderAll();
+        }
+        fitToScreen(false);
+        initCollaborationFromUrl();
+      }
+
+      init();
     })();
   </script>
-
 </body></html>
