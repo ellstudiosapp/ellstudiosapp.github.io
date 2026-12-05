@@ -1,0 +1,3302 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PetaPikiran Studio — Pembuat Mind Map Interaktif</title>
+  <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
+  <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
+  <style>
+    /* ==========================================================================
+       VARIABEL TEMA & RESET DASAR (100% Mandiri Tanpa Dependensi Eksternal)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #f8fafc;
+      --dot-color: #cbd5e1;
+      --bg-surface: rgba(255, 255, 255, 0.92);
+      --bg-surface-solid: #ffffff;
+      --bg-hover: #f1f5f9;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --success: #10b981;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 20px 35px -10px rgba(15, 23, 42, 0.18);
+      --node-bg: #ffffff;
+      --node-border: #cbd5e1;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body.dark-mode {
+      --bg-canvas: #0b1120;
+      --dot-color: #1e293b;
+      --bg-surface: rgba(15, 23, 42, 0.92);
+      --bg-surface-solid: #0f172a;
+      --bg-hover: #1e293b;
+      --border-color: #1e293b;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --success: #34d399;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 10px 28px -4px rgba(0, 0, 0, 0.55);
+      --shadow-lg: 0 22px 40px -10px rgba(0, 0, 0, 0.7);
+      --node-bg: #1e293b;
+      --node-border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    /* ==========================================================================
+       HEADER / TOP NAVBAR MENGAMBANG
+       ========================================================================== */
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+    }
+
+    .title-wrapper {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .project-title-input {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 2px 6px;
+      width: 210px;
+      max-width: 42vw;
+      transition: all 0.15s ease;
+    }
+
+    .project-title-input:hover {
+      background: var(--bg-hover);
+    }
+
+    .project-title-input:focus {
+      outline: none;
+      background: var(--bg-surface-solid);
+      border-color: var(--accent);
+    }
+
+    .save-status {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding-left: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      padding: 7px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 22px;
+      background: var(--border-color);
+      margin: 0 2px;
+    }
+
+    /* Kotak Pencarian */
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 9px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      padding: 6px 10px 6px 29px;
+      font-size: 12.5px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-solid);
+      color: var(--text-primary);
+      width: 150px;
+      transition: width 0.2s ease, border-color 0.15s ease;
+    }
+
+    .search-input:focus {
+      outline: none;
+      width: 200px;
+      border-color: var(--accent);
+    }
+
+    /* ==========================================================================
+       TOOLBAR KIRI (AKSI NODE & TATA LETAK OTOMATIS)
+       ========================================================================== */
+    .side-toolbar {
+      position: fixed;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+    }
+
+    .side-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .side-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--accent);
+    }
+
+    .side-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .side-btn[data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 48px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-4px);
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .side-btn:hover::after {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .divider-h {
+      height: 1px;
+      width: 100%;
+      background: var(--border-color);
+      margin: 2px 0;
+    }
+
+    /* ==========================================================================
+       PANEL INSPEKTOR KANAN (KUSTOMISASI NODE TERPILIH)
+       ========================================================================== */
+    .inspector-panel {
+      position: fixed;
+      right: 12px;
+      top: 74px;
+      width: 270px;
+      max-height: calc(100vh - 145px);
+      overflow-y: auto;
+      z-index: 45;
+      padding: 14px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .inspector-panel.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(16px);
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+    }
+
+    .inspector-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .field-input, .field-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .field-textarea {
+      resize: vertical;
+      min-height: 66px;
+    }
+
+    .field-input:focus, .field-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+    }
+
+    .color-swatch {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.12);
+    }
+
+    .color-swatch.active {
+      border-color: var(--text-primary);
+      box-shadow: 0 0 0 2px var(--bg-surface-solid) inset;
+    }
+
+    .shape-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .shape-btn {
+      padding: 7px 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-solid);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .shape-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      max-height: 165px;
+      overflow-y: auto;
+      padding: 4px;
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .emoji-cat-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .emoji-cat-btn {
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-solid);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .emoji-cat-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .emoji-btn {
+      padding: 5px;
+      font-size: 16px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 30px;
+    }
+
+    .emoji-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .emoji-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    img.emoji {
+      height: 1.15em;
+      width: 1.15em;
+      margin: 0 0.05em;
+      vertical-align: -0.2em;
+      display: inline-block;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       KANVAS UTAMA PETA PIKIRAN (PAN & ZOOM LAYER)
+       ========================================================================== */
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(var(--dot-color) 1.35px, transparent 1.35px);
+      background-size: 24px 24px;
+    }
+
+    #viewport.grabbing {
+      cursor: grabbing;
+    }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #edges-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    #nodes-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    /* ==========================================================================
+       GAYA NODE PETA PIKIRAN
+       ========================================================================== */
+    .mind-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      min-width: 90px;
+      width: max-content;
+      padding: 10px 16px;
+      background: var(--node-bg);
+      border: 2px solid var(--node-border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 2;
+    }
+
+    .mind-node:hover {
+      box-shadow: var(--shadow-md);
+      z-index: 5;
+    }
+
+    .mind-node.selected {
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-md);
+      z-index: 10;
+    }
+
+    .mind-node.search-match {
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.55), var(--shadow-lg);
+      z-index: 11;
+    }
+
+    .mind-node.drop-target-right {
+      box-shadow: 0 0 0 3px var(--success), 6px 0 0 3px rgba(16, 185, 129, 0.35), var(--shadow-lg);
+      border-right-color: var(--success) !important;
+      border-right-width: 5px !important;
+      z-index: 15;
+    }
+
+    .mind-node.drop-target-right::after {
+      content: '+ Gabung Cabang';
+      position: absolute;
+      left: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--success);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      z-index: 20;
+    }
+
+    .mind-node.drop-target-top {
+      border-top-color: var(--accent) !important;
+      border-top-width: 4px !important;
+      box-shadow: 0 -6px 0 -1px var(--accent), var(--shadow-lg);
+      z-index: 15;
+    }
+
+    .mind-node.drop-target-top::before {
+      content: '↑ Urutkan di Atas';
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      z-index: 20;
+    }
+
+    .mind-node.drop-target-bottom {
+      border-bottom-color: var(--accent) !important;
+      border-bottom-width: 4px !important;
+      box-shadow: 0 6px 0 -1px var(--accent), var(--shadow-lg);
+      z-index: 15;
+    }
+
+    .mind-node.drop-target-bottom::before {
+      content: '↓ Urutkan di Bawah';
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 8px);
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      z-index: 20;
+    }
+
+    .mind-node.is-root {
+      padding: 14px 24px;
+      border-width: 2.5px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .mind-node.shape-pill {
+      border-radius: 999px;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .mind-node.shape-card {
+      border-radius: 8px;
+      border-left-width: 6px;
+    }
+
+    .node-main-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .node-icon {
+      font-size: 17px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .mind-node.is-root .node-icon {
+      font-size: 21px;
+    }
+
+    .node-text {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: pre;
+      outline: none;
+    }
+
+    .mind-node.custom-width .node-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .mind-node.is-root .node-text {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .node-note-badge {
+      display: block;
+      font-size: 11px;
+      opacity: 0.88;
+      margin-top: 3px;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-radius: 4px;
+      padding: 1px 3px;
+    }
+
+    .node-note-badge[contenteditable="true"] {
+      outline: 1.5px dashed var(--accent);
+      background: rgba(255, 255, 255, 0.25);
+      opacity: 1;
+      cursor: text;
+    }
+
+    /* Handle Pengatur Lebar Node (Geser Tepi Kanan) */
+    .node-resize-handle {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      right: -4px;
+      width: 8px;
+      cursor: ew-resize;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+      z-index: 7;
+    }
+
+    .mind-node:hover .node-resize-handle,
+    .mind-node.selected .node-resize-handle,
+    .node-resize-handle.resizing {
+      opacity: 1;
+      background-color: rgba(99, 102, 241, 0.35);
+    }
+
+    .node-resize-handle:hover,
+    .node-resize-handle.resizing {
+      background-color: var(--accent);
+    }
+
+    /* Tombol Collapse / Expand Cabang */
+    .collapse-btn {
+      position: absolute;
+      right: -11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg-surface-solid);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      z-index: 6;
+      transition: all 0.15s ease;
+    }
+
+    .collapse-btn:hover {
+      background: var(--accent);
+      color: #ffffff;
+      transform: translateY(-50%) scale(1.12);
+    }
+
+    /* ==========================================================================
+       KONTROL BAWAH (ZOOM & BANTUAN SHORTCUT)
+       ========================================================================== */
+    .bottom-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 10px;
+    }
+
+    .shortcut-pill, .zoom-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-primary);
+      background: var(--bg-hover);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+    }
+
+    .zoom-level-text {
+      min-width: 44px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       MODAL KONFIRMASI & NOTIFIKASI TOAST
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      animation: fadeUp 0.2s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       BADGE & MODAL KOLABORASI GOOGLE DRIVE
+       ========================================================================== */
+    .collab-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .drive-folder-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-hover);
+      border: 1px solid var(--border-color);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .drive-file-list {
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-solid);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drive-file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .drive-file-item:last-child {
+      border-bottom: none;
+    }
+
+    .drive-file-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .drive-file-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE MOBILE / TABLET
+       ========================================================================== */
+    @media (max-width: 860px) {
+      .shortcut-pill {
+        display: none;
+      }
+      .btn-label {
+        display: none;
+      }
+      .search-input {
+        width: 110px;
+      }
+      .search-input:focus {
+        width: 145px;
+      }
+      .inspector-panel {
+        top: auto;
+        bottom: 66px;
+        right: 12px;
+        left: 62px;
+        width: auto;
+        max-height: 44vh;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER ATAS: JUDUL, STATUS CACHE, SEARCH, IMPORT/EXPORT JSON & PDF
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-logo" title="PetaPikiran Studio">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <circle cx="4" cy="6" r="2"></circle>
+          <circle cx="20" cy="6" r="2"></circle>
+          <circle cx="4" cy="18" r="2"></circle>
+          <circle cx="20" cy="18" r="2"></circle>
+          <path d="M9.5 10.5L5.8 7.4M14.5 10.5l3.7-3.1M9.5 13.5l-3.7 3.1M14.5 13.5l3.7 3.1"></path>
+        </svg>
+      </div>
+      <div class="title-wrapper">
+        <input type="text" id="project-title" class="project-title-input" value="Peta Pikiran Proyek" aria-label="Judul Peta Pikiran">
+        <div class="save-status">
+          <span class="status-dot" id="save-dot" style="background: var(--success);"></span>
+          <span id="save-text">Tersimpan otomatis di cache browser</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <!-- Pencarian Node -->
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="search-input" class="search-input" placeholder="Cari topik...">
+      </div>
+
+      <!-- Undo / Redo -->
+      <button class="btn btn-icon" id="btn-undo" title="Urungkan (Ctrl+Z)" disabled="">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+      </button>
+      <button class="btn btn-icon" id="btn-redo" title="Ulangi (Ctrl+Y)" disabled="">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path></svg>
+      </button>
+
+      <div class="divider-v"></div>
+
+      <!-- Peta Baru -->
+      <button class="btn" id="btn-new" title="Buat Peta Pikiran Baru">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+        <span class="btn-label">Baru</span>
+      </button>
+
+      <!-- Import JSON -->
+      <button class="btn" id="btn-import-json" title="Muat file .json">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        <span class="btn-label">Import JSON</span>
+      </button>
+      <input type="file" id="file-import-input" accept=".json,application/json" style="display: none;">
+
+      <!-- Export JSON -->
+      <button class="btn" id="btn-export-json" title="Unduh sebagai file .json">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span class="btn-label">Export JSON</span>
+      </button>
+
+      <!-- Export Word (.docx) -->
+      <button class="btn" id="btn-export-word" title="Unduh sebagai dokumen Microsoft Word (.docx)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M8 13l1.5 5 2-3.5 2 3.5 1.5-5"></path></svg>
+        <span class="btn-label">Word (.docx)</span>
+      </button>
+
+      <!-- Export Excel (.xlsx) -->
+      <button class="btn" id="btn-export-excel" title="Unduh sebagai spreadsheet Microsoft Excel (.xlsx)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9.5 13l5 5M14.5 13l-5 5"></path></svg>
+        <span class="btn-label">Excel (.xlsx)</span>
+      </button>
+
+      <!-- Simpan ke PDF -->
+      <button class="btn btn-primary" id="btn-export-pdf" title="Simpan langsung sebagai dokumen PDF">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15h6"></path><path d="M9 11h6"></path></svg>
+        <span class="btn-label">Simpan PDF</span>
+      </button>
+
+      <!-- Google Drive Folder & Bagikan (?edit=token) Tanpa OAuth -->
+      <button class="btn" id="btn-gdrive-open" title="Simpan ke Folder Google Drive & Bagikan Tautan Edit (?edit=token)" style="border-color: #3b82f6; color: #2563eb;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 19.5h20L12 2z"></path><path d="M7.5 11.5l9 8"></path><path d="M16.5 11.5l-9 8"></path></svg>
+        <span class="btn-label" id="gdrive-btn-label">Drive &amp; Bagikan</span>
+      </button>
+
+      <!-- Toggle Tema Gelap/Terang -->
+      <button class="btn btn-icon" id="btn-theme" title="Ganti Tema Terang / Gelap">
+        <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        <svg id="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       TOOLBAR KIRI: TAMBAH CABANG, SIBLING, HAPUS, & AUTO-LAYOUT
+       ======================================================================== -->
+  <aside class="side-toolbar">
+    <button class="side-btn" id="btn-add-child" data-tooltip="Tambah Cabang (Tab)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><path d="M10 6.5h4a2 2 0 0 1 2 2V14"></path></svg>
+    </button>
+    <button class="side-btn" id="btn-add-sibling" data-tooltip="Tambah Saudara / Sibling (Enter)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="6" rx="1.5"></rect><rect x="4" y="14" width="16" height="6" rx="1.5"></rect></svg>
+    </button>
+    <button class="side-btn" id="btn-edit-node" data-tooltip="Edit Teks Node (F2 / Klik 2x)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+    </button>
+    <button class="side-btn" id="btn-duplicate-node" data-tooltip="Duplikat / Copy-Paste Cabang (Ctrl+C / Ctrl+V)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+    </button>
+    <button class="side-btn" id="btn-delete-node" data-tooltip="Hapus Node (Del)" style="color: var(--danger);">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+    </button>
+
+    <div class="divider-h"></div>
+
+    <!-- Urutan Elemen (Arrange Order Naik / Turun) -->
+    <button class="side-btn" id="btn-move-up" data-tooltip="Geser Urutan ke Atas (Alt+↑)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+    </button>
+    <button class="side-btn" id="btn-move-down" data-tooltip="Geser Urutan ke Bawah (Alt+↓)" disabled="">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+
+    <div class="divider-h"></div>
+
+    <!-- Auto-Layout Modes -->
+    <button class="side-btn" id="btn-layout-radial" data-tooltip="Tata Letak Otomatis: Radial Dua Sisi">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M3 12h6M15 12h6M5 6l4.5 4M14.5 14L19 18M5 18l4.5-4M14.5 10L19 6"></path></svg>
+    </button>
+    <button class="side-btn" id="btn-layout-horizontal" data-tooltip="Tata Letak Otomatis: Pohon Horizontal">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="9" width="5" height="6" rx="1"></rect><rect x="16" y="4" width="5" height="5" rx="1"></rect><rect x="16" y="15" width="5" height="5" rx="1"></rect><path d="M8 12h4M12 6.5v11M12 6.5h4M12 17.5h4"></path></svg>
+    </button>
+    <button class="side-btn" id="btn-layout-vertical" data-tooltip="Tata Letak Otomatis: Pohon Vertikal">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="5" rx="1"></rect><rect x="4" y="16" width="5" height="5" rx="1"></rect><rect x="15" y="16" width="5" height="5" rx="1"></rect><path d="M12 8v4M6.5 12h11M6.5 12v4M17.5 12v4"></path></svg>
+    </button>
+  </aside>
+
+  <!-- ========================================================================
+       PANEL INSPEKTOR KANAN: KUSTOMISASI WARNA, BENTUK, IKON & CATATAN NODE
+       ======================================================================== -->
+  <aside class="inspector-panel" id="inspector-panel">
+    <div class="inspector-header">
+      <span class="inspector-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        Properti Node
+      </span>
+      <button class="btn btn-icon" id="btn-close-inspector" style="padding:4px;" title="Tutup Panel">✕</button>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="insp-text">Teks Utama (Enter = Baris Baru)</label>
+      <textarea id="insp-text" class="field-textarea" style="min-height: 52px;" placeholder="Judul atau topik node..."></textarea>
+    </div>
+
+    <div class="field-group" id="insp-order-group" style="display: flex;">
+      <label class="field-label">Urutan Cabang (<span id="insp-order-label">#3 dari 3</span>)</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+        <button type="button" class="btn" id="insp-btn-up" style="padding: 6px 8px; font-size: 12px;">↑ Geser Atas</button>
+        <button type="button" class="btn" id="insp-btn-down" style="padding: 6px 8px; font-size: 12px;" disabled="">↓ Geser Bawah</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <label class="field-label">Lebar Kotak (<span id="insp-width-label">Otomatis</span>)</label>
+        <button type="button" class="btn" id="insp-btn-reset-width" style="padding: 2px 7px; font-size: 11px;">Reset Otomatis</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Warna Node</label>
+      <div class="color-grid" id="insp-colors"><button type="button" class="color-swatch" data-color="indigo" style="background-color: rgb(79, 70, 229); border-color: rgb(55, 48, 163);" title="indigo"></button><button type="button" class="color-swatch" data-color="sky" style="background-color: rgb(2, 132, 199); border-color: rgb(3, 105, 161);" title="sky"></button><button type="button" class="color-swatch" data-color="emerald" style="background-color: rgb(5, 150, 105); border-color: rgb(4, 120, 87);" title="emerald"></button><button type="button" class="color-swatch" data-color="amber" style="background-color: rgb(217, 119, 6); border-color: rgb(180, 83, 9);" title="amber"></button><button type="button" class="color-swatch" data-color="rose" style="background-color: rgb(225, 29, 72); border-color: rgb(190, 18, 60);" title="rose"></button><button type="button" class="color-swatch" data-color="purple" style="background-color: rgb(124, 58, 237); border-color: rgb(109, 40, 217);" title="purple"></button><button type="button" class="color-swatch" data-color="soft-indigo" style="background-color: rgb(238, 242, 255); border-color: rgb(129, 140, 248);" title="soft-indigo"></button><button type="button" class="color-swatch" data-color="soft-sky" style="background-color: rgb(224, 242, 254); border-color: rgb(56, 189, 248);" title="soft-sky"></button><button type="button" class="color-swatch" data-color="soft-emerald" style="background-color: rgb(209, 250, 229); border-color: rgb(52, 211, 153);" title="soft-emerald"></button><button type="button" class="color-swatch" data-color="soft-amber" style="background-color: rgb(254, 243, 199); border-color: rgb(251, 191, 36);" title="soft-amber"></button><button type="button" class="color-swatch" data-color="soft-rose" style="background-color: rgb(255, 228, 230); border-color: rgb(251, 113, 133);" title="soft-rose"></button><button type="button" class="color-swatch active" data-color="neutral" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225);" title="neutral"></button></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Bentuk Kotak</label>
+      <div class="shape-grid" id="insp-shapes">
+        <button type="button" class="shape-btn active" data-shape="rounded">Kotak</button>
+        <button type="button" class="shape-btn" data-shape="pill">Kapsul</button>
+        <button type="button" class="shape-btn" data-shape="card">Kartu</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Ikon Cepat (Twemoji)</label>
+      <div class="emoji-cat-tabs" id="insp-emoji-cats"><button type="button" class="emoji-cat-btn active" data-cat="populer">Populer</button><button type="button" class="emoji-cat-btn" data-cat="bisnis">Bisnis</button><button type="button" class="emoji-cat-btn" data-cat="teknologi">Teknologi</button><button type="button" class="emoji-cat-btn" data-cat="status">Simbol</button><button type="button" class="emoji-cat-btn" data-cat="edukasi">Edukasi</button><button type="button" class="emoji-cat-btn" data-cat="alam">Ekspresi</button></div>
+      <div class="emoji-grid" id="insp-emojis"><button type="button" class="emoji-btn active" data-emoji="" title="Tanpa ikon"><img draggable="false" class="emoji" alt="🚫" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f6ab.svg"></button><button type="button" class="emoji-btn" data-emoji="💡" title="Gunakan ikon 💡"><img draggable="false" class="emoji" alt="💡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4a1.svg"></button><button type="button" class="emoji-btn" data-emoji="🎯" title="Gunakan ikon 🎯"><img draggable="false" class="emoji" alt="🎯" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3af.svg"></button><button type="button" class="emoji-btn" data-emoji="🚀" title="Gunakan ikon 🚀"><img draggable="false" class="emoji" alt="🚀" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f680.svg"></button><button type="button" class="emoji-btn" data-emoji="📌" title="Gunakan ikon 📌"><img draggable="false" class="emoji" alt="📌" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4cc.svg"></button><button type="button" class="emoji-btn" data-emoji="✅" title="Gunakan ikon ✅"><img draggable="false" class="emoji" alt="✅" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2705.svg"></button><button type="button" class="emoji-btn" data-emoji="⭐" title="Gunakan ikon ⭐"><img draggable="false" class="emoji" alt="⭐" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2b50.svg"></button><button type="button" class="emoji-btn" data-emoji="🔥" title="Gunakan ikon 🔥"><img draggable="false" class="emoji" alt="🔥" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f525.svg"></button><button type="button" class="emoji-btn" data-emoji="📊" title="Gunakan ikon 📊"><img draggable="false" class="emoji" alt="📊" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4ca.svg"></button><button type="button" class="emoji-btn" data-emoji="🧠" title="Gunakan ikon 🧠"><img draggable="false" class="emoji" alt="🧠" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f9e0.svg"></button><button type="button" class="emoji-btn" data-emoji="⚡" title="Gunakan ikon ⚡"><img draggable="false" class="emoji" alt="⚡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/26a1.svg"></button><button type="button" class="emoji-btn" data-emoji="📅" title="Gunakan ikon 📅"><img draggable="false" class="emoji" alt="📅" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4c5.svg"></button><button type="button" class="emoji-btn" data-emoji="📝" title="Gunakan ikon 📝"><img draggable="false" class="emoji" alt="📝" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4dd.svg"></button><button type="button" class="emoji-btn" data-emoji="📁" title="Gunakan ikon 📁"><img draggable="false" class="emoji" alt="📁" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4c1.svg"></button><button type="button" class="emoji-btn" data-emoji="🔍" title="Gunakan ikon 🔍"><img draggable="false" class="emoji" alt="🔍" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f50d.svg"></button><button type="button" class="emoji-btn" data-emoji="⚙️" title="Gunakan ikon ⚙️"><img draggable="false" class="emoji" alt="⚙️" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2699.svg"></button><button type="button" class="emoji-btn" data-emoji="💎" title="Gunakan ikon 💎"><img draggable="false" class="emoji" alt="💎" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f48e.svg"></button><button type="button" class="emoji-btn" data-emoji="🏆" title="Gunakan ikon 🏆"><img draggable="false" class="emoji" alt="🏆" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3c6.svg"></button><button type="button" class="emoji-btn" data-emoji="💰" title="Gunakan ikon 💰"><img draggable="false" class="emoji" alt="💰" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4b0.svg"></button><button type="button" class="emoji-btn" data-emoji="📈" title="Gunakan ikon 📈"><img draggable="false" class="emoji" alt="📈" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4c8.svg"></button><button type="button" class="emoji-btn" data-emoji="🎨" title="Gunakan ikon 🎨"><img draggable="false" class="emoji" alt="🎨" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3a8.svg"></button><button type="button" class="emoji-btn" data-emoji="💻" title="Gunakan ikon 💻"><img draggable="false" class="emoji" alt="💻" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4bb.svg"></button><button type="button" class="emoji-btn" data-emoji="📱" title="Gunakan ikon 📱"><img draggable="false" class="emoji" alt="📱" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4f1.svg"></button><button type="button" class="emoji-btn" data-emoji="🌐" title="Gunakan ikon 🌐"><img draggable="false" class="emoji" alt="🌐" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f310.svg"></button><button type="button" class="emoji-btn" data-emoji="🤝" title="Gunakan ikon 🤝"><img draggable="false" class="emoji" alt="🤝" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f91d.svg"></button><button type="button" class="emoji-btn" data-emoji="👥" title="Gunakan ikon 👥"><img draggable="false" class="emoji" alt="👥" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f465.svg"></button><button type="button" class="emoji-btn" data-emoji="❤️" title="Gunakan ikon ❤️"><img draggable="false" class="emoji" alt="❤️" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2764.svg"></button><button type="button" class="emoji-btn" data-emoji="⚠️" title="Gunakan ikon ⚠️"><img draggable="false" class="emoji" alt="⚠️" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/26a0.svg"></button><button type="button" class="emoji-btn" data-emoji="❓" title="Gunakan ikon ❓"><img draggable="false" class="emoji" alt="❓" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2753.svg"></button><button type="button" class="emoji-btn" data-emoji="🎉" title="Gunakan ikon 🎉"><img draggable="false" class="emoji" alt="🎉" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f389.svg"></button></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="insp-note">Catatan / Deskripsi</label>
+      <textarea id="insp-note" class="field-textarea" placeholder="Tambahkan detail atau catatan penting..."></textarea>
+    </div>
+  </aside>
+
+  <!-- ========================================================================
+       AREA KANVAS INTERAKTIF (VIEWPORT + WORLD + SVG EDGES + NODES)
+       ======================================================================== -->
+  <main id="viewport" style="background-size: 18.5085px 18.5085px; background-position: 36.6661px 457.687px;" class="">
+    <div id="world" style="transform: translate(36.6661px, 457.687px) scale(0.771186);">
+      <svg id="edges-svg"><path d="M 154.5 0 C 178.5 0, 175 -138, 199 -138" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 515 -138 C 539 -138, 535 -167, 559 -167" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 515 -138 C 539 -138, 535 -108, 559 -108" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 154.5 0 C 178.5 0, 174.5 -20, 198.5 -20" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 421.5 -20 C 445.5 -20, 441.5 10, 465.5 10" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 421.5 -20 C 445.5 -20, 441.5 -49, 465.5 -49" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 154.5 0 C 178.5 0, 174.5 158, 198.5 158" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 493.5 158 C 517.5 158, 513.5 158, 537.5 158" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 154.5 0 C 178.5 0, 174.5 79, 198.5 79" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 421.5 -20 C 460.25 -20, 460.25 108, 499 108" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path></svg>
+      <div id="nodes-layer"><div class="mind-node is-root" data-id="root" style="background-color: rgb(79, 70, 229); border-color: rgb(55, 48, 163); color: rgb(255, 255, 255); left: 0px; top: 0px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🚀" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f680.svg"></span><div class="node-text">Peluncuran Aplikasi Baru</div></div><div class="node-note-badge">📝 Target rilis kuartal ini dengan fokus pada penga…</div></div><div class="mind-node" data-id="n1" style="background-color: rgb(224, 242, 254); border-color: rgb(56, 189, 248); color: rgb(12, 74, 110); left: 357px; top: -138px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🧠" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f9e0.svg"></span><div class="node-text">Riset &amp; Strategi</div></div><div class="node-note-badge">📝 Wawancara 20 calon pengguna &amp; analisis kompetito…</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-card" data-id="n1_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 664px; top: -167px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🎯" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3af.svg"></span><div class="node-text">Validasi Masalah Pasar</div></div></div><div class="mind-node shape-card" data-id="n1_2" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 660px; top: -108px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="✅" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2705.svg"></span><div class="node-text">Penentuan Fitur MVP</div></div></div><div class="mind-node" data-id="n2" style="background-color: rgb(209, 250, 229); border-color: rgb(52, 211, 153); color: rgb(6, 78, 59); left: 310px; top: -20px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="⚡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/26a1.svg"></span><div class="node-text">Desain &amp; Pengembangan</div></div><div class="node-note-badge">📝 Sprint mingguan setiap hari Senin.</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-pill" data-id="n2_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 583px; top: 10px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="💡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4a1.svg"></span><div class="node-text">Prototipe UI/UX Interaktif</div></div></div><div class="mind-node shape-pill" data-id="n2_2" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 606px; top: -49px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🔥" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f525.svg"></span><div class="node-text">Pengujian Performa &amp; Keamanan</div></div></div><div class="mind-node" data-id="n3" style="background-color: rgb(254, 243, 199); border-color: rgb(251, 191, 36); color: rgb(120, 53, 15); left: 346px; top: 158px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="📊" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4ca.svg"></span><div class="node-text">Pemasaran &amp; Distribusi</div></div><div class="node-note-badge">📝 Kampanye pra-peluncuran 2 minggu sebelumnya.</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-card" data-id="n3_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 647px; top: 158px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="📌" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4cc.svg"></span><div class="node-text">Landing Page &amp; Waitlist</div></div></div><div class="mind-node" data-id="n4" style="background-color: rgb(255, 228, 230); border-color: rgb(251, 113, 133); color: rgb(136, 19, 55); left: 345px; top: 79px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="⭐" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2b50.svg"></span><div class="node-text">Evaluasi &amp; Metrik KPI</div></div><div class="node-note-badge">📝 Pantau retensi hari ke-7 dan kepuasan pengguna.</div></div><div class="mind-node selected" data-id="node_mxa7a9t9_6ddm" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 550px; top: 108px;"><div class="node-main-row"><div class="node-text" contenteditable="true">asdf dasfda sfdsafasd</div></div></div></div>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       BAR BAWAH: PANDUAN SHORTCUT & KONTROL ZOOM / FIT TO SCREEN
+       ======================================================================== -->
+  <footer class="bottom-bar">
+    <div class="shortcut-pill">
+      <span><span class="kbd">Tab</span> Cabang</span>
+      <span>•</span>
+      <span><span class="kbd">Enter</span> Saudara</span>
+      <span>•</span>
+      <span><span class="kbd">Ctrl+C/V</span> Duplikat</span>
+      <span>•</span>
+      <span>Tarik ke atas/bawah node untuk urutkan</span>
+      <span>•</span>
+      <span>Tarik ke ujung kanan untuk gabung</span>
+    </div>
+
+    <div class="zoom-controls">
+      <button class="btn btn-icon" id="btn-zoom-out" title="Perkecil (Zoom Out)">−</button>
+      <span class="zoom-level-text" id="zoom-label">77%</span>
+      <button class="btn btn-icon" id="btn-zoom-in" title="Perbesar (Zoom In)">+</button>
+      <div class="divider-v"></div>
+      <button class="btn" id="btn-fit-screen" title="Pusatkan seluruh peta pikiran ke layar" style="padding: 5px 9px; font-size: 12px;">
+        Pusatkan
+      </button>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       MODAL KONFIRMASI PETA BARU
+       ======================================================================== -->
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal-card">
+      <div class="modal-title">Buat Peta Pikiran Baru?</div>
+      <div class="modal-desc">
+        Tindakan ini akan mengganti kanvas saat ini dengan peta pikiran kosong baru. Pastikan Anda sudah melakukan <strong>Export JSON</strong> atau <strong>Simpan PDF</strong> jika ingin menyimpan pekerjaan sebelumnya.
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="modal-cancel">Batal</button>
+        <button class="btn btn-primary" id="modal-confirm">Ya, Buat Baru</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL INTEGRASI FOLDER GOOGLE DRIVE & BAGIKAN AKSES EDIT (?edit=token)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="gdrive-modal">
+    <div class="modal-card" style="max-width: 520px; max-height: 90vh; overflow-y: auto;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+          Google Drive (Apps Script Bridge) &amp; Kolaborasi
+        </div>
+        <button class="btn btn-icon" id="gdrive-modal-close" style="padding: 4px 8px;">✕</button>
+      </div>
+
+      <div class="modal-desc" style="font-size: 12.5px;">
+        Hubungkan <strong>Web App URL Google Apps Script</strong> milik Anda untuk membaca, membuat, dan mengedit file <strong>.json</strong> langsung di dalam folder Google Drive tanpa perlu setup OAuth atau API Key.
+      </div>
+
+      <!-- URL Web App Google Apps Script -->
+      <div class="field-group">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <label class="field-label" for="gdrive-gas-url">URL Web App Google Apps Script (<code>.../exec</code>)</label>
+          <button type="button" class="btn" id="btn-toggle-gas-code" style="padding: 3px 8px; font-size: 11px;">Lihat Kode Script</button>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <input type="url" id="gdrive-gas-url" class="field-input" placeholder="https://script.google.com/macros/s/.../exec">
+          <button type="button" class="btn btn-primary" id="btn-gdrive-connect-gas">Hubungkan</button>
+        </div>
+      </div>
+
+      <!-- Panduan & Kode Google Apps Script Siap Pakai -->
+      <div id="gas-code-panel" style="display: none; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-hover); border: 1px solid var(--border-color);">
+        <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.45;">
+          <strong>Langkah 1x Setup di Google Drive:</strong><br>
+          1. Buka <a href="https://script.google.com" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 700;">script.google.com</a> → <strong>New Project</strong>.<br>
+          2. Ganti isi kode dengan skrip di bawah (ubah <code>FOLDER_ID</code> dengan ID folder Google Drive Anda).<br>
+          3. Klik <strong>Deploy → New deployment → Web app</strong> → Execute as: <strong>Me</strong>, Who has access: <strong>Anyone</strong> → Salin URL <code>/exec</code> ke kolom di atas.
+        </div>
+        <textarea id="gas-template-code" class="field-textarea" readonly="" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; min-height: 145px; white-space: pre;">const FOLDER_ID = 'GANTI_DENGAN_ID_FOLDER_GOOGLE_DRIVE_ANDA';
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || 'list';
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+  if (action === 'get') {
+    const fileId = e.parameter.fileId;
+    const token = e.parameter.token;
+    let file = null;
+    if (fileId) {
+      file = DriveApp.getFileById(fileId);
+    } else if (token) {
+      const files = folder.getFilesByType(MimeType.PLAIN_TEXT);
+      const all = folder.getFiles();
+      while (all.hasNext()) {
+        const f = all.next();
+        if (f.getName().endsWith('.json')) {
+          const txt = f.getBlob().getDataAsString();
+          if (txt.indexOf('"editToken":"' + token + '"') !== -1 || txt.indexOf('"editToken": "' + token + '"') !== -1) {
+            file = f;
+            break;
+          }
+        }
+      }
+    }
+    if (!file) return jsonOut({ ok: false, error: 'File tidak ditemukan' });
+    return jsonOut({
+      ok: true,
+      fileId: file.getId(),
+      fileName: file.getName(),
+      data: JSON.parse(file.getBlob().getDataAsString())
+    });
+  }
+  const list = [];
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    if (f.getName().toLowerCase().endsWith('.json')) {
+      list.push({ id: f.getId(), name: f.getName(), updated: f.getLastUpdated().toISOString() });
+    }
+  }
+  return jsonOut({ ok: true, folderName: folder.getName(), files: list });
+}
+
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents || '{}');
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+  const fileName = body.fileName || 'peta-pikiran.json';
+  const content = JSON.stringify(body.payload, null, 2);
+  let file;
+  if (body.fileId) {
+    try {
+      file = DriveApp.getFileById(body.fileId);
+      file.setName(fileName);
+      file.setContent(content);
+    } catch (_) { file = null; }
+  }
+  if (!file) {
+    const existing = folder.getFilesByName(fileName);
+    if (existing.hasNext()) {
+      file = existing.next();
+      file.setContent(content);
+    } else {
+      file = folder.createFile(fileName, content, MimeType.PLAIN_TEXT);
+    }
+  }
+  return jsonOut({ ok: true, fileId: file.getId(), fileName: file.getName() });
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+        <div style="display: flex; justify-content: flex-end;">
+          <button type="button" class="btn btn-primary" id="btn-copy-gas-code" style="padding: 5px 10px; font-size: 11.5px;">Salin Kode Apps Script</button>
+        </div>
+      </div>
+
+      <!-- Status Koneksi & Daftar File JSON di Folder Google Drive -->
+      <div class="drive-folder-box" id="gdrive-status-box">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong>Status Google Drive:</strong>
+          <span id="gdrive-folder-name" style="color: var(--success); font-weight: 700;">Belum terhubung</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span>File Aktif di Drive:</span>
+          <span id="gdrive-file-name" style="font-weight: 600;">peta-pikiran.json</span>
+        </div>
+      </div>
+
+      <!-- Daftar File JSON di Folder Google Drive -->
+      <div class="field-group" id="gdrive-folder-files-group" style="display: none;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <label class="field-label">Daftar File JSON di Folder Google Drive</label>
+          <button type="button" class="btn" id="btn-gdrive-refresh-list" style="padding: 2px 8px; font-size: 11px;">Segarkan</button>
+        </div>
+        <div class="drive-file-list" id="gdrive-file-list"></div>
+      </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-primary" id="btn-gdrive-save-now" style="flex: 1;">
+          Simpan / Perbarui File JSON di Drive
+        </button>
+        <button type="button" class="btn" id="btn-gdrive-save-as-new">
+          Simpan Sebagai File Baru
+        </button>
+      </div>
+
+      <div class="divider-h"></div>
+
+      <!-- Bagikan Tautan Kolaborasi dengan Parameter ?edit=xxxxxxxxxxxxxxx -->
+      <div class="field-group">
+        <label class="field-label">Tautan Berbagi Akses Edit Bersama (<code>?edit=token</code>)</label>
+        <div style="display: flex; gap: 6px;">
+          <input type="text" id="gdrive-share-url" class="field-input" readonly="" placeholder="Hubungkan Web App URL untuk membagikan akses edit bersama">
+          <button type="button" class="btn btn-primary" id="btn-gdrive-copy-link">Salin URL</button>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 4px; align-items: center; justify-content: space-between;">
+          <span style="font-size: 11px; color: var(--text-secondary);">
+            Membawa parameter <code>?edit=...</code> &amp; endpoint Drive agar rekan dapat langsung mengedit file JSON yang sama.
+          </span>
+          <button type="button" class="btn" id="btn-gdrive-gen-link" style="padding: 5px 10px; font-size: 11.5px;">
+            Token Baru
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * PETAPIKIRAN STUDIO — ENGINE UTAMA (100% MANDIRI)
+     * ==========================================================================
+     * Mencakup:
+     * - Manajemen State Tree & Undo/Redo Stack
+     * - Auto-save & Load dari localStorage (Cache Browser)
+     * - Rendering Node DOM & Kurva Bezier SVG Real-time
+     * - Pan, Zoom (Wheel + Pinch + Tombol), Fit-to-Screen, & Drag Node
+     * - 3 Algoritma Auto-Layout (Radial Dua Sisi, Pohon Horizontal, Pohon Vertikal)
+     * - Import & Export JSON
+     * - Generator PDF Biner High-DPI Mandiri (Canvas 2D -> JPEG -> PDF 1.4 Binary)
+     */
+
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'petapikiran_studio_v1';
+      const THEME_KEY = 'petapikiran_theme_v1';
+      const GDRIVE_CONFIG_KEY = 'petapikiran_gdrive_cfg_v1';
+
+      // State Integrasi Folder Google Drive via Google Apps Script Web App & Tautan (?edit=token)
+      const driveState = {
+        gasUrl: '',
+        folderName: '',
+        fileId: '',
+        fileName: '',
+        files: [],
+        editToken: '',
+        isConnected: false,
+        isCollabSession: false,
+        isSyncing: false,
+        isPolling: false,
+        lastRemoteUpdatedAt: '',
+        lastLocalChangeAt: 0,
+        syncTimer: null,
+        pollTimer: null
+      };
+
+      // State Utama Peta Pikiran
+      const state = {
+        title: 'Peta Pikiran Proyek',
+        nodes: {},
+        selectedId: 'root',
+        editingId: null,
+        layoutMode: 'horizontal',
+        viewport: { x: 0, y: 0, scale: 1 },
+        history: [],
+        future: [],
+        clipboard: null,
+        searchQuery: ''
+      };
+
+      // Referensi Elemen DOM Utama
+      const viewportEl = document.getElementById('viewport');
+      const worldEl = document.getElementById('world');
+      const edgesSvgEl = document.getElementById('edges-svg');
+      const nodesLayerEl = document.getElementById('nodes-layer');
+      const titleInputEl = document.getElementById('project-title');
+      const searchInputEl = document.getElementById('search-input');
+      const saveDotEl = document.getElementById('save-dot');
+      const saveTextEl = document.getElementById('save-text');
+      const zoomLabelEl = document.getElementById('zoom-label');
+      const inspectorPanelEl = document.getElementById('inspector-panel');
+
+      // Palet Warna Node
+      const COLOR_PALETTE = {
+        indigo: { bg: '#4f46e5', border: '#3730a3', text: '#ffffff', edge: '#4f46e5' },
+        sky: { bg: '#0284c7', border: '#0369a1', text: '#ffffff', edge: '#0ea5e9' },
+        emerald: { bg: '#059669', border: '#047857', text: '#ffffff', edge: '#10b981' },
+        amber: { bg: '#d97706', border: '#b45309', text: '#ffffff', edge: '#f59e0b' },
+        rose: { bg: '#e11d48', border: '#be123c', text: '#ffffff', edge: '#f43f5e' },
+        purple: { bg: '#7c3aed', border: '#6d28d9', text: '#ffffff', edge: '#8b5cf6' },
+        'soft-indigo': { bg: '#eef2ff', border: '#818cf8', text: '#1e1b4b', edge: '#6366f1' },
+        'soft-sky': { bg: '#e0f2fe', border: '#38bdf8', text: '#0c4a6e', edge: '#0ea5e9' },
+        'soft-emerald': { bg: '#d1fae5', border: '#34d399', text: '#064e3b', edge: '#10b981' },
+        'soft-amber': { bg: '#fef3c7', border: '#fbbf24', text: '#78350f', edge: '#f59e0b' },
+        'soft-rose': { bg: '#ffe4e6', border: '#fb7185', text: '#881337', edge: '#f43f5e' },
+        neutral: { bg: '#ffffff', border: '#cbd5e1', text: '#0f172a', edge: '#94a3b8' }
+      };
+
+      const EMOJI_CATEGORIES = {
+        populer: ['', '💡', '🎯', '🚀', '📌', '✅', '⭐', '🔥', '📊', '🧠', '⚡', '📅', '📝', '📁', '🔍', '⚙️', '💎', '🏆', '💰', '📈', '🎨', '💻', '📱', '🌐', '🤝', '👥', '❤️', '⚠️', '❓', '🎉'],
+        bisnis: ['💼', '📈', '📉', '📊', '💰', '💳', '🏦', '🏢', '🤝', '📋', '📌', '📍', '🗂️', '🗃️', '📅', '⏰', '🎯', '🏆', '🥇', '📣', '📢', '🛒', '📦', '🚚', '🧾', '⚖️', '🔑', '🛡️', '🌐', '📞'],
+        teknologi: ['💻', '🖥️', '📱', '⌨️', '🖱️', '🖨️', '💾', '💿', '📡', '🔋', '🔌', '⚙️', '🛠️', '🔧', '🔩', '🤖', '🧬', '🔬', '🔭', '🧪', '🛰️', '🚀', '☁️', '🔒', '🔓', '📶', '🎮', '🕹️', '🎧', '📷'],
+        status: ['✅', '☑️', '✔️', '❌', '❎', '⚠️', '🚫', '⛔', '❓', '❗', '‼️', '💯', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚪', '⚫', '🔺', '🔻', '▶️', '⏸️', '⏹️', '🔄', '➕', '➖', '➡️', '⬆️'],
+        edukasi: ['📚', '📖', '📝', '✏️', '🖊️', '🖍️', '📐', '📏', '🎓', '🏫', '🧠', '💡', '🔍', '🔎', '🗂️', '📰', '📄', '📑', '🔖', '🏷️', '🧮', '🌍', '🗺️', '🧭', '🏛️', '🎭', '🎨', '🎵', '🎬', '🏅'],
+        alam: ['😀', '😎', '🤔', '🥳', '🤩', '🙌', '👏', '👍', '💪', '🌟', '⭐', '✨', '🔥', '💥', '🌈', '☀️', '🌙', '⚡', '🌊', '🌱', '🌿', '🍀', '🌲', '🌻', '🍎', '☕', '🍕', '🎁', '🎈', '🎉']
+      };
+
+      function showToast(msg) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = msg;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 2600);
+      }
+
+      function generateId() {
+        return 'node_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function getColorObj(colorKey) {
+        return COLOR_PALETTE[colorKey] || COLOR_PALETTE.neutral;
+      }
+
+      function parseTwemoji(el) {
+        if (window.twemoji && el) {
+          try {
+            window.twemoji.parse(el, { folder: 'svg', ext: '.svg' });
+          } catch (_) {}
+        }
+      }
+
+      function pushHistory() {
+        state.history.push(JSON.stringify({ title: state.title, nodes: state.nodes }));
+        if (state.history.length > 40) state.history.shift();
+        state.future = [];
+        updateUndoRedoButtons();
+      }
+
+      function updateUndoRedoButtons() {
+        const btnUndo = document.getElementById('btn-undo');
+        const btnRedo = document.getElementById('btn-redo');
+        if (btnUndo) btnUndo.disabled = state.history.length === 0;
+        if (btnRedo) btnRedo.disabled = state.future.length === 0;
+      }
+
+      function undo() {
+        if (!state.history.length) return;
+        state.future.push(JSON.stringify({ title: state.title, nodes: state.nodes }));
+        const prev = JSON.parse(state.history.pop());
+        state.title = prev.title;
+        state.nodes = prev.nodes;
+        if (titleInputEl) titleInputEl.value = state.title;
+        renderAll();
+        saveToStorage();
+        updateUndoRedoButtons();
+      }
+
+      function redo() {
+        if (!state.future.length) return;
+        state.history.push(JSON.stringify({ title: state.title, nodes: state.nodes }));
+        const next = JSON.parse(state.future.pop());
+        state.title = next.title;
+        state.nodes = next.nodes;
+        if (titleInputEl) titleInputEl.value = state.title;
+        renderAll();
+        saveToStorage();
+        updateUndoRedoButtons();
+      }
+
+      function getChildren(parentId) {
+        return Object.values(state.nodes)
+          .filter((n) => n.parentId === parentId)
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      }
+
+      function normalizeAllSiblingOrders() {
+        const groups = {};
+        Object.values(state.nodes).forEach((n) => {
+          const p = n.parentId || '__none__';
+          if (!groups[p]) groups[p] = [];
+          groups[p].push(n);
+        });
+        Object.values(groups).forEach((list) => {
+          list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          list.forEach((item, idx) => {
+            item.order = idx;
+          });
+        });
+      }
+
+      function isNodeVisible(nodeId) {
+        let curr = state.nodes[nodeId];
+        while (curr && curr.parentId) {
+          const parent = state.nodes[curr.parentId];
+          if (!parent) break;
+          if (parent.collapsed) return false;
+          curr = parent;
+        }
+        return true;
+      }
+
+      function createDefaultMindMap() {
+        state.title = 'Peluncuran Aplikasi Baru';
+        if (titleInputEl) titleInputEl.value = state.title;
+        state.nodes = {
+          root: { id: 'root', parentId: null, text: 'Peluncuran Aplikasi Baru', note: 'Target rilis kuartal ini dengan fokus pada pengalaman pengguna.', color: 'indigo', shape: 'rounded', icon: '🚀', x: 0, y: 0, order: 0, collapsed: false },
+          n1: { id: 'n1', parentId: 'root', text: 'Riset & Strategi', note: 'Wawancara 20 calon pengguna & analisis kompetitor.', color: 'soft-sky', shape: 'rounded', icon: '🧠', x: 320, y: -130, order: 0, collapsed: false },
+          n1_1: { id: 'n1_1', parentId: 'n1', text: 'Validasi Masalah Pasar', note: '', color: 'neutral', shape: 'card', icon: '🎯', x: 610, y: -165, order: 0, collapsed: false },
+          n1_2: { id: 'n1_2', parentId: 'n1', text: 'Penentuan Fitur MVP', note: '', color: 'neutral', shape: 'card', icon: '✅', x: 610, y: -95, order: 1, collapsed: false },
+          n2: { id: 'n2', parentId: 'root', text: 'Desain & Pengembangan', note: 'Sprint mingguan setiap hari Senin.', color: 'soft-emerald', shape: 'rounded', icon: '⚡', x: 320, y: 0, order: 1, collapsed: false },
+          n2_1: { id: 'n2_1', parentId: 'n2', text: 'Prototipe UI/UX Interaktif', note: '', color: 'neutral', shape: 'pill', icon: '💡', x: 610, y: -35, order: 0, collapsed: false },
+          n2_2: { id: 'n2_2', parentId: 'n2', text: 'Pengujian Performa & Keamanan', note: '', color: 'neutral', shape: 'pill', icon: '🔥', x: 610, y: 35, order: 1, collapsed: false },
+          n3: { id: 'n3', parentId: 'root', text: 'Pemasaran & Distribusi', note: 'Kampanye pra-peluncuran 2 minggu sebelumnya.', color: 'soft-amber', shape: 'rounded', icon: '📊', x: 320, y: 130, order: 2, collapsed: false },
+          n3_1: { id: 'n3_1', parentId: 'n3', text: 'Landing Page & Waitlist', note: '', color: 'neutral', shape: 'card', icon: '📌', x: 610, y: 130, order: 0, collapsed: false }
+        };
+        state.selectedId = 'root';
+        autoArrangeLayout('horizontal', false);
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.nodes && parsed.nodes.root) {
+            state.title = parsed.title || 'Peta Pikiran Proyek';
+            state.nodes = parsed.nodes;
+            if (titleInputEl) titleInputEl.value = state.title;
+            return true;
+          }
+        } catch (err) {
+          console.warn('Gagal memuat cache lokal:', err);
+        }
+        return false;
+      }
+
+      function measureNodeBox(node) {
+        const el = nodesLayerEl ? nodesLayerEl.querySelector(`.mind-node[data-id="${node.id}"]`) : null;
+        if (el) {
+          return { w: el.offsetWidth || 160, h: el.offsetHeight || 46 };
+        }
+        const lines = (node.text || '').split('\n');
+        const maxChars = Math.max(...lines.map((l) => l.length), 6);
+        const w = node.customWidth || Math.max(110, maxChars * 8.5 + (node.icon ? 56 : 36));
+        const h = (node.id === 'root' ? 54 : 42) + (lines.length - 1) * 19 + (node.note ? 24 : 0);
+        return { w, h };
+      }
+
+      function autoArrangeLayout(mode = state.layoutMode, recordHistory = true) {
+        if (!state.nodes.root) return;
+        if (recordHistory) pushHistory();
+        state.layoutMode = mode;
+        normalizeAllSiblingOrders();
+
+        const H_GAP = 54;
+        const V_GAP = 16;
+
+        function getSubtreeSpan(nodeId, axis) {
+          const node = state.nodes[nodeId];
+          if (!node) return 46;
+          const box = measureNodeBox(node);
+          const children = node.collapsed ? [] : getChildren(nodeId);
+          if (children.length === 0) {
+            return axis === 'y' ? box.h : box.w;
+          }
+          const childSpans = children.map((c) => getSubtreeSpan(c.id, axis));
+          const totalChildren = childSpans.reduce((a, b) => a + b, 0) + V_GAP * (children.length - 1);
+          return Math.max(axis === 'y' ? box.h : box.w, totalChildren);
+        }
+
+        function layoutHorizontal(nodeId, x, centerY, dir = 1) {
+          const node = state.nodes[nodeId];
+          if (!node) return;
+          const box = measureNodeBox(node);
+          node.x = x;
+          node.y = centerY;
+          const children = node.collapsed ? [] : getChildren(nodeId);
+          if (children.length === 0) return;
+
+          const spans = children.map((c) => getSubtreeSpan(c.id, 'y'));
+          const totalH = spans.reduce((a, b) => a + b, 0) + V_GAP * (children.length - 1);
+          let curY = centerY - totalH / 2;
+
+          children.forEach((child, i) => {
+            const cBox = measureNodeBox(child);
+            const childCenterY = curY + spans[i] / 2;
+            const childX = x + dir * (box.w / 2 + H_GAP + cBox.w / 2);
+            layoutHorizontal(child.id, childX, childCenterY, dir);
+            curY += spans[i] + V_GAP;
+          });
+        }
+
+        function layoutVertical(nodeId, centerX, y) {
+          const node = state.nodes[nodeId];
+          if (!node) return;
+          const box = measureNodeBox(node);
+          node.x = centerX;
+          node.y = y;
+          const children = node.collapsed ? [] : getChildren(nodeId);
+          if (children.length === 0) return;
+
+          const spans = children.map((c) => getSubtreeSpan(c.id, 'x'));
+          const totalW = spans.reduce((a, b) => a + b, 0) + V_GAP * (children.length - 1);
+          let curX = centerX - totalW / 2;
+
+          children.forEach((child, i) => {
+            const cBox = measureNodeBox(child);
+            const childCenterX = curX + spans[i] / 2;
+            const childY = y + box.h / 2 + H_GAP + cBox.h / 2;
+            layoutVertical(child.id, childCenterX, childY);
+            curX += spans[i] + V_GAP;
+          });
+        }
+
+        const root = state.nodes.root;
+        root.x = 0;
+        root.y = 0;
+
+        if (mode === 'vertical') {
+          layoutVertical('root', 0, 0);
+        } else if (mode === 'radial') {
+          const rootChildren = root.collapsed ? [] : getChildren('root');
+          const rightList = [];
+          const leftList = [];
+          rootChildren.forEach((c, idx) => {
+            if (idx % 2 === 0) rightList.push(c);
+            else leftList.push(c);
+          });
+          const rootBox = measureNodeBox(root);
+          [
+            { list: rightList, dir: 1 },
+            { list: leftList, dir: -1 }
+          ].forEach(({ list, dir }) => {
+            if (!list.length) return;
+            const spans = list.map((c) => getSubtreeSpan(c.id, 'y'));
+            const totalH = spans.reduce((a, b) => a + b, 0) + V_GAP * (list.length - 1);
+            let curY = -totalH / 2;
+            list.forEach((child, i) => {
+              const cBox = measureNodeBox(child);
+              const childCenterY = curY + spans[i] / 2;
+              const childX = dir * (rootBox.w / 2 + H_GAP + cBox.w / 2);
+              layoutHorizontal(child.id, childX, childCenterY, dir);
+              curY += spans[i] + V_GAP;
+            });
+          });
+        } else {
+          layoutHorizontal('root', 0, 0, 1);
+        }
+
+        renderAll();
+        saveToStorage();
+      }
+
+      function renderNodes() {
+        if (!nodesLayerEl) return;
+        nodesLayerEl.innerHTML = '';
+        const query = (state.searchQuery || '').trim().toLowerCase();
+
+        Object.values(state.nodes).forEach((node) => {
+          if (!isNodeVisible(node.id)) return;
+          const colorObj = getColorObj(node.color);
+          const el = document.createElement('div');
+          el.className = 'mind-node';
+          if (node.id === 'root') el.classList.add('is-root');
+          if (node.id === state.selectedId) el.classList.add('selected');
+          if (node.shape === 'pill') el.classList.add('shape-pill');
+          if (node.shape === 'card') el.classList.add('shape-card');
+          if (node.customWidth) {
+            el.classList.add('custom-width');
+            el.style.width = node.customWidth + 'px';
+          }
+          if (query && ((node.text || '').toLowerCase().includes(query) || (node.note || '').toLowerCase().includes(query))) {
+            el.classList.add('search-match');
+          }
+
+          el.dataset.id = node.id;
+          el.style.backgroundColor = colorObj.bg;
+          el.style.borderColor = colorObj.border;
+          el.style.color = colorObj.text;
+          el.style.left = node.x + 'px';
+          el.style.top = node.y + 'px';
+
+          const mainRow = document.createElement('div');
+          mainRow.className = 'node-main-row';
+
+          if (node.icon) {
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'node-icon';
+            iconSpan.textContent = node.icon;
+            mainRow.appendChild(iconSpan);
+          }
+
+          const textDiv = document.createElement('div');
+          textDiv.className = 'node-text';
+          textDiv.textContent = node.text || 'Topik';
+          mainRow.appendChild(textDiv);
+          el.appendChild(mainRow);
+
+          if (node.note) {
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'node-note-badge';
+            noteDiv.textContent = '📝 ' + node.note;
+            el.appendChild(noteDiv);
+          }
+
+          const children = getChildren(node.id);
+          if (children.length > 0 && node.id !== 'root') {
+            const colBtn = document.createElement('button');
+            colBtn.type = 'button';
+            colBtn.className = 'collapse-btn';
+            colBtn.textContent = node.collapsed ? '+' + children.length : '−';
+            colBtn.title = node.collapsed ? 'Bentangkan cabang' : 'Ciutkan cabang';
+            colBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+            colBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              node.collapsed = !node.collapsed;
+              autoArrangeLayout(state.layoutMode, false);
+            });
+            el.appendChild(colBtn);
+          }
+
+          const resizeHandle = document.createElement('div');
+          resizeHandle.className = 'node-resize-handle';
+          resizeHandle.title = 'Geser untuk atur lebar (Klik 2x = otomatis)';
+          resizeHandle.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            delete node.customWidth;
+            autoArrangeLayout(state.layoutMode, true);
+          });
+          resizeHandle.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const startX = e.clientX;
+            const startW = el.offsetWidth;
+            resizeHandle.classList.add('resizing');
+            const onMove = (ev) => {
+              const delta = (ev.clientX - startX) / state.viewport.scale;
+              node.customWidth = Math.max(95, Math.round(startW + delta));
+              el.style.width = node.customWidth + 'px';
+              el.classList.add('custom-width');
+              renderEdges();
+            };
+            const onUp = () => {
+              resizeHandle.classList.remove('resizing');
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              autoArrangeLayout(state.layoutMode, true);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+          el.appendChild(resizeHandle);
+
+          attachNodeEvents(el, node);
+          nodesLayerEl.appendChild(el);
+          parseTwemoji(el);
+        });
+      }
+
+      function renderEdges() {
+        if (!edgesSvgEl) return;
+        edgesSvgEl.innerHTML = '';
+
+        Object.values(state.nodes).forEach((node) => {
+          if (!node.parentId || !isNodeVisible(node.id)) return;
+          const parent = state.nodes[node.parentId];
+          if (!parent || !isNodeVisible(parent.id)) return;
+
+          const pBox = measureNodeBox(parent);
+          const cBox = measureNodeBox(node);
+          const colorObj = getColorObj(node.color !== 'neutral' ? node.color : parent.color);
+
+          let x1, y1, x2, y2, cx1, cy1, cx2, cy2;
+          if (state.layoutMode === 'vertical') {
+            x1 = parent.x;
+            y1 = parent.y + pBox.h / 2;
+            x2 = node.x;
+            y2 = node.y - cBox.h / 2;
+            const midY = (y1 + y2) / 2;
+            cx1 = x1; cy1 = midY;
+            cx2 = x2; cy2 = midY;
+          } else {
+            const isRight = node.x >= parent.x;
+            x1 = parent.x + (isRight ? pBox.w / 2 : -pBox.w / 2);
+            y1 = parent.y;
+            x2 = node.x + (isRight ? -cBox.w / 2 : cBox.w / 2);
+            y2 = node.y;
+            const bend = Math.min(85, Math.max(24, Math.abs(x2 - x1) * 0.45));
+            cx1 = x1 + (isRight ? bend : -bend);
+            cy1 = y1;
+            cx2 = x2 + (isRight ? -bend : bend);
+            cy2 = y2;
+          }
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', colorObj.edge);
+          path.setAttribute('stroke-width', parent.id === 'root' ? '2' : '1.5');
+          path.setAttribute('stroke-linecap', 'round');
+          path.setAttribute('opacity', '0.85');
+          edgesSvgEl.appendChild(path);
+        });
+      }
+
+      function attachNodeEvents(el, node) {
+        el.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          startInlineEdit(node.id);
+        });
+
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || state.editingId === node.id) return;
+          e.stopPropagation();
+          selectNode(node.id, false);
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = node.x;
+          const origY = node.y;
+          let moved = false;
+
+          const subtreeIds = [];
+          const collectSub = (id) => {
+            getChildren(id).forEach((ch) => {
+              subtreeIds.push(ch.id);
+              collectSub(ch.id);
+            });
+          };
+          collectSub(node.id);
+          const subtreeSet = new Set([node.id, ...subtreeIds]);
+          const origSubPos = subtreeIds.map((id) => ({ id, x: state.nodes[id].x, y: state.nodes[id].y }));
+
+          let activeDropTargetId = null;
+          let activeDropMode = null; // 'top' | 'bottom' | 'right'
+
+          const clearDropIndicators = () => {
+            nodesLayerEl.querySelectorAll('.mind-node').forEach((nEl) => {
+              nEl.classList.remove('drop-target-top', 'drop-target-bottom', 'drop-target-right');
+            });
+            activeDropTargetId = null;
+            activeDropMode = null;
+          };
+
+          const onMove = (ev) => {
+            const dx = (ev.clientX - startX) / state.viewport.scale;
+            const dy = (ev.clientY - startY) / state.viewport.scale;
+            if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 5) return;
+            moved = true;
+            el.style.zIndex = '25';
+            node.x = origX + dx;
+            node.y = origY + dy;
+            el.style.left = node.x + 'px';
+            el.style.top = node.y + 'px';
+
+            origSubPos.forEach((sp) => {
+              const subNode = state.nodes[sp.id];
+              if (!subNode) return;
+              subNode.x = sp.x + dx;
+              subNode.y = sp.y + dy;
+              const subEl = nodesLayerEl.querySelector(`.mind-node[data-id="${sp.id}"]`);
+              if (subEl) {
+                subEl.style.left = subNode.x + 'px';
+                subEl.style.top = subNode.y + 'px';
+              }
+            });
+            renderEdges();
+
+            // Deteksi target drop (Atas/Bawah untuk urutkan, Ujung Kanan untuk gabung cabang)
+            clearDropIndicators();
+            if (node.id === 'root') return;
+
+            const allNodeEls = nodesLayerEl.querySelectorAll('.mind-node');
+            for (const targetEl of allNodeEls) {
+              const tid = targetEl.dataset.id;
+              if (!tid || subtreeSet.has(tid)) continue;
+              const rect = targetEl.getBoundingClientRect();
+              const padX = 36;
+              const padY = 18;
+              if (
+                ev.clientX >= rect.left - 12 &&
+                ev.clientX <= rect.right + padX &&
+                ev.clientY >= rect.top - padY &&
+                ev.clientY <= rect.bottom + padY
+              ) {
+                activeDropTargetId = tid;
+                const rightZoneStart = rect.left + rect.width * 0.65;
+                if (ev.clientX >= rightZoneStart) {
+                  activeDropMode = 'right';
+                  targetEl.classList.add('drop-target-right');
+                } else if (tid !== 'root') {
+                  const midY = rect.top + rect.height / 2;
+                  if (ev.clientY < midY) {
+                    activeDropMode = 'top';
+                    targetEl.classList.add('drop-target-top');
+                  } else {
+                    activeDropMode = 'bottom';
+                    targetEl.classList.add('drop-target-bottom');
+                  }
+                } else {
+                  activeDropMode = 'right';
+                  targetEl.classList.add('drop-target-right');
+                }
+                break;
+              }
+            }
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            el.style.zIndex = '';
+            const dropId = activeDropTargetId;
+            const dropMode = activeDropMode;
+            clearDropIndicators();
+
+            if (!moved) return;
+
+            if (dropId && dropMode && state.nodes[dropId] && node.id !== 'root') {
+              const targetNode = state.nodes[dropId];
+              pushHistory();
+              if (dropMode === 'right') {
+                // Gabung sebagai sub-cabang di dalam targetNode
+                targetNode.collapsed = false;
+                node.parentId = targetNode.id;
+                node.order = getChildren(targetNode.id).length;
+                normalizeAllSiblingOrders();
+                autoArrangeLayout(state.layoutMode, false);
+                showToast(`Digabungkan ke "${targetNode.text}"`);
+              } else if ((dropMode === 'top' || dropMode === 'bottom') && targetNode.parentId) {
+                // Pindahkan & urutkan tepat di atas atau di bawah targetNode
+                node.parentId = targetNode.parentId;
+                const siblings = getChildren(targetNode.parentId).filter((s) => s.id !== node.id);
+                const tIdx = siblings.findIndex((s) => s.id === targetNode.id);
+                const insertIdx = dropMode === 'top' ? Math.max(0, tIdx) : tIdx + 1;
+                siblings.splice(insertIdx, 0, node);
+                siblings.forEach((s, idx) => {
+                  s.order = idx;
+                });
+                autoArrangeLayout(state.layoutMode, false);
+                showToast(`Diurutkan di ${dropMode === 'top' ? 'atas' : 'bawah'} "${targetNode.text}"`);
+              }
+            } else {
+              pushHistory();
+              saveToStorage();
+            }
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      }
+
+      function startInlineEdit(nodeId) {
+        const node = state.nodes[nodeId];
+        if (!node) return;
+        const el = nodesLayerEl.querySelector(`.mind-node[data-id="${nodeId}"]`);
+        const textDiv = el ? el.querySelector('.node-text') : null;
+        if (!textDiv) return;
+
+        state.editingId = nodeId;
+        textDiv.contentEditable = 'true';
+        textDiv.focus();
+
+        const range = document.createRange();
+        range.selectNodeContents(textDiv);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        const finish = () => {
+          textDiv.contentEditable = 'false';
+          state.editingId = null;
+          const newText = (textDiv.innerText || '').trim();
+          if (newText && newText !== node.text) {
+            pushHistory();
+            node.text = newText;
+          }
+          autoArrangeLayout(state.layoutMode, false);
+          updateInspectorUI();
+        };
+
+        textDiv.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            textDiv.blur();
+          } else if (e.key === 'Escape') {
+            textDiv.textContent = node.text;
+            textDiv.blur();
+          }
+        }, { once: false });
+
+        textDiv.addEventListener('blur', finish, { once: true });
+      }
+
+      function selectNode(nodeId, reRender = true) {
+        if (!state.nodes[nodeId]) return;
+        state.selectedId = nodeId;
+        if (reRender) {
+          renderNodes();
+        } else {
+          nodesLayerEl.querySelectorAll('.mind-node').forEach((el) => {
+            el.classList.toggle('selected', el.dataset.id === nodeId);
+          });
+        }
+        if (inspectorPanelEl) inspectorPanelEl.classList.remove('hidden');
+        updateInspectorUI();
+      }
+
+      function updateInspectorUI() {
+        const node = state.nodes[state.selectedId];
+        if (!node) return;
+        const inspText = document.getElementById('insp-text');
+        const inspNote = document.getElementById('insp-note');
+        const inspWidthLabel = document.getElementById('insp-width-label');
+        const orderGroup = document.getElementById('insp-order-group');
+        const orderLabel = document.getElementById('insp-order-label');
+
+        if (inspText && document.activeElement !== inspText) inspText.value = node.text || '';
+        if (inspNote && document.activeElement !== inspNote) inspNote.value = node.note || '';
+        if (inspWidthLabel) inspWidthLabel.textContent = node.customWidth ? `${node.customWidth}px` : 'Otomatis';
+
+        if (node.parentId && orderGroup) {
+          const siblings = getChildren(node.parentId);
+          const idx = siblings.findIndex((s) => s.id === node.id);
+          orderGroup.style.display = 'flex';
+          if (orderLabel) orderLabel.textContent = `#${idx + 1} dari ${siblings.length}`;
+          const upBtn = document.getElementById('insp-btn-up');
+          const downBtn = document.getElementById('insp-btn-down');
+          if (upBtn) upBtn.disabled = idx <= 0;
+          if (downBtn) downBtn.disabled = idx >= siblings.length - 1;
+        } else if (orderGroup) {
+          orderGroup.style.display = 'none';
+        }
+
+        document.querySelectorAll('#insp-colors .color-swatch').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.color === (node.color || 'neutral'));
+        });
+        document.querySelectorAll('#insp-shapes .shape-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.shape === (node.shape || 'rounded'));
+        });
+        document.querySelectorAll('#insp-emojis .emoji-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.emoji === (node.icon || ''));
+        });
+      }
+
+      function buildInspectorControls() {
+        const colorsContainer = document.getElementById('insp-colors');
+        if (colorsContainer) {
+          colorsContainer.innerHTML = '';
+          Object.entries(COLOR_PALETTE).forEach(([key, val]) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'color-swatch';
+            btn.dataset.color = key;
+            btn.style.backgroundColor = val.bg;
+            btn.style.borderColor = val.border;
+            btn.title = key;
+            btn.addEventListener('click', () => {
+              const node = state.nodes[state.selectedId];
+              if (!node) return;
+              pushHistory();
+              node.color = key;
+              renderAll();
+              saveToStorage();
+            });
+            colorsContainer.appendChild(btn);
+          });
+        }
+
+        document.querySelectorAll('#insp-shapes .shape-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const node = state.nodes[state.selectedId];
+            if (!node) return;
+            pushHistory();
+            node.shape = btn.dataset.shape;
+            autoArrangeLayout(state.layoutMode, false);
+          });
+        });
+
+        const catsContainer = document.getElementById('insp-emoji-cats');
+        const emojisContainer = document.getElementById('insp-emojis');
+        const renderEmojiList = (catKey) => {
+          if (!emojisContainer) return;
+          emojisContainer.innerHTML = '';
+          (EMOJI_CATEGORIES[catKey] || EMOJI_CATEGORIES.populer).forEach((emoji) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'emoji-btn';
+            btn.dataset.emoji = emoji;
+            btn.textContent = emoji || '🚫';
+            btn.title = emoji ? `Gunakan ikon ${emoji}` : 'Tanpa ikon';
+            btn.addEventListener('click', () => {
+              const node = state.nodes[state.selectedId];
+              if (!node) return;
+              pushHistory();
+              node.icon = emoji;
+              autoArrangeLayout(state.layoutMode, false);
+            });
+            emojisContainer.appendChild(btn);
+          });
+          parseTwemoji(emojisContainer);
+          updateInspectorUI();
+        };
+
+        if (catsContainer) {
+          catsContainer.innerHTML = '';
+          const labels = { populer: 'Populer', bisnis: 'Bisnis', teknologi: 'Teknologi', status: 'Simbol', edukasi: 'Edukasi', alam: 'Ekspresi' };
+          Object.keys(EMOJI_CATEGORIES).forEach((catKey, idx) => {
+            const tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = 'emoji-cat-btn' + (idx === 0 ? ' active' : '');
+            tab.dataset.cat = catKey;
+            tab.textContent = labels[catKey] || catKey;
+            tab.addEventListener('click', () => {
+              catsContainer.querySelectorAll('.emoji-cat-btn').forEach((b) => b.classList.remove('active'));
+              tab.classList.add('active');
+              renderEmojiList(catKey);
+            });
+            catsContainer.appendChild(tab);
+          });
+        }
+        renderEmojiList('populer');
+      }
+
+      function addChildNode(parentId = state.selectedId) {
+        const parent = state.nodes[parentId] || state.nodes.root;
+        if (!parent) return;
+        pushHistory();
+        parent.collapsed = false;
+        const siblings = getChildren(parent.id);
+        const newId = generateId();
+        state.nodes[newId] = {
+          id: newId,
+          parentId: parent.id,
+          text: 'Cabang Baru',
+          note: '',
+          color: 'neutral',
+          shape: 'rounded',
+          icon: '',
+          x: parent.x + 220,
+          y: parent.y,
+          order: siblings.length,
+          collapsed: false
+        };
+        state.selectedId = newId;
+        autoArrangeLayout(state.layoutMode, false);
+        setTimeout(() => startInlineEdit(newId), 30);
+      }
+
+      function addSiblingNode(nodeId = state.selectedId) {
+        const node = state.nodes[nodeId];
+        if (!node || !node.parentId) {
+          addChildNode('root');
+          return;
+        }
+        pushHistory();
+        const siblings = getChildren(node.parentId);
+        const newId = generateId();
+        state.nodes[newId] = {
+          id: newId,
+          parentId: node.parentId,
+          text: 'Topik Baru',
+          note: '',
+          color: 'neutral',
+          shape: 'rounded',
+          icon: '',
+          x: node.x,
+          y: node.y + 60,
+          order: (node.order ?? siblings.length) + 0.5,
+          collapsed: false
+        };
+        normalizeAllSiblingOrders();
+        state.selectedId = newId;
+        autoArrangeLayout(state.layoutMode, false);
+        setTimeout(() => startInlineEdit(newId), 30);
+      }
+
+      function deleteNode(nodeId = state.selectedId) {
+        if (!nodeId || nodeId === 'root' || !state.nodes[nodeId]) return;
+        pushHistory();
+        const parentId = state.nodes[nodeId].parentId || 'root';
+        const removeRec = (id) => {
+          getChildren(id).forEach((ch) => removeRec(ch.id));
+          delete state.nodes[id];
+        };
+        removeRec(nodeId);
+        state.selectedId = state.nodes[parentId] ? parentId : 'root';
+        normalizeAllSiblingOrders();
+        autoArrangeLayout(state.layoutMode, false);
+      }
+
+      function moveNodeOrder(delta) {
+        const node = state.nodes[state.selectedId];
+        if (!node || !node.parentId) return;
+        const siblings = getChildren(node.parentId);
+        const idx = siblings.findIndex((s) => s.id === node.id);
+        const targetIdx = idx + delta;
+        if (targetIdx < 0 || targetIdx >= siblings.length) return;
+        pushHistory();
+        const temp = siblings[idx].order;
+        siblings[idx].order = siblings[targetIdx].order;
+        siblings[targetIdx].order = temp;
+        autoArrangeLayout(state.layoutMode, false);
+      }
+
+      function updateViewportTransform() {
+        if (!worldEl || !viewportEl) return;
+        const { x, y, scale } = state.viewport;
+        worldEl.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        viewportEl.style.backgroundSize = `${24 * scale}px ${24 * scale}px`;
+        viewportEl.style.backgroundPosition = `${x}px ${y}px`;
+        if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function fitToScreen(animate = false) {
+        const visibleNodes = Object.values(state.nodes).filter((n) => isNodeVisible(n.id));
+        if (!visibleNodes.length || !viewportEl) return;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        visibleNodes.forEach((n) => {
+          const b = measureNodeBox(n);
+          minX = Math.min(minX, n.x - b.w / 2);
+          maxX = Math.max(maxX, n.x + b.w / 2);
+          minY = Math.min(minY, n.y - b.h / 2);
+          maxY = Math.max(maxY, n.y + b.h / 2);
+        });
+        const vw = viewportEl.clientWidth || window.innerWidth;
+        const vh = viewportEl.clientHeight || window.innerHeight;
+        const contentW = Math.max(200, maxX - minX + 180);
+        const contentH = Math.max(200, maxY - minY + 180);
+        const scale = Math.max(0.35, Math.min(1.25, Math.min(vw / contentW, vh / contentH)));
+        state.viewport.scale = scale;
+        state.viewport.x = vw / 2 - ((minX + maxX) / 2) * scale;
+        state.viewport.y = vh / 2 - ((minY + maxY) / 2) * scale;
+        updateViewportTransform();
+      }
+
+      function setupViewportPanZoom() {
+        if (!viewportEl) return;
+        let isPanning = false;
+        let panStartX = 0, panStartY = 0;
+
+        viewportEl.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          isPanning = true;
+          panStartX = e.clientX - state.viewport.x;
+          panStartY = e.clientY - state.viewport.y;
+          viewportEl.classList.add('grabbing');
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!isPanning) return;
+          state.viewport.x = e.clientX - panStartX;
+          state.viewport.y = e.clientY - panStartY;
+          updateViewportTransform();
+        });
+
+        window.addEventListener('pointerup', () => {
+          isPanning = false;
+          viewportEl.classList.remove('grabbing');
+        });
+
+        viewportEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          const newScale = Math.max(0.25, Math.min(2.5, state.viewport.scale * factor));
+          const ratio = newScale / state.viewport.scale;
+          state.viewport.x = e.clientX - (e.clientX - state.viewport.x) * ratio;
+          state.viewport.y = e.clientY - (e.clientY - state.viewport.y) * ratio;
+          state.viewport.scale = newScale;
+          updateViewportTransform();
+        }, { passive: false });
+      }
+
+      function renderAll() {
+        renderNodes();
+        renderEdges();
+        updateInspectorUI();
+      }
+
+      function loadTheme() {
+        const isDark = localStorage.getItem(THEME_KEY) === 'dark';
+        document.body.classList.toggle('dark-mode', isDark);
+        const moon = document.getElementById('icon-moon');
+        const sun = document.getElementById('icon-sun');
+        if (moon) moon.style.display = isDark ? 'none' : 'block';
+        if (sun) sun.style.display = isDark ? 'block' : 'none';
+      }
+
+      function bindEvents() {
+        if (titleInputEl) {
+          titleInputEl.addEventListener('input', () => {
+            state.title = titleInputEl.value;
+            saveToStorage();
+          });
+        }
+        if (searchInputEl) {
+          searchInputEl.addEventListener('input', () => {
+            state.searchQuery = searchInputEl.value;
+            renderNodes();
+          });
+        }
+
+        const bindClick = (id, fn) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('click', fn);
+        };
+
+        bindClick('btn-undo', undo);
+        bindClick('btn-redo', redo);
+        bindClick('btn-add-child', () => addChildNode());
+        bindClick('btn-add-sibling', () => addSiblingNode());
+        bindClick('btn-edit-node', () => startInlineEdit(state.selectedId));
+        bindClick('btn-duplicate-node', () => duplicateSubtree(state.selectedId));
+        bindClick('btn-delete-node', () => deleteNode());
+        bindClick('btn-move-up', () => moveNodeOrder(-1));
+        bindClick('btn-move-down', () => moveNodeOrder(1));
+        bindClick('insp-btn-up', () => moveNodeOrder(-1));
+        bindClick('insp-btn-down', () => moveNodeOrder(1));
+        bindClick('btn-layout-radial', () => autoArrangeLayout('radial', true));
+        bindClick('btn-layout-horizontal', () => autoArrangeLayout('horizontal', true));
+        bindClick('btn-layout-vertical', () => autoArrangeLayout('vertical', true));
+        bindClick('btn-fit-screen', () => fitToScreen(true));
+        bindClick('btn-zoom-in', () => {
+          state.viewport.scale = Math.min(2.5, state.viewport.scale * 1.15);
+          updateViewportTransform();
+        });
+        bindClick('btn-zoom-out', () => {
+          state.viewport.scale = Math.max(0.25, state.viewport.scale * 0.85);
+          updateViewportTransform();
+        });
+        bindClick('btn-close-inspector', () => inspectorPanelEl && inspectorPanelEl.classList.add('hidden'));
+        bindClick('btn-theme', () => {
+          const nextDark = !document.body.classList.contains('dark-mode');
+          localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light');
+          loadTheme();
+        });
+
+        // Modal Baru
+        const confirmModal = document.getElementById('confirm-modal');
+        bindClick('btn-new', () => confirmModal && confirmModal.classList.add('open'));
+        bindClick('modal-cancel', () => confirmModal && confirmModal.classList.remove('open'));
+        bindClick('modal-confirm', () => {
+          if (confirmModal) confirmModal.classList.remove('open');
+          pushHistory();
+          createDefaultMindMap();
+          saveToStorage();
+          fitToScreen(true);
+        });
+
+        // Export & Import JSON
+        bindClick('btn-export-json', () => {
+          const blob = new Blob([JSON.stringify({ title: state.title, nodes: state.nodes }, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `${(state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}.json`;
+          a.click();
+          showToast('File JSON berhasil diunduh');
+        });
+
+        bindClick('btn-export-word', () => exportToDocx());
+        bindClick('btn-export-excel', () => exportToXlsx());
+
+        const fileInput = document.getElementById('file-import-input');
+        bindClick('btn-import-json', () => fileInput && fileInput.click());
+        if (fileInput) {
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const parsed = JSON.parse(reader.result);
+                if (!parsed || !parsed.nodes || !parsed.nodes.root) throw new Error('Format JSON tidak valid');
+                pushHistory();
+                state.title = parsed.title || file.name.replace(/\.json$/i, '');
+                state.nodes = parsed.nodes;
+                state.selectedId = 'root';
+                if (titleInputEl) titleInputEl.value = state.title;
+                normalizeAllSiblingOrders();
+                renderAll();
+                saveToStorage();
+                fitToScreen(true);
+                showToast('File JSON berhasil dimuat!');
+              } catch (err) {
+                showToast('Gagal membaca JSON: ' + err.message);
+              }
+            };
+            reader.readAsText(file);
+            fileInput.value = '';
+          });
+        }
+
+        // Inspektor Input
+        const inspText = document.getElementById('insp-text');
+        const inspNote = document.getElementById('insp-note');
+        if (inspText) {
+          inspText.addEventListener('input', () => {
+            const node = state.nodes[state.selectedId];
+            if (!node) return;
+            node.text = inspText.value;
+            autoArrangeLayout(state.layoutMode, false);
+          });
+        }
+        if (inspNote) {
+          inspNote.addEventListener('input', () => {
+            const node = state.nodes[state.selectedId];
+            if (!node) return;
+            node.note = inspNote.value;
+            autoArrangeLayout(state.layoutMode, false);
+          });
+        }
+        bindClick('insp-btn-reset-width', () => {
+          const node = state.nodes[state.selectedId];
+          if (!node) return;
+          delete node.customWidth;
+          autoArrangeLayout(state.layoutMode, true);
+        });
+
+        // Modal Google Drive & Kolaborasi
+        const gdriveModal = document.getElementById('gdrive-modal');
+        bindClick('btn-gdrive-open', () => {
+          updateDriveModalUI();
+          if (gdriveModal) gdriveModal.classList.add('open');
+        });
+        bindClick('gdrive-modal-close', () => gdriveModal && gdriveModal.classList.remove('open'));
+        bindClick('btn-toggle-gas-code', () => {
+          const panel = document.getElementById('gas-code-panel');
+          if (panel) panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+        });
+        bindClick('btn-copy-gas-code', () => {
+          const codeEl = document.getElementById('gas-template-code');
+          if (!codeEl) return;
+          codeEl.select();
+          document.execCommand('copy');
+          showToast('Kode Google Apps Script disalin!');
+        });
+        bindClick('btn-gdrive-connect-gas', async () => {
+          const gasInput = document.getElementById('gdrive-gas-url');
+          if (!gasInput || !gasInput.value.trim()) {
+            showToast('Masukkan URL Web App Google Apps Script terlebih dahulu');
+            return;
+          }
+          driveState.gasUrl = gasInput.value.trim();
+          persistDriveConfig();
+          await refreshGasDriveFileList(true);
+        });
+        bindClick('btn-gdrive-refresh-list', () => refreshGasDriveFileList(true));
+        bindClick('btn-gdrive-save-now', () => saveJsonToGoogleDrive(true, false));
+        bindClick('btn-gdrive-save-as-new', () => saveJsonToGoogleDrive(true, true));
+        bindClick('btn-gdrive-gen-link', () => {
+          driveState.editToken = generateRandomEditToken(24);
+          applyEditTokenToCurrentUrl();
+          persistDriveConfig();
+          updateDriveModalUI();
+          saveJsonToGoogleDrive(false, false);
+          showToast('Token kolaborasi baru dibuat');
+        });
+        bindClick('btn-gdrive-copy-link', () => {
+          const shareInput = document.getElementById('gdrive-share-url');
+          if (!shareInput) return;
+          shareInput.value = buildShareableEditUrl();
+          shareInput.select();
+          document.execCommand('copy');
+          showToast('URL kolaborasi (?edit=...) disalin ke clipboard!');
+        });
+      }
+
+      // ========================================================================
+      // DUPLIKASI SUBTREE & EXPORT NATIVE DOCX / XLSX (OFFICE OPEN XML)
+      // ========================================================================
+      function duplicateSubtree(sourceId = state.selectedId) {
+        const src = state.nodes[sourceId];
+        if (!src || src.id === 'root') {
+          showToast('Pilih cabang untuk diduplikasi');
+          return;
+        }
+        pushHistory();
+        const cloneRec = (origNode, newParentId, orderOverride = null) => {
+          const newId = generateId();
+          state.nodes[newId] = {
+            ...JSON.parse(JSON.stringify(origNode)),
+            id: newId,
+            parentId: newParentId,
+            x: origNode.x + 30,
+            y: origNode.y + 45,
+            order: orderOverride !== null ? orderOverride : origNode.order
+          };
+          getChildren(origNode.id).forEach((ch, idx) => cloneRec(ch, newId, idx));
+          return newId;
+        };
+        const createdId = cloneRec(src, src.parentId, (src.order ?? 0) + 0.5);
+        normalizeAllSiblingOrders();
+        state.selectedId = createdId;
+        autoArrangeLayout(state.layoutMode, false);
+        showToast('Cabang berhasil diduplikasi');
+      }
+
+      function flattenMindMapRows() {
+        const rows = [];
+        let maxDepth = 0;
+        const walk = (nodeId, depth, prefix, parentText) => {
+          const node = state.nodes[nodeId];
+          if (!node) return;
+          maxDepth = Math.max(maxDepth, depth);
+          rows.push({
+            number: prefix,
+            depth,
+            icon: node.icon || '',
+            text: node.text || '',
+            note: node.note || '',
+            parentText: parentText || '-'
+          });
+          const children = getChildren(nodeId);
+          children.forEach((ch, idx) => {
+            const nextPrefix = depth === 0 ? `${idx + 1}` : `${prefix}.${idx + 1}`;
+            walk(ch.id, depth + 1, nextPrefix, node.text || '');
+          });
+        };
+        walk('root', 0, '0', '-');
+        return { rows, maxDepth };
+      }
+
+      function escapeXml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+      }
+
+      // Pembuat Arsip ZIP Store Mandiri (Tanpa Kompresi Eksternal, Valid untuk DOCX & XLSX)
+      function buildZipBlob(files, mimeType) {
+        const encoder = new TextEncoder();
+        const crcTable = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          crcTable[i] = c >>> 0;
+        }
+        const crc32 = (bytes) => {
+          let c = 0xffffffff;
+          for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+          return (c ^ 0xffffffff) >>> 0;
+        };
+
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        files.forEach((f) => {
+          const nameBytes = encoder.encode(f.name);
+          const dataBytes = typeof f.content === 'string' ? encoder.encode(f.content) : f.content;
+          const crc = crc32(dataBytes);
+          const size = dataBytes.length;
+
+          const lh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x21, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lh.set(nameBytes, 30);
+
+          localParts.push(lh, dataBytes);
+
+          const ch = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x21, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          ch.set(nameBytes, 46);
+
+          centralParts.push(ch);
+          offset += lh.length + size;
+        });
+
+        const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: mimeType });
+      }
+
+      function exportToDocx() {
+        const { rows } = flattenMindMapRows();
+        const titleXml = `
+          <w:p>
+            <w:pPr><w:spacing w:after="200"/></w:pPr>
+            <w:r>
+              <w:rPr><w:b/><w:sz w:val="36"/><w:color w:val="1E1B4B"/></w:rPr>
+              <w:t>${escapeXml(state.title || 'Peta Pikiran')}</w:t>
+            </w:r>
+          </w:p>`;
+
+        const bodyParagraphs = rows.map((r) => {
+          const indentTwips = r.depth * 420;
+          const fontSize = r.depth === 0 ? 28 : r.depth === 1 ? 24 : 22;
+          const boldTag = r.depth <= 1 ? '<w:b/>' : '';
+          const colorVal = r.depth === 0 ? '4F46E5' : r.depth === 1 ? '0F172A' : '334155';
+          const prefixLabel = r.depth === 0 ? '' : `${r.number}. `;
+          const iconLabel = r.icon ? `${r.icon} ` : '';
+          const lines = (r.text || '').split('\n');
+
+          const runs = lines.map((line, i) => `
+            <w:r>
+              <w:rPr>${boldTag}<w:sz w:val="${fontSize}"/><w:color w:val="${colorVal}"/></w:rPr>
+              ${i > 0 ? '<w:br/>' : ''}
+              <w:t xml:space="preserve">${escapeXml((i === 0 ? prefixLabel + iconLabel : '') + line)}</w:t>
+            </w:r>`).join('');
+
+          let notePara = '';
+          if (r.note) {
+            const noteLines = r.note.split('\n').map((nl, idx) => `
+              <w:r>
+                <w:rPr><w:i/><w:sz w:val="19"/><w:color w:val="64748B"/></w:rPr>
+                ${idx > 0 ? '<w:br/>' : ''}
+                <w:t xml:space="preserve">${escapeXml((idx === 0 ? 'Catatan: ' : '') + nl)}</w:t>
+              </w:r>`).join('');
+            notePara = `
+              <w:p>
+                <w:pPr><w:ind w:left="${indentTwips + 180}"/><w:spacing w:after="100"/></w:pPr>
+                ${noteLines}
+              </w:p>`;
+          }
+
+          return `
+            <w:p>
+              <w:pPr><w:ind w:left="${indentTwips}"/><w:spacing w:before="${r.depth === 1 ? 140 : 60}" w:after="${r.note ? 30 : 90}"/></w:pPr>
+              ${runs}
+            </w:p>${notePara}`;
+        }).join('');
+
+        const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    ${titleXml}
+    ${bodyParagraphs}
+    <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>
+  </w:body>
+</w:document>`;
+
+        const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+        const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+        const blob = buildZipBlob([
+          { name: '[Content_Types].xml', content: contentTypesXml },
+          { name: '_rels/.rels', content: relsXml },
+          { name: 'word/document.xml', content: documentXml }
+        ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${(state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}.docx`;
+        a.click();
+        showToast('Dokumen Word (.docx) berhasil diunduh');
+      }
+
+      function exportToXlsx() {
+        const { rows, maxDepth } = flattenMindMapRows();
+        const colName = (idx) => {
+          let s = '';
+          let n = idx + 1;
+          while (n > 0) {
+            const rem = (n - 1) % 26;
+            s = String.fromCharCode(65 + rem) + s;
+            n = Math.floor((n - 1) / 26);
+          }
+          return s;
+        };
+
+        const headers = ['No. Struktur', 'Level'];
+        for (let d = 0; d <= maxDepth; d++) {
+          headers.push(d === 0 ? 'Topik Utama' : `Cabang Level ${d}`);
+        }
+        headers.push('Induk Cabang', 'Catatan / Deskripsi');
+
+        const makeCell = (rIdx, cIdx, val, styleId = 0) => {
+          const ref = `${colName(cIdx)}${rIdx}`;
+          return `<c r="${ref}" t="inlineStr" s="${styleId}"><is><t xml:space="preserve">${escapeXml(val)}</t></is></c>`;
+        };
+
+        let sheetRowsXml = `<row r="1" ht="24" customHeight="1">${headers.map((h, i) => makeCell(1, i, h, 1)).join('')}</row>`;
+
+        rows.forEach((item, idx) => {
+          const rNum = idx + 2;
+          const cells = [];
+          cells.push(makeCell(rNum, 0, item.depth === 0 ? 'ROOT' : item.number, 2));
+          cells.push(makeCell(rNum, 1, `Level ${item.depth}`, 2));
+          for (let d = 0; d <= maxDepth; d++) {
+            const cellVal = d === item.depth ? `${item.icon ? item.icon + ' ' : ''}${item.text}` : '';
+            cells.push(makeCell(rNum, 2 + d, cellVal, d === item.depth && item.depth <= 1 ? 3 : 2));
+          }
+          cells.push(makeCell(rNum, 3 + maxDepth, item.parentText, 2));
+          cells.push(makeCell(rNum, 4 + maxDepth, item.note, 2));
+          const lineCount = Math.max((item.text || '').split('\n').length, (item.note || '').split('\n').length, 1);
+          const rowHeight = Math.max(20, lineCount * 16);
+          sheetRowsXml += `<row r="${rNum}" ht="${rowHeight}" customHeight="1">${cells.join('')}</row>`;
+        });
+
+        const colsXml = headers.map((h, i) => {
+          const w = i === 0 ? 14 : i === 1 ? 11 : i === headers.length - 1 ? 42 : 28;
+          return `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`;
+        }).join('');
+
+        const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>${colsXml}</cols>
+  <sheetData>${sheetRowsXml}</sheetData>
+</worksheet>`;
+
+        const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="3">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF4F46E5"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border/>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="4">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+        const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets><sheet name="Peta Pikiran" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`;
+
+        const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+        const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+        const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+        const blob = buildZipBlob([
+          { name: '[Content_Types].xml', content: contentTypesXml },
+          { name: '_rels/.rels', content: rootRelsXml },
+          { name: 'xl/workbook.xml', content: workbookXml },
+          { name: 'xl/_rels/workbook.xml.rels', content: workbookRelsXml },
+          { name: 'xl/styles.xml', content: stylesXml },
+          { name: 'xl/worksheets/sheet1.xml', content: sheetXml }
+        ], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${(state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}.xlsx`;
+        a.click();
+        showToast('Spreadsheet Excel (.xlsx) berhasil diunduh');
+      }
+
+      // ========================================================================
+      // PENYIMPANAN LOKAL & SINKRONISASI GOOGLE DRIVE (APPS SCRIPT BRIDGE)
+      // ========================================================================
+      function saveToStorage(skipRemoteSync = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            title: state.title,
+            nodes: state.nodes,
+            updatedAt: new Date().toISOString()
+          }));
+          if (saveDotEl) saveDotEl.style.background = 'var(--success)';
+          if (saveTextEl) {
+            saveTextEl.textContent = driveState.isConnected
+              ? 'Tersimpan lokal & tersinkron ke Google Drive'
+              : 'Tersimpan otomatis di cache browser';
+          }
+        } catch (err) {
+          console.warn('Gagal menyimpan ke cache lokal:', err);
+        }
+        if (!skipRemoteSync && driveState.isConnected && driveState.gasUrl) {
+          driveState.lastLocalChangeAt = Date.now();
+          scheduleGoogleDriveSync();
+        }
+      }
+
+      function scheduleGoogleDriveSync() {
+        if (driveState.syncTimer) clearTimeout(driveState.syncTimer);
+        driveState.syncTimer = setTimeout(() => {
+          saveJsonToGoogleDrive(false, false);
+        }, 900);
+      }
+
+      function loadDriveConfig() {
+        try {
+          const raw = localStorage.getItem(GDRIVE_CONFIG_KEY);
+          if (!raw) return;
+          const cfg = JSON.parse(raw);
+          if (cfg.gasUrl) driveState.gasUrl = cfg.gasUrl;
+          if (cfg.fileId) driveState.fileId = cfg.fileId;
+          if (cfg.fileName) driveState.fileName = cfg.fileName;
+          if (cfg.editToken) driveState.editToken = cfg.editToken;
+        } catch (_) {}
+      }
+
+      function persistDriveConfig() {
+        try {
+          localStorage.setItem(GDRIVE_CONFIG_KEY, JSON.stringify({
+            gasUrl: driveState.gasUrl,
+            fileId: driveState.fileId,
+            fileName: driveState.fileName,
+            editToken: driveState.editToken
+          }));
+        } catch (_) {}
+      }
+
+      function generateRandomEditToken(len = 24) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let out = '';
+        for (let i = 0; i < len; i++) {
+          out += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return out;
+      }
+
+      function buildShareableEditUrl() {
+        const url = new URL(window.location.href);
+        if (!driveState.editToken) driveState.editToken = generateRandomEditToken(24);
+        url.searchParams.set('edit', driveState.editToken);
+        if (driveState.gasUrl) url.searchParams.set('gas', driveState.gasUrl);
+        if (driveState.fileId) url.searchParams.set('fileId', driveState.fileId);
+        return url.toString();
+      }
+
+      function applyEditTokenToCurrentUrl() {
+        try {
+          const nextUrl = buildShareableEditUrl();
+          window.history.replaceState({}, '', nextUrl);
+        } catch (_) {}
+      }
+
+      function updateDriveModalUI() {
+        const gasInput = document.getElementById('gdrive-gas-url');
+        const folderNameEl = document.getElementById('gdrive-folder-name');
+        const fileNameEl = document.getElementById('gdrive-file-name');
+        const filesGroupEl = document.getElementById('gdrive-folder-files-group');
+        const fileListEl = document.getElementById('gdrive-file-list');
+        const shareInput = document.getElementById('gdrive-share-url');
+        const topBtnLabel = document.getElementById('gdrive-btn-label');
+
+        if (gasInput && !gasInput.value) gasInput.value = driveState.gasUrl || '';
+        if (folderNameEl) {
+          folderNameEl.textContent = driveState.isConnected
+            ? `Terhubung (${driveState.folderName || 'Folder Drive'})`
+            : 'Belum terhubung';
+          folderNameEl.style.color = driveState.isConnected ? 'var(--success)' : 'var(--text-muted)';
+        }
+        if (fileNameEl) {
+          fileNameEl.textContent = driveState.fileName || 'peta-pikiran.json';
+        }
+        if (topBtnLabel) {
+          topBtnLabel.textContent = driveState.isConnected ? 'Drive Aktif' : 'Drive & Bagikan';
+        }
+        if (shareInput) {
+          shareInput.value = driveState.gasUrl ? buildShareableEditUrl() : '';
+        }
+
+        if (filesGroupEl && fileListEl) {
+          if (driveState.isConnected && driveState.files.length > 0) {
+            filesGroupEl.style.display = 'flex';
+            fileListEl.innerHTML = '';
+            driveState.files.forEach((f) => {
+              const item = document.createElement('div');
+              item.className = 'drive-file-item' + (f.id === driveState.fileId ? ' active' : '');
+              item.innerHTML = `<span>📄 ${f.name}</span><span style="font-size:11px;opacity:0.7;">Muat</span>`;
+              item.addEventListener('click', () => loadJsonFromGoogleDrive({ fileId: f.id }, true));
+              fileListEl.appendChild(item);
+            });
+          } else {
+            filesGroupEl.style.display = 'none';
+          }
+        }
+      }
+
+      async function refreshGasDriveFileList(notify = false) {
+        if (!driveState.gasUrl) return false;
+        try {
+          const url = new URL(driveState.gasUrl);
+          url.searchParams.set('action', 'list');
+          url.searchParams.set('_t', Date.now().toString());
+          const res = await fetch(url.toString());
+          const json = await res.json();
+          if (!json || !json.ok) throw new Error((json && json.error) || 'Respon tidak valid');
+          driveState.isConnected = true;
+          driveState.folderName = json.folderName || 'Google Drive';
+          driveState.files = Array.isArray(json.files) ? json.files : [];
+          persistDriveConfig();
+          updateDriveModalUI();
+          if (notify) showToast(`Terhubung ke folder "${driveState.folderName}"`);
+          return true;
+        } catch (err) {
+          driveState.isConnected = false;
+          updateDriveModalUI();
+          if (notify) showToast('Gagal terhubung ke Apps Script: ' + err.message);
+          return false;
+        }
+      }
+
+      async function loadJsonFromGoogleDrive({ fileId, token } = {}, notify = false) {
+        if (!driveState.gasUrl) return false;
+        try {
+          const url = new URL(driveState.gasUrl);
+          url.searchParams.set('action', 'get');
+          if (fileId) url.searchParams.set('fileId', fileId);
+          if (token) url.searchParams.set('token', token);
+          url.searchParams.set('_t', Date.now().toString());
+
+          const res = await fetch(url.toString());
+          const json = await res.json();
+          if (!json || !json.ok || !json.data || !json.data.nodes) {
+            throw new Error((json && json.error) || 'File JSON belum tersedia di Drive');
+          }
+
+          driveState.isConnected = true;
+          driveState.fileId = json.fileId || fileId || driveState.fileId;
+          driveState.fileName = json.fileName || driveState.fileName;
+          if (json.data.editToken) driveState.editToken = json.data.editToken;
+          if (json.data.updatedAt) driveState.lastRemoteUpdatedAt = json.data.updatedAt;
+
+          state.title = json.data.title || state.title;
+          state.nodes = json.data.nodes;
+          if (!state.nodes[state.selectedId]) state.selectedId = 'root';
+          if (titleInputEl) titleInputEl.value = state.title;
+
+          normalizeAllSiblingOrders();
+          renderAll();
+          saveToStorage(true);
+          persistDriveConfig();
+          applyEditTokenToCurrentUrl();
+          updateDriveModalUI();
+          if (notify) showToast(`Data dimuat dari Google Drive (${driveState.fileName})`);
+          return true;
+        } catch (err) {
+          if (notify) showToast('Info Drive: ' + err.message);
+          return false;
+        }
+      }
+
+      async function saveJsonToGoogleDrive(notify = false, saveAsNew = false) {
+        if (!driveState.gasUrl || driveState.isSyncing) return false;
+        driveState.isSyncing = true;
+        if (saveDotEl) saveDotEl.style.background = '#f59e0b';
+        if (saveTextEl) saveTextEl.textContent = 'Menyinkronkan ke Google Drive...';
+
+        try {
+          if (!driveState.editToken) driveState.editToken = generateRandomEditToken(24);
+          const nowIso = new Date().toISOString();
+          const safeSlug = (state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+          const targetName = saveAsNew
+            ? `${safeSlug}-${Date.now().toString(36)}.json`
+            : (driveState.fileName || `${safeSlug}.json`);
+
+          const res = await fetch(driveState.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              fileId: saveAsNew ? '' : (driveState.fileId || ''),
+              fileName: targetName,
+              payload: {
+                title: state.title,
+                editToken: driveState.editToken,
+                updatedAt: nowIso,
+                nodes: state.nodes
+              }
+            })
+          });
+          const json = await res.json();
+          if (!json || !json.ok) throw new Error((json && json.error) || 'Gagal menulis ke Drive');
+
+          driveState.isConnected = true;
+          driveState.fileId = json.fileId || driveState.fileId;
+          driveState.fileName = json.fileName || targetName;
+          driveState.lastRemoteUpdatedAt = nowIso;
+          persistDriveConfig();
+          applyEditTokenToCurrentUrl();
+          updateDriveModalUI();
+
+          if (saveDotEl) saveDotEl.style.background = 'var(--success)';
+          if (saveTextEl) saveTextEl.textContent = 'Tersimpan & tersinkron ke Google Drive';
+          if (notify) {
+            await refreshGasDriveFileList(false);
+            showToast(`Tersimpan ke Google Drive (${driveState.fileName})`);
+          }
+          return true;
+        } catch (err) {
+          if (saveDotEl) saveDotEl.style.background = 'var(--danger)';
+          if (saveTextEl) saveTextEl.textContent = 'Gagal sinkron ke Drive (tersimpan lokal)';
+          if (notify) showToast('Gagal menyimpan ke Drive: ' + err.message);
+          return false;
+        } finally {
+          driveState.isSyncing = false;
+        }
+      }
+
+      function startCollabPolling() {
+        if (driveState.pollTimer) clearInterval(driveState.pollTimer);
+        driveState.pollTimer = setInterval(async () => {
+          if (!driveState.isConnected || !driveState.gasUrl || driveState.isSyncing || driveState.isPolling) return;
+          if (state.editingId) return;
+          if (Date.now() - driveState.lastLocalChangeAt < 2500) return;
+
+          driveState.isPolling = true;
+          try {
+            const url = new URL(driveState.gasUrl);
+            url.searchParams.set('action', 'get');
+            if (driveState.fileId) url.searchParams.set('fileId', driveState.fileId);
+            else if (driveState.editToken) url.searchParams.set('token', driveState.editToken);
+            url.searchParams.set('_t', Date.now().toString());
+
+            const res = await fetch(url.toString());
+            const json = await res.json();
+            if (json && json.ok && json.data && json.data.nodes) {
+              const remoteTs = json.data.updatedAt || '';
+              if (remoteTs && remoteTs !== driveState.lastRemoteUpdatedAt) {
+                driveState.lastRemoteUpdatedAt = remoteTs;
+                if (json.fileId) driveState.fileId = json.fileId;
+                if (json.fileName) driveState.fileName = json.fileName;
+                state.title = json.data.title || state.title;
+                state.nodes = json.data.nodes;
+                if (!state.nodes[state.selectedId]) state.selectedId = 'root';
+                if (titleInputEl) titleInputEl.value = state.title;
+                normalizeAllSiblingOrders();
+                renderAll();
+                saveToStorage(true);
+                updateDriveModalUI();
+              }
+            }
+          } catch (_) {
+          } finally {
+            driveState.isPolling = false;
+          }
+        }, 4000);
+      }
+
+      async function initCollaborationFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const urlEditToken = params.get('edit');
+        const urlGas = params.get('gas');
+        const urlFileId = params.get('fileId');
+
+        if (urlGas) driveState.gasUrl = urlGas;
+        if (urlFileId) driveState.fileId = urlFileId;
+        if (urlEditToken) {
+          driveState.editToken = urlEditToken;
+          driveState.isCollabSession = true;
+        }
+
+        if (driveState.gasUrl) {
+          persistDriveConfig();
+          const loaded = await loadJsonFromGoogleDrive({
+            fileId: driveState.fileId,
+            token: driveState.editToken
+          }, Boolean(urlEditToken));
+
+          if (!loaded) {
+            await refreshGasDriveFileList(false);
+          } else {
+            fitToScreen(false);
+          }
+          startCollabPolling();
+        }
+        updateDriveModalUI();
+      }
+
+      function init() {
+        loadTheme();
+        loadDriveConfig();
+        buildInspectorControls();
+        setupViewportPanZoom();
+        bindEvents();
+
+        if (!loadFromStorage()) {
+          createDefaultMindMap();
+        } else {
+          normalizeAllSiblingOrders();
+          renderAll();
+        }
+        fitToScreen(false);
+        initCollaborationFromUrl();
+      }
+
+      init();
+    })();
+  </script>
+</body></html>
