@@ -2,7 +2,7 @@
 <html lang="id"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran Studio V3</title>
+  <title>PetaPikiran Studio — V4</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <style>
@@ -641,6 +641,56 @@
       z-index: 20;
     }
 
+    .mind-node.drop-target-top {
+      border-top-color: var(--accent) !important;
+      border-top-width: 4px !important;
+      box-shadow: 0 -6px 0 -1px var(--accent), var(--shadow-lg);
+      z-index: 15;
+    }
+
+    .mind-node.drop-target-top::before {
+      content: '↑ Urutkan di Atas';
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      z-index: 20;
+    }
+
+    .mind-node.drop-target-bottom {
+      border-bottom-color: var(--accent) !important;
+      border-bottom-width: 4px !important;
+      box-shadow: 0 6px 0 -1px var(--accent), var(--shadow-lg);
+      z-index: 15;
+    }
+
+    .mind-node.drop-target-bottom::before {
+      content: '↓ Urutkan di Bawah';
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 8px);
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      z-index: 20;
+    }
+
     .mind-node.is-root {
       padding: 14px 24px;
       border-width: 2.5px;
@@ -1127,9 +1177,9 @@
       <span>•</span>
       <span><span class="kbd">Ctrl+C/V</span> Duplikat</span>
       <span>•</span>
-      <span>Klik 2x Teks / Deskripsi</span>
+      <span>Tarik ke atas/bawah node untuk urutkan</span>
       <span>•</span>
-      <span>Tarik ke ujung kanan node untuk gabung</span>
+      <span>Tarik ke ujung kanan untuk gabung</span>
     </div>
 
     <div class="zoom-controls">
@@ -1916,7 +1966,7 @@
       function findRightEdgeDropTarget(draggedNodeId, pointerClientX, pointerClientY) {
         const invalidIds = new Set([draggedNodeId, ...getDescendantIds(draggedNodeId)]);
         const allEls = nodesLayerEl.querySelectorAll('.mind-node');
-        let bestTargetId = null;
+        let bestDrop = null;
         let bestDist = Infinity;
 
         allEls.forEach(targetEl => {
@@ -1924,11 +1974,38 @@
           if (!tid || invalidIds.has(tid)) return;
 
           const rect = targetEl.getBoundingClientRect();
-          // Zona deteksi di bagian ujung kanan kotak target (38% sisi kanan hingga +48px di luar tepi kanan)
+          const topBandBottom = rect.top + Math.min(18, rect.height * 0.34);
+          const bottomBandTop = rect.bottom - Math.min(18, rect.height * 0.34);
+
+          // 1. Deteksi zona urutan atas/bawah pada target selain root
+          if (
+            tid !== 'root' &&
+            pointerClientX >= rect.left - 16 &&
+            pointerClientX <= rect.right + 16
+          ) {
+            if (pointerClientY >= rect.top - 22 && pointerClientY <= topBandBottom) {
+              const dist = Math.abs(pointerClientY - rect.top);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestDrop = { targetId: tid, position: 'top' };
+              }
+              return;
+            }
+            if (pointerClientY >= bottomBandTop && pointerClientY <= rect.bottom + 22) {
+              const dist = Math.abs(pointerClientY - rect.bottom);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestDrop = { targetId: tid, position: 'bottom' };
+              }
+              return;
+            }
+          }
+
+          // 2. Deteksi zona gabung cabang di bagian ujung kanan kotak target
           const zoneLeft = rect.left + rect.width * 0.55;
           const zoneRight = rect.right + 48;
-          const zoneTop = rect.top - 16;
-          const zoneBottom = rect.bottom + 16;
+          const zoneTop = rect.top - 14;
+          const zoneBottom = rect.bottom + 14;
 
           if (
             pointerClientX >= zoneLeft &&
@@ -1939,12 +2016,53 @@
             const dist = Math.hypot(pointerClientX - rect.right, pointerClientY - (rect.top + rect.height / 2));
             if (dist < bestDist) {
               bestDist = dist;
-              bestTargetId = tid;
+              bestDrop = { targetId: tid, position: 'right' };
             }
           }
         });
 
-        return bestTargetId;
+        return bestDrop;
+      }
+
+      function reorderRelativeToNode(nodeId, targetId, position) {
+        const node = state.nodes[nodeId];
+        const target = state.nodes[targetId];
+        if (!node || !target || node.id === 'root' || target.id === 'root' || node.id === target.id) return false;
+
+        const descendants = getDescendantIds(node.id);
+        if (descendants.includes(target.id) || descendants.includes(target.parentId)) {
+          showToast('Tidak dapat memindahkan cabang ke sub-cabangnya sendiri');
+          return false;
+        }
+
+        const newParentId = target.parentId || 'root';
+        const oldParentId = node.parentId;
+
+        pushHistory();
+        node.parentId = newParentId;
+        normalizeSiblingOrder(newParentId);
+
+        const siblings = getChildren(newParentId).filter(s => s.id !== node.id);
+        const targetIdx = siblings.findIndex(s => s.id === target.id);
+        const insertIdx = targetIdx < 0
+          ? siblings.length
+          : (position === 'top' ? targetIdx : targetIdx + 1);
+
+        siblings.splice(insertIdx, 0, node);
+        siblings.forEach((s, idx) => {
+          s.order = idx;
+        });
+
+        if (oldParentId && oldParentId !== newParentId) {
+          normalizeSiblingOrder(oldParentId);
+        }
+
+        state.selectedId = node.id;
+        autoArrangeCurrentLayout();
+        saveToStorage();
+        const posLabel = position === 'top' ? 'atas' : 'bawah';
+        showToast(`Urutan dipindahkan ke ${posLabel} "${target.text.split('\n')[0]}" (#${insertIdx + 1})`);
+        return true;
       }
 
       // ========================================================================
@@ -2301,13 +2419,13 @@
         let origY = node.y;
         let subtreeOrigPos = [];
         let moved = false;
-        let currentDropTargetId = null;
+        let currentDropTarget = null;
 
         const clearDropHighlight = () => {
-          nodesLayerEl.querySelectorAll('.mind-node.drop-target-right').forEach(n => {
-            n.classList.remove('drop-target-right');
+          nodesLayerEl.querySelectorAll('.mind-node.drop-target-right, .mind-node.drop-target-top, .mind-node.drop-target-bottom').forEach(n => {
+            n.classList.remove('drop-target-right', 'drop-target-top', 'drop-target-bottom');
           });
-          currentDropTargetId = null;
+          currentDropTarget = null;
         };
 
         el.addEventListener('pointerdown', e => {
@@ -2317,7 +2435,7 @@
 
           isDragging = true;
           moved = false;
-          currentDropTargetId = null;
+          currentDropTarget = null;
           startClientX = e.clientX;
           startClientY = e.clientY;
           origX = node.x;
@@ -2369,15 +2487,19 @@
               }
             });
 
-            // Deteksi apakah ditarik ke bagian ujung kanan thread lain (kecuali root)
+            // Deteksi apakah ditarik ke bagian atas/bawah/ujung kanan thread lain (kecuali root)
             if (node.id !== 'root') {
-              const targetId = findRightEdgeDropTarget(node.id, e.clientX, e.clientY);
-              if (targetId !== currentDropTargetId) {
+              const dropInfo = findRightEdgeDropTarget(node.id, e.clientX, e.clientY);
+              const prevKey = currentDropTarget ? `${currentDropTarget.targetId}:${currentDropTarget.position}` : '';
+              const nextKey = dropInfo ? `${dropInfo.targetId}:${dropInfo.position}` : '';
+              if (prevKey !== nextKey) {
                 clearDropHighlight();
-                if (targetId) {
-                  const targetEl = nodesLayerEl.querySelector(`.mind-node[data-id="${targetId}"]`);
-                  if (targetEl) targetEl.classList.add('drop-target-right');
-                  currentDropTargetId = targetId;
+                if (dropInfo) {
+                  const targetEl = nodesLayerEl.querySelector(`.mind-node[data-id="${dropInfo.targetId}"]`);
+                  if (targetEl) {
+                    targetEl.classList.add(`drop-target-${dropInfo.position}`);
+                  }
+                  currentDropTarget = dropInfo;
                 }
               }
             }
@@ -2389,7 +2511,7 @@
         const endDrag = e => {
           if (!isDragging) return;
           isDragging = false;
-          const dropTargetId = currentDropTargetId;
+          const dropInfo = currentDropTarget;
           clearDropHighlight();
 
           try {
@@ -2399,10 +2521,14 @@
           } catch (_) {}
 
           if (moved) {
-            if (dropTargetId && node.id !== 'root') {
-              // Batalkan snapshot drag mentah lalu jalankan reparenting bersih
+            if (dropInfo && node.id !== 'root') {
+              // Batalkan snapshot drag mentah lalu jalankan pengurutan / reparenting bersih
               undoStack.pop();
-              reparentNode(node.id, dropTargetId);
+              if (dropInfo.position === 'right') {
+                reparentNode(node.id, dropInfo.targetId);
+              } else {
+                reorderRelativeToNode(node.id, dropInfo.targetId, dropInfo.position);
+              }
             } else {
               saveToStorage();
             }
