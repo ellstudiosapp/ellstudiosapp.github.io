@@ -2,7 +2,7 @@
 <html lang="id"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran Papa Mama</title>
+  <title>PetaPikiran PAPA MAMA V2</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <style>
@@ -657,20 +657,50 @@
       outline: none;
     }
 
+    .mind-node.custom-width .node-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .mind-node.is-root .node-text {
       font-size: 17px;
       font-weight: 800;
     }
 
     .node-note-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      display: block;
       font-size: 11px;
-      opacity: 0.85;
-      margin-top: 2px;
-      line-height: 1.3;
+      opacity: 0.88;
+      margin-top: 3px;
+      line-height: 1.38;
+      white-space: pre-wrap;
       word-break: break-word;
+    }
+
+    /* Handle Pengatur Lebar Node (Geser Tepi Kanan) */
+    .node-resize-handle {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      right: -4px;
+      width: 8px;
+      cursor: ew-resize;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+      z-index: 7;
+    }
+
+    .mind-node:hover .node-resize-handle,
+    .mind-node.selected .node-resize-handle,
+    .node-resize-handle.resizing {
+      opacity: 1;
+      background-color: rgba(99, 102, 241, 0.35);
+    }
+
+    .node-resize-handle:hover,
+    .node-resize-handle.resizing {
+      background-color: var(--accent);
     }
 
     /* Tombol Collapse / Expand Cabang */
@@ -959,6 +989,16 @@
 
     <div class="divider-h"></div>
 
+    <!-- Urutan Elemen (Arrange Order Naik / Turun) -->
+    <button class="side-btn" id="btn-move-up" data-tooltip="Geser Urutan ke Atas (Alt+↑)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+    </button>
+    <button class="side-btn" id="btn-move-down" data-tooltip="Geser Urutan ke Bawah (Alt+↓)" disabled="">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+
+    <div class="divider-h"></div>
+
     <!-- Auto-Layout Modes -->
     <button class="side-btn" id="btn-layout-radial" data-tooltip="Tata Letak Otomatis: Radial Dua Sisi">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M3 12h6M15 12h6M5 6l4.5 4M14.5 14L19 18M5 18l4.5-4M14.5 10L19 6"></path></svg>
@@ -988,15 +1028,30 @@
       <textarea id="insp-text" class="field-textarea" style="min-height: 52px;" placeholder="Judul atau topik node..."></textarea>
     </div>
 
+    <div class="field-group" id="insp-order-group" style="display: flex;">
+      <label class="field-label">Urutan Cabang (<span id="insp-order-label">#3 dari 3</span>)</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+        <button type="button" class="btn" id="insp-btn-up" style="padding: 6px 8px; font-size: 12px;">↑ Geser Atas</button>
+        <button type="button" class="btn" id="insp-btn-down" style="padding: 6px 8px; font-size: 12px;" disabled="">↓ Geser Bawah</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <label class="field-label">Lebar Kotak (<span id="insp-width-label">Otomatis</span>)</label>
+        <button type="button" class="btn" id="insp-btn-reset-width" style="padding: 2px 7px; font-size: 11px;">Reset Otomatis</button>
+      </div>
+    </div>
+
     <div class="field-group">
       <label class="field-label">Warna Node</label>
-      <div class="color-grid" id="insp-colors"></div>
+      <div class="color-grid" id="insp-colors"><button type="button" class="color-swatch" data-color="indigo" style="background-color: rgb(79, 70, 229); border-color: rgb(55, 48, 163);" title="indigo"></button><button type="button" class="color-swatch" data-color="sky" style="background-color: rgb(2, 132, 199); border-color: rgb(3, 105, 161);" title="sky"></button><button type="button" class="color-swatch" data-color="emerald" style="background-color: rgb(5, 150, 105); border-color: rgb(4, 120, 87);" title="emerald"></button><button type="button" class="color-swatch" data-color="amber" style="background-color: rgb(217, 119, 6); border-color: rgb(180, 83, 9);" title="amber"></button><button type="button" class="color-swatch" data-color="rose" style="background-color: rgb(225, 29, 72); border-color: rgb(190, 18, 60);" title="rose"></button><button type="button" class="color-swatch" data-color="purple" style="background-color: rgb(124, 58, 237); border-color: rgb(109, 40, 217);" title="purple"></button><button type="button" class="color-swatch" data-color="soft-indigo" style="background-color: rgb(238, 242, 255); border-color: rgb(129, 140, 248);" title="soft-indigo"></button><button type="button" class="color-swatch" data-color="soft-sky" style="background-color: rgb(224, 242, 254); border-color: rgb(56, 189, 248);" title="soft-sky"></button><button type="button" class="color-swatch" data-color="soft-emerald" style="background-color: rgb(209, 250, 229); border-color: rgb(52, 211, 153);" title="soft-emerald"></button><button type="button" class="color-swatch" data-color="soft-amber" style="background-color: rgb(254, 243, 199); border-color: rgb(251, 191, 36);" title="soft-amber"></button><button type="button" class="color-swatch" data-color="soft-rose" style="background-color: rgb(255, 228, 230); border-color: rgb(251, 113, 133);" title="soft-rose"></button><button type="button" class="color-swatch active" data-color="neutral" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225);" title="neutral"></button></div>
     </div>
 
     <div class="field-group">
       <label class="field-label">Bentuk Kotak</label>
       <div class="shape-grid" id="insp-shapes">
-        <button type="button" class="shape-btn" data-shape="rounded">Kotak</button>
+        <button type="button" class="shape-btn active" data-shape="rounded">Kotak</button>
         <button type="button" class="shape-btn" data-shape="pill">Kapsul</button>
         <button type="button" class="shape-btn" data-shape="card">Kartu</button>
       </div>
@@ -1004,8 +1059,8 @@
 
     <div class="field-group">
       <label class="field-label">Ikon Cepat (Twemoji)</label>
-      <div class="emoji-cat-tabs" id="insp-emoji-cats"></div>
-      <div class="emoji-grid" id="insp-emojis"></div>
+      <div class="emoji-cat-tabs" id="insp-emoji-cats"><button type="button" class="emoji-cat-btn active" data-cat="populer">Populer</button><button type="button" class="emoji-cat-btn" data-cat="bisnis">Bisnis</button><button type="button" class="emoji-cat-btn" data-cat="teknologi">Teknologi</button><button type="button" class="emoji-cat-btn" data-cat="status">Simbol</button><button type="button" class="emoji-cat-btn" data-cat="edukasi">Edukasi</button><button type="button" class="emoji-cat-btn" data-cat="alam">Ekspresi</button></div>
+      <div class="emoji-grid" id="insp-emojis"><button type="button" class="emoji-btn active" data-emoji="" title="Tanpa ikon"><img draggable="false" class="emoji" alt="🚫" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f6ab.svg"></button><button type="button" class="emoji-btn" data-emoji="💡" title="Gunakan ikon 💡"><img draggable="false" class="emoji" alt="💡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4a1.svg"></button><button type="button" class="emoji-btn" data-emoji="🎯" title="Gunakan ikon 🎯"><img draggable="false" class="emoji" alt="🎯" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3af.svg"></button><button type="button" class="emoji-btn" data-emoji="🚀" title="Gunakan ikon 🚀"><img draggable="false" class="emoji" alt="🚀" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f680.svg"></button><button type="button" class="emoji-btn" data-emoji="📌" title="Gunakan ikon 📌"><img draggable="false" class="emoji" alt="📌" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4cc.svg"></button><button type="button" class="emoji-btn" data-emoji="✅" title="Gunakan ikon ✅"><img draggable="false" class="emoji" alt="✅" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2705.svg"></button><button type="button" class="emoji-btn" data-emoji="⭐" title="Gunakan ikon ⭐"><img draggable="false" class="emoji" alt="⭐" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2b50.svg"></button><button type="button" class="emoji-btn" data-emoji="🔥" title="Gunakan ikon 🔥"><img draggable="false" class="emoji" alt="🔥" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f525.svg"></button><button type="button" class="emoji-btn" data-emoji="📊" title="Gunakan ikon 📊"><img draggable="false" class="emoji" alt="📊" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4ca.svg"></button><button type="button" class="emoji-btn" data-emoji="🧠" title="Gunakan ikon 🧠"><img draggable="false" class="emoji" alt="🧠" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f9e0.svg"></button><button type="button" class="emoji-btn" data-emoji="⚡" title="Gunakan ikon ⚡"><img draggable="false" class="emoji" alt="⚡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/26a1.svg"></button><button type="button" class="emoji-btn" data-emoji="📅" title="Gunakan ikon 📅"><img draggable="false" class="emoji" alt="📅" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4c5.svg"></button><button type="button" class="emoji-btn" data-emoji="📝" title="Gunakan ikon 📝"><img draggable="false" class="emoji" alt="📝" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4dd.svg"></button><button type="button" class="emoji-btn" data-emoji="📁" title="Gunakan ikon 📁"><img draggable="false" class="emoji" alt="📁" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4c1.svg"></button><button type="button" class="emoji-btn" data-emoji="🔍" title="Gunakan ikon 🔍"><img draggable="false" class="emoji" alt="🔍" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f50d.svg"></button><button type="button" class="emoji-btn" data-emoji="⚙️" title="Gunakan ikon ⚙️"><img draggable="false" class="emoji" alt="⚙️" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2699.svg"></button><button type="button" class="emoji-btn" data-emoji="💎" title="Gunakan ikon 💎"><img draggable="false" class="emoji" alt="💎" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f48e.svg"></button><button type="button" class="emoji-btn" data-emoji="🏆" title="Gunakan ikon 🏆"><img draggable="false" class="emoji" alt="🏆" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3c6.svg"></button><button type="button" class="emoji-btn" data-emoji="💰" title="Gunakan ikon 💰"><img draggable="false" class="emoji" alt="💰" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4b0.svg"></button><button type="button" class="emoji-btn" data-emoji="📈" title="Gunakan ikon 📈"><img draggable="false" class="emoji" alt="📈" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4c8.svg"></button><button type="button" class="emoji-btn" data-emoji="🎨" title="Gunakan ikon 🎨"><img draggable="false" class="emoji" alt="🎨" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3a8.svg"></button><button type="button" class="emoji-btn" data-emoji="💻" title="Gunakan ikon 💻"><img draggable="false" class="emoji" alt="💻" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4bb.svg"></button><button type="button" class="emoji-btn" data-emoji="📱" title="Gunakan ikon 📱"><img draggable="false" class="emoji" alt="📱" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4f1.svg"></button><button type="button" class="emoji-btn" data-emoji="🌐" title="Gunakan ikon 🌐"><img draggable="false" class="emoji" alt="🌐" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f310.svg"></button><button type="button" class="emoji-btn" data-emoji="🤝" title="Gunakan ikon 🤝"><img draggable="false" class="emoji" alt="🤝" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f91d.svg"></button><button type="button" class="emoji-btn" data-emoji="👥" title="Gunakan ikon 👥"><img draggable="false" class="emoji" alt="👥" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f465.svg"></button><button type="button" class="emoji-btn" data-emoji="❤️" title="Gunakan ikon ❤️"><img draggable="false" class="emoji" alt="❤️" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2764.svg"></button><button type="button" class="emoji-btn" data-emoji="⚠️" title="Gunakan ikon ⚠️"><img draggable="false" class="emoji" alt="⚠️" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/26a0.svg"></button><button type="button" class="emoji-btn" data-emoji="❓" title="Gunakan ikon ❓"><img draggable="false" class="emoji" alt="❓" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2753.svg"></button><button type="button" class="emoji-btn" data-emoji="🎉" title="Gunakan ikon 🎉"><img draggable="false" class="emoji" alt="🎉" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f389.svg"></button></div>
     </div>
 
     <div class="field-group">
@@ -1017,10 +1072,10 @@
   <!-- ========================================================================
        AREA KANVAS INTERAKTIF (VIEWPORT + WORLD + SVG EDGES + NODES)
        ======================================================================== -->
-  <main id="viewport" style="background-size: 12.0404px 12.0404px; background-position: 315.717px 281.459px;" class="">
-    <div id="world" style="transform: translate(315.717px, 281.459px) scale(0.501682);">
-      <svg id="edges-svg"><path d="M 0 0 C -140 0, -140 -140, -280 -140" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" opacity="0.8"></path><path d="M -280 -140 C -410 -140, -410 -200, -540 -200" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round" opacity="0.8"></path><path d="M -280 -140 C -410 -140, -410 -90, -540 -90" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round" opacity="0.8"></path><path d="M 0 0 C 120.5 0, 120.5 -169, 241 -169" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" opacity="0.8"></path><path d="M 241 -169 C 400.5 -169, 400.5 -190, 560 -190" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.8"></path><path d="M 241 -169 C 400.5 -169, 400.5 -75, 560 -75" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.8"></path><path d="M 0 0 C 128.5 0, 128.5 -55, 257 -55" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" opacity="0.8"></path><path d="M 257 -55 C 461.5 -55, 461.5 48, 666 48" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" opacity="0.8"></path><path d="M 0 0 C -140 0, -140 130, -280 130" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" opacity="0.8"></path><path d="M 241 -169 C 385.5 -169, 385.5 -2, 530 -2" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.8"></path><path d="M 0 0 C 142.5 0, 142.5 109, 285 109" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" opacity="0.8"></path><path d="M 0 0 C 139.5 0, 139.5 212, 279 212" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" opacity="0.8"></path><path d="M 285 109 C 384.5 109, 384.5 104, 484 104" fill="none" stroke="#6366f1" stroke-width="1.5" stroke-linecap="round" opacity="0.8"></path></svg>
-      <div id="nodes-layer"><div class="mind-node is-root" data-id="root" style="background-color: rgb(79, 70, 229); border-color: rgb(55, 48, 163); color: rgb(255, 255, 255); left: 0px; top: 0px;"><div class="node-main-row"><span class="node-icon">🚀</span><div class="node-text">Peluncuran Aplikasi Barusda dsaf</div></div><div class="node-note-badge">📝 Target rilis kuartal ini dengan fokus pada penga…</div></div><div class="mind-node" data-id="n1" style="background-color: rgb(224, 242, 254); border-color: rgb(56, 189, 248); color: rgb(12, 74, 110); left: -280px; top: -140px;"><div class="node-main-row"><span class="node-icon">🧠</span><div class="node-text">Riset &amp; Strategi</div></div><div class="node-note-badge">📝 Wawancara 20 calon pengguna &amp; analisis kompetito…</div><button class="collapse-btn" type="button" title="Ciutkan cabang" style="right: auto; left: -11px;">−</button></div><div class="mind-node shape-card" data-id="n1_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: -540px; top: -200px;"><div class="node-main-row"><span class="node-icon">🎯</span><div class="node-text">Validasi Masalah Pasar</div></div></div><div class="mind-node shape-card" data-id="n1_2" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: -540px; top: -90px;"><div class="node-main-row"><span class="node-icon">✅</span><div class="node-text">Penentuan Fitur MVP</div></div></div><div class="mind-node" data-id="n2" style="background-color: rgb(209, 250, 229); border-color: rgb(52, 211, 153); color: rgb(6, 78, 59); left: 241px; top: -169px;"><div class="node-main-row"><span class="node-icon">⚡</span><div class="node-text">Desain &amp; Pengembangan</div></div><div class="node-note-badge">📝 Sprint mingguan setiap hari Senin.</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-pill" data-id="n2_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 560px; top: -190px;"><div class="node-main-row"><span class="node-icon">💡</span><div class="node-text">Prototipe UI/UX Interaktif</div></div></div><div class="mind-node shape-pill" data-id="n2_2" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 560px; top: -75px;"><div class="node-main-row"><span class="node-icon">🔥</span><div class="node-text">Pengujian Performa &amp; Keamanan</div></div></div><div class="mind-node" data-id="n3" style="background-color: rgb(254, 243, 199); border-color: rgb(251, 191, 36); color: rgb(120, 53, 15); left: 257px; top: -55px;"><div class="node-main-row"><span class="node-icon">📊</span><div class="node-text">Pemasaran &amp; Distribusi</div></div><div class="node-note-badge">📝 Kampanye pra-peluncuran 2 minggu sebelumnya.</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-card" data-id="n3_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 666px; top: 48px;"><div class="node-main-row"><span class="node-icon">📌</span><div class="node-text">Landing Page &amp; Waitlist</div></div></div><div class="mind-node" data-id="n4" style="background-color: rgb(255, 228, 230); border-color: rgb(251, 113, 133); color: rgb(136, 19, 55); left: -280px; top: 130px;"><div class="node-main-row"><span class="node-icon">⭐</span><div class="node-text">Evaluasi &amp; Metrik KPI</div></div><div class="node-note-badge">📝 Pantau retensi hari ke-7 dan kepuasan pengguna.</div></div><div class="mind-node" data-id="node_mxa65sz5_xhv9" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 530px; top: -2px;"><div class="node-main-row"><div class="node-text">Topik Baru</div></div></div><div class="mind-node selected" data-id="node_mxa65vx4_hhsn" style="background-color: rgb(238, 242, 255); border-color: rgb(129, 140, 248); color: rgb(30, 27, 75); left: 285px; top: 109px;"><div class="node-main-row"><div class="node-text" contenteditable="true">sdf sdfsd fsd fsd fdsf dsf dsf</div></div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node" data-id="node_mxa660tb_3c18" style="background-color: rgb(224, 242, 254); border-color: rgb(56, 189, 248); color: rgb(12, 74, 110); left: 279px; top: 212px;"><div class="node-main-row"><div class="node-text">Topik Baru</div></div></div><div class="mind-node" data-id="node_mxa6672u_texs" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 484px; top: 104px;"><div class="node-main-row"><div class="node-text">Topik Baru</div></div></div></div>
+  <main id="viewport" style="background-size: 18.5085px 18.5085px; background-position: 36.6661px 457.687px;" class="">
+    <div id="world" style="transform: translate(36.6661px, 457.687px) scale(0.771186);">
+      <svg id="edges-svg"><path d="M 154.5 0 C 178.5 0, 175 -138, 199 -138" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 515 -138 C 539 -138, 535 -167, 559 -167" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 515 -138 C 539 -138, 535 -108, 559 -108" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 154.5 0 C 178.5 0, 174.5 -20, 198.5 -20" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 421.5 -20 C 445.5 -20, 441.5 10, 465.5 10" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 421.5 -20 C 445.5 -20, 441.5 -49, 465.5 -49" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 154.5 0 C 178.5 0, 174.5 158, 198.5 158" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 493.5 158 C 517.5 158, 513.5 158, 537.5 158" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path><path d="M 154.5 0 C 178.5 0, 174.5 79, 198.5 79" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" opacity="0.85"></path><path d="M 421.5 -20 C 460.25 -20, 460.25 108, 499 108" fill="none" stroke="#10b981" stroke-width="1.5" stroke-linecap="round" opacity="0.85"></path></svg>
+      <div id="nodes-layer"><div class="mind-node is-root" data-id="root" style="background-color: rgb(79, 70, 229); border-color: rgb(55, 48, 163); color: rgb(255, 255, 255); left: 0px; top: 0px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🚀" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f680.svg"></span><div class="node-text">Peluncuran Aplikasi Baru</div></div><div class="node-note-badge">📝 Target rilis kuartal ini dengan fokus pada penga…</div></div><div class="mind-node" data-id="n1" style="background-color: rgb(224, 242, 254); border-color: rgb(56, 189, 248); color: rgb(12, 74, 110); left: 357px; top: -138px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🧠" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f9e0.svg"></span><div class="node-text">Riset &amp; Strategi</div></div><div class="node-note-badge">📝 Wawancara 20 calon pengguna &amp; analisis kompetito…</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-card" data-id="n1_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 664px; top: -167px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🎯" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f3af.svg"></span><div class="node-text">Validasi Masalah Pasar</div></div></div><div class="mind-node shape-card" data-id="n1_2" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 660px; top: -108px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="✅" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2705.svg"></span><div class="node-text">Penentuan Fitur MVP</div></div></div><div class="mind-node" data-id="n2" style="background-color: rgb(209, 250, 229); border-color: rgb(52, 211, 153); color: rgb(6, 78, 59); left: 310px; top: -20px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="⚡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/26a1.svg"></span><div class="node-text">Desain &amp; Pengembangan</div></div><div class="node-note-badge">📝 Sprint mingguan setiap hari Senin.</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-pill" data-id="n2_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 583px; top: 10px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="💡" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4a1.svg"></span><div class="node-text">Prototipe UI/UX Interaktif</div></div></div><div class="mind-node shape-pill" data-id="n2_2" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 606px; top: -49px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="🔥" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f525.svg"></span><div class="node-text">Pengujian Performa &amp; Keamanan</div></div></div><div class="mind-node" data-id="n3" style="background-color: rgb(254, 243, 199); border-color: rgb(251, 191, 36); color: rgb(120, 53, 15); left: 346px; top: 158px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="📊" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4ca.svg"></span><div class="node-text">Pemasaran &amp; Distribusi</div></div><div class="node-note-badge">📝 Kampanye pra-peluncuran 2 minggu sebelumnya.</div><button class="collapse-btn" type="button" title="Ciutkan cabang">−</button></div><div class="mind-node shape-card" data-id="n3_1" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 647px; top: 158px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="📌" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f4cc.svg"></span><div class="node-text">Landing Page &amp; Waitlist</div></div></div><div class="mind-node" data-id="n4" style="background-color: rgb(255, 228, 230); border-color: rgb(251, 113, 133); color: rgb(136, 19, 55); left: 345px; top: 79px;"><div class="node-main-row"><span class="node-icon"><img draggable="false" class="emoji" alt="⭐" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/2b50.svg"></span><div class="node-text">Evaluasi &amp; Metrik KPI</div></div><div class="node-note-badge">📝 Pantau retensi hari ke-7 dan kepuasan pengguna.</div></div><div class="mind-node selected" data-id="node_mxa7a9t9_6ddm" style="background-color: rgb(255, 255, 255); border-color: rgb(203, 213, 225); color: rgb(15, 23, 42); left: 550px; top: 108px;"><div class="node-main-row"><div class="node-text" contenteditable="true">asdf dasfda sfdsafasd</div></div></div></div>
     </div>
   </main>
 
@@ -1042,7 +1097,7 @@
 
     <div class="zoom-controls">
       <button class="btn btn-icon" id="btn-zoom-out" title="Perkecil (Zoom Out)">−</button>
-      <span class="zoom-level-text" id="zoom-label">50%</span>
+      <span class="zoom-level-text" id="zoom-label">77%</span>
       <button class="btn btn-icon" id="btn-zoom-in" title="Perbesar (Zoom In)">+</button>
       <div class="divider-v"></div>
       <button class="btn" id="btn-fit-screen" title="Pusatkan seluruh peta pikiran ke layar" style="padding: 5px 9px; font-size: 12px;">
@@ -1292,6 +1347,7 @@
         selectedId: 'root',
         editingId: null,
         searchQuery: '',
+        layoutMode: 'radial',
         view: {
           x: window.innerWidth / 2,
           y: window.innerHeight / 2,
@@ -1337,7 +1393,10 @@
           state.title = sample.title;
           state.nodes = sample.nodes;
           state.selectedId = 'root';
+          normalizeAllSiblingOrders();
           saveToStorage(false);
+        } else {
+          normalizeAllSiblingOrders();
         }
 
         titleInputEl.value = state.title;
@@ -1463,15 +1522,120 @@
         return 'node_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
       }
 
+      function normalizeSiblingOrder(parentId) {
+        if (!parentId) return;
+        const siblings = Object.values(state.nodes)
+          .filter(n => n.parentId === parentId)
+          .sort((a, b) => {
+            const oa = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
+            const ob = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
+            if (oa !== ob) return oa - ob;
+            return a.y - b.y;
+          });
+        siblings.forEach((n, idx) => {
+          n.order = idx;
+        });
+      }
+
+      function normalizeAllSiblingOrders() {
+        const parentIds = new Set(['root']);
+        Object.values(state.nodes).forEach(n => {
+          if (n.parentId) parentIds.add(n.parentId);
+        });
+        parentIds.forEach(pid => normalizeSiblingOrder(pid));
+      }
+
       function getChildren(parentId) {
-        return Object.values(state.nodes).filter(n => n.parentId === parentId);
+        return Object.values(state.nodes)
+          .filter(n => n.parentId === parentId)
+          .sort((a, b) => {
+            const oa = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
+            const ob = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
+            if (oa !== ob) return oa - ob;
+            return a.y - b.y;
+          });
+      }
+
+      function getDescendantIds(nodeId) {
+        const result = [];
+        const stack = [nodeId];
+        while (stack.length > 0) {
+          const currId = stack.pop();
+          Object.values(state.nodes).forEach(n => {
+            if (n.parentId === currId) {
+              result.push(n.id);
+              stack.push(n.id);
+            }
+          });
+        }
+        return result;
+      }
+
+      function shiftSubtree(nodeId, dx, dy) {
+        if (dx === 0 && dy === 0) return;
+        const descIds = getDescendantIds(nodeId);
+        descIds.forEach(id => {
+          const child = state.nodes[id];
+          if (child) {
+            child.x = Math.round(child.x + dx);
+            child.y = Math.round(child.y + dy);
+          }
+        });
+      }
+
+      function moveNodeOrder(nodeId, delta) {
+        const node = state.nodes[nodeId];
+        if (!node || !node.parentId) {
+          showToast('Node utama (Root) tidak memiliki urutan saudara');
+          return;
+        }
+        normalizeSiblingOrder(node.parentId);
+        const siblings = getChildren(node.parentId);
+        const currentIndex = siblings.findIndex(s => s.id === nodeId);
+        const targetIndex = currentIndex + delta;
+
+        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= siblings.length) {
+          showToast(delta < 0 ? 'Sudah berada di urutan paling atas' : 'Sudah berada di urutan paling bawah');
+          return;
+        }
+
+        pushHistory();
+        const swapTarget = siblings[targetIndex];
+        const tempOrder = node.order;
+        node.order = swapTarget.order;
+        swapTarget.order = tempOrder;
+
+        autoArrangeCurrentLayout();
+
+        saveToStorage();
+        renderAll();
+        showToast(`Urutan cabang dipindah ke #${targetIndex + 1} dari ${siblings.length}`);
+      }
+
+      function detectActiveLayoutMode() {
+        if (state.layoutMode) return state.layoutMode;
+        const root = state.nodes['root'];
+        const topChildren = getChildren('root');
+        if (!root || topChildren.length === 0) return 'radial';
+        const hasLeft = topChildren.some(c => c.x < root.x - 10);
+        const hasRight = topChildren.some(c => c.x > root.x + 10);
+        const mostlyVertical = topChildren.every(c => Math.abs(c.y - root.y) > Math.abs(c.x - root.x));
+        return mostlyVertical ? 'vertical' : (hasLeft && hasRight ? 'radial' : 'horizontal');
+      }
+
+      function autoArrangeCurrentLayout() {
+        const mode = detectActiveLayoutMode();
+        state.layoutMode = mode;
+        renderNodes();
+        recomputeLayoutWithoutHistory(mode);
+        renderAll();
       }
 
       function isNodeVisible(nodeId) {
         let curr = state.nodes[nodeId];
         while (curr && curr.parentId) {
           const parent = state.nodes[curr.parentId];
-          if (!parent) break;
+          if (!parent) return false;
           if (parent.collapsed) return false;
           curr = parent;
         }
@@ -1479,104 +1643,126 @@
       }
 
       function getColorObj(colorId) {
-        return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[COLOR_PALETTE.length - 1];
+        const found = COLOR_PALETTE.find(c => c.id === colorId);
+        if (!found) return COLOR_PALETTE[COLOR_PALETTE.length - 1];
+        if (found.id === 'neutral' && document.body.classList.contains('dark-mode')) {
+          return {
+            id: 'neutral',
+            bg: '#1e293b',
+            border: '#475569',
+            text: '#f8fafc',
+            edge: '#64748b'
+          };
+        }
+        return found;
+      }
+
+      function toggleCollapse(nodeId) {
+        const node = state.nodes[nodeId];
+        if (!node || node.id === 'root') return;
+        pushHistory();
+        node.collapsed = !node.collapsed;
+        autoArrangeCurrentLayout();
+        saveToStorage();
       }
 
       function addChildNode(parentId) {
-        const parent = state.nodes[parentId] || state.nodes['root'];
+        const parent = state.nodes[parentId || state.selectedId || 'root'];
         if (!parent) return;
 
         pushHistory();
-        if (parent.collapsed) parent.collapsed = false;
+        parent.collapsed = false;
+        normalizeSiblingOrder(parent.id);
+        const existingChildren = getChildren(parent.id);
 
-        const siblings = getChildren(parent.id);
-        const id = generateId();
-
-        // Tentukan posisi awal yang cerdas di sekitar induk
-        let offsetX = 240;
-        let offsetY = (siblings.length - 0.5) * 85;
-
-        if (parent.id === 'root') {
-          const side = siblings.length % 2 === 0 ? 1 : -1;
-          offsetX = side * 260;
-          offsetY = (Math.floor(siblings.length / 2) - 0.5) * 110;
-        } else if (parent.x < 0) {
-          offsetX = -240;
-        }
-
-        // Pilih warna aksen otomatis untuk cabang tingkat 1
+        const newId = generateId();
+        const isFromRoot = parent.id === 'root';
         const defaultColors = ['soft-sky', 'soft-emerald', 'soft-amber', 'soft-rose', 'soft-indigo'];
-        const chosenColor = parent.id === 'root'
-          ? defaultColors[siblings.length % defaultColors.length]
+        const pickedColor = isFromRoot
+          ? defaultColors[existingChildren.length % defaultColors.length]
           : 'neutral';
 
-        state.nodes[id] = {
-          id,
+        state.nodes[newId] = {
+          id: newId,
           parentId: parent.id,
           text: 'Topik Baru',
-          x: Math.round(parent.x + offsetX),
-          y: Math.round(parent.y + offsetY),
-          color: chosenColor,
-          shape: 'rounded',
+          x: parent.x + 220,
+          y: parent.y,
+          order: existingChildren.length,
+          color: pickedColor,
+          shape: isFromRoot ? 'rounded' : 'card',
           icon: '',
           note: '',
           collapsed: false
         };
 
-        state.selectedId = id;
+        state.selectedId = newId;
+        autoArrangeCurrentLayout();
         saveToStorage();
-        renderAll();
-        startInlineEdit(id);
+        startInlineEdit(newId);
       }
 
       function addSiblingNode(nodeId) {
-        const node = state.nodes[nodeId];
-        if (!node || !node.parentId) {
-          // Jika root terpilih, tambahkan cabang
+        const current = state.nodes[nodeId || state.selectedId];
+        if (!current) return;
+        if (!current.parentId || current.id === 'root') {
           addChildNode('root');
           return;
         }
-        addChildNode(node.parentId);
+
+        const parent = state.nodes[current.parentId];
+        if (!parent) return;
+
+        pushHistory();
+        normalizeSiblingOrder(parent.id);
+        const siblings = getChildren(parent.id);
+        const currentIdx = siblings.findIndex(s => s.id === current.id);
+        const insertOrder = currentIdx >= 0 ? currentIdx + 1 : siblings.length;
+
+        siblings.forEach((s, idx) => {
+          if (idx >= insertOrder) s.order = idx + 1;
+        });
+
+        const newId = generateId();
+        state.nodes[newId] = {
+          id: newId,
+          parentId: parent.id,
+          text: 'Topik Baru',
+          x: current.x,
+          y: current.y + 60,
+          order: insertOrder,
+          color: current.color || 'neutral',
+          shape: current.shape || 'rounded',
+          icon: '',
+          note: '',
+          collapsed: false
+        };
+
+        state.selectedId = newId;
+        autoArrangeCurrentLayout();
+        saveToStorage();
+        startInlineEdit(newId);
       }
 
       function deleteNode(nodeId) {
-        if (!nodeId || nodeId === 'root') {
+        const node = state.nodes[nodeId];
+        if (!node || node.id === 'root') {
           showToast('Node utama (Root) tidak dapat dihapus');
           return;
         }
-        const target = state.nodes[nodeId];
-        if (!target) return;
 
         pushHistory();
-        const parentId = target.parentId;
+        const parentId = node.parentId || 'root';
+        const toDelete = [node.id, ...getDescendantIds(node.id)];
+        toDelete.forEach(id => {
+          delete state.nodes[id];
+        });
 
-        // Kumpulkan semua keturunan secara rekursif
-        const toDelete = new Set([nodeId]);
-        let added = true;
-        while (added) {
-          added = false;
-          for (const n of Object.values(state.nodes)) {
-            if (n.parentId && toDelete.has(n.parentId) && !toDelete.has(n.id)) {
-              toDelete.add(n.id);
-              added = true;
-            }
-          }
-        }
-
-        toDelete.forEach(id => delete state.nodes[id]);
-        state.selectedId = parentId && state.nodes[parentId] ? parentId : 'root';
+        normalizeSiblingOrder(parentId);
+        state.selectedId = state.nodes[parentId] ? parentId : 'root';
+        autoArrangeCurrentLayout();
         saveToStorage();
-        renderAll();
-        showToast('Node beserta cabangnya dihapus');
-      }
-
-      function toggleCollapse(nodeId) {
-        const node = state.nodes[nodeId];
-        if (!node) return;
-        pushHistory();
-        node.collapsed = !node.collapsed;
-        saveToStorage();
-        renderAll();
+        showToast('Node berhasil dihapus');
       }
 
       // ========================================================================
@@ -1591,10 +1777,12 @@
           };
         }
         const lines = (node.text || 'Topik').split('\n');
+        const noteLines = node.note ? node.note.split('\n') : [];
         const maxLen = lines.reduce((m, l) => Math.max(m, l.length), 6);
+        const estW = node.customWidth || Math.max(100, maxLen * 8 + (node.icon ? 56 : 36));
         return {
-          w: Math.max(100, maxLen * 8 + (node.icon ? 56 : 36)),
-          h: lines.length * 20 + (node.note ? 34 : 22)
+          w: estW,
+          h: lines.length * 20 + (noteLines.length > 0 ? noteLines.length * 16 + 10 : 22)
         };
       }
 
@@ -1603,6 +1791,26 @@
         if (!root) return;
 
         pushHistory();
+        state.layoutMode = mode;
+        recomputeLayoutWithoutHistory(mode);
+
+        if (mode === 'radial') {
+          showToast('Auto-Arrange: Radial Rapi sesuai urutan diterapkan');
+        } else if (mode === 'horizontal') {
+          showToast('Auto-Arrange: Pohon Horizontal Rapi diterapkan');
+        } else if (mode === 'vertical') {
+          showToast('Auto-Arrange: Pohon Vertikal Rapi diterapkan');
+        }
+
+        saveToStorage();
+        renderAll();
+        fitToScreen(true);
+      }
+
+      function recomputeLayoutWithoutHistory(mode) {
+        const root = state.nodes['root'];
+        if (!root) return;
+
         root.x = 0;
         root.y = 0;
 
@@ -1614,170 +1822,174 @@
           const topChildren = getChildren('root');
           const rightGroup = [];
           const leftGroup = [];
+          const halfCount = Math.ceil(topChildren.length / 2);
           topChildren.forEach((child, idx) => {
-            if (idx % 2 === 0) rightGroup.push(child);
+            if (idx < halfCount) rightGroup.push(child);
             else leftGroup.push(child);
           });
 
           layoutHorizontalSubtree(rightGroup, 1, rootSize.w / 2, hGap, vGap);
           layoutHorizontalSubtree(leftGroup, -1, rootSize.w / 2, hGap, vGap);
-          showToast('Auto-Arrange: Radial Rapi diterapkan');
         } else if (mode === 'horizontal') {
           const topChildren = getChildren('root');
           layoutHorizontalSubtree(topChildren, 1, rootSize.w / 2, hGap, vGap);
-          showToast('Auto-Arrange: Pohon Horizontal Rapi diterapkan');
         } else if (mode === 'vertical') {
           const topChildren = getChildren('root');
           layoutVerticalSubtree(topChildren, rootSize.h / 2, 22, 46);
-          showToast('Auto-Arrange: Pohon Vertikal Rapi diterapkan');
         }
-
-        saveToStorage();
-        renderAll();
-        fitToScreen(true);
       }
 
-      function measureSubtreeHeight(nodeId, vGap) {
-        const node = state.nodes[nodeId];
-        if (!node) return 44;
-        const selfH = getNodeBoxSize(node).h;
-        if (node.collapsed) return selfH;
-        const children = getChildren(nodeId);
-        if (children.length === 0) return selfH;
-        const childrenTotalH = children.reduce((sum, c) => sum + measureSubtreeHeight(c.id, vGap), 0)
-          + (children.length - 1) * vGap;
-        return Math.max(selfH, childrenTotalH);
+      function measureHorizontalSubtreeHeight(node, vGap) {
+        const selfSize = getNodeBoxSize(node);
+        const children = node.collapsed ? [] : getChildren(node.id);
+        if (children.length === 0) return selfSize.h;
+        let childrenTotalH = 0;
+        children.forEach((child, idx) => {
+          childrenTotalH += measureHorizontalSubtreeHeight(child, vGap);
+          if (idx < children.length - 1) childrenTotalH += vGap;
+        });
+        return Math.max(selfSize.h, childrenTotalH);
       }
 
-      function layoutHorizontalSubtree(nodesList, dir, startEdgeX, hGap, vGap) {
-        if (nodesList.length === 0) return;
-        const totalH = nodesList.reduce((sum, n) => sum + measureSubtreeHeight(n.id, vGap), 0)
-          + (nodesList.length - 1) * vGap;
-        let currentY = -totalH / 2;
+      function layoutHorizontalSubtree(nodes, direction, parentEdgeX, hGap, vGap) {
+        if (!nodes || nodes.length === 0) return;
+        const heights = nodes.map(n => measureHorizontalSubtreeHeight(n, vGap));
+        const totalH = heights.reduce((acc, h) => acc + h, 0) + Math.max(0, nodes.length - 1) * vGap;
+        let currentTop = -totalH / 2;
 
-        function place(node, parentEdgeX) {
-          const size = getNodeBoxSize(node);
-          const blockH = measureSubtreeHeight(node.id, vGap);
-          const centerX = parentEdgeX + dir * (hGap + size.w / 2);
+        nodes.forEach((node, idx) => {
+          const boxH = heights[idx];
+          const selfSize = getNodeBoxSize(node);
+          const centerY = currentTop + boxH / 2;
+          const centerX = parentEdgeX + direction * (hGap + selfSize.w / 2);
+
           node.x = Math.round(centerX);
-          node.y = Math.round(currentY + blockH / 2);
-
-          const children = node.collapsed ? [] : getChildren(node.id);
-          if (children.length === 0) {
-            currentY += blockH + vGap;
-          } else {
-            const childrenTotalH = children.reduce((sum, c) => sum + measureSubtreeHeight(c.id, vGap), 0)
-              + (children.length - 1) * vGap;
-            const savedY = currentY;
-            currentY = savedY + (blockH - childrenTotalH) / 2;
-            const nextEdgeX = centerX + dir * (size.w / 2);
-            children.forEach(child => place(child, nextEdgeX));
-            currentY = savedY + blockH + vGap;
-          }
-        }
-
-        nodesList.forEach(n => place(n, dir * startEdgeX));
-      }
-
-      function measureSubtreeWidth(nodeId, hGap) {
-        const node = state.nodes[nodeId];
-        if (!node) return 110;
-        const selfW = getNodeBoxSize(node).w;
-        if (node.collapsed) return selfW;
-        const children = getChildren(nodeId);
-        if (children.length === 0) return selfW;
-        const childrenTotalW = children.reduce((sum, c) => sum + measureSubtreeWidth(c.id, hGap), 0)
-          + (children.length - 1) * hGap;
-        return Math.max(selfW, childrenTotalW);
-      }
-
-      function layoutVerticalSubtree(nodesList, startEdgeY, hGap, vGap) {
-        if (nodesList.length === 0) return;
-        const totalW = nodesList.reduce((sum, n) => sum + measureSubtreeWidth(n.id, hGap), 0)
-          + (nodesList.length - 1) * hGap;
-        let currentX = -totalW / 2;
-
-        function place(node, parentEdgeY) {
-          const size = getNodeBoxSize(node);
-          const blockW = measureSubtreeWidth(node.id, hGap);
-          const centerY = parentEdgeY + vGap + size.h / 2;
-          node.x = Math.round(currentX + blockW / 2);
           node.y = Math.round(centerY);
 
           const children = node.collapsed ? [] : getChildren(node.id);
-          if (children.length === 0) {
-            currentX += blockW + hGap;
-          } else {
-            const childrenTotalW = children.reduce((sum, c) => sum + measureSubtreeWidth(c.id, hGap), 0)
-              + (children.length - 1) * hGap;
-            const savedX = currentX;
-            currentX = savedX + (blockW - childrenTotalW) / 2;
-            const nextEdgeY = centerY + size.h / 2;
-            children.forEach(child => place(child, nextEdgeY));
-            currentX = savedX + blockW + hGap;
+          if (children.length > 0) {
+            const childParentEdgeX = node.x + direction * (selfSize.w / 2);
+            layoutHorizontalSubtreeAtY(children, direction, childParentEdgeX, node.y, hGap, vGap);
           }
-        }
 
-        nodesList.forEach(n => place(n, startEdgeY));
+          currentTop += boxH + vGap;
+        });
+      }
+
+      function layoutHorizontalSubtreeAtY(nodes, direction, parentEdgeX, centerOffsetY, hGap, vGap) {
+        if (!nodes || nodes.length === 0) return;
+        const heights = nodes.map(n => measureHorizontalSubtreeHeight(n, vGap));
+        const totalH = heights.reduce((acc, h) => acc + h, 0) + Math.max(0, nodes.length - 1) * vGap;
+        let currentTop = centerOffsetY - totalH / 2;
+
+        nodes.forEach((node, idx) => {
+          const boxH = heights[idx];
+          const selfSize = getNodeBoxSize(node);
+          const centerY = currentTop + boxH / 2;
+          const centerX = parentEdgeX + direction * (hGap + selfSize.w / 2);
+
+          node.x = Math.round(centerX);
+          node.y = Math.round(centerY);
+
+          const children = node.collapsed ? [] : getChildren(node.id);
+          if (children.length > 0) {
+            const childParentEdgeX = node.x + direction * (selfSize.w / 2);
+            layoutHorizontalSubtreeAtY(children, direction, childParentEdgeX, node.y, hGap, vGap);
+          }
+
+          currentTop += boxH + vGap;
+        });
+      }
+
+      function measureVerticalSubtreeWidth(node, hGap) {
+        const selfSize = getNodeBoxSize(node);
+        const children = node.collapsed ? [] : getChildren(node.id);
+        if (children.length === 0) return selfSize.w;
+        let childrenTotalW = 0;
+        children.forEach((child, idx) => {
+          childrenTotalW += measureVerticalSubtreeWidth(child, hGap);
+          if (idx < children.length - 1) childrenTotalW += hGap;
+        });
+        return Math.max(selfSize.w, childrenTotalW);
+      }
+
+      function layoutVerticalSubtree(nodes, parentEdgeY, hGap, vGap, centerOffsetX = 0) {
+        if (!nodes || nodes.length === 0) return;
+        const widths = nodes.map(n => measureVerticalSubtreeWidth(n, hGap));
+        const totalW = widths.reduce((acc, w) => acc + w, 0) + Math.max(0, nodes.length - 1) * hGap;
+        let currentLeft = centerOffsetX - totalW / 2;
+
+        nodes.forEach((node, idx) => {
+          const boxW = widths[idx];
+          const selfSize = getNodeBoxSize(node);
+          const centerX = currentLeft + boxW / 2;
+          const centerY = parentEdgeY + vGap + selfSize.h / 2;
+
+          node.x = Math.round(centerX);
+          node.y = Math.round(centerY);
+
+          const children = node.collapsed ? [] : getChildren(node.id);
+          if (children.length > 0) {
+            const childParentEdgeY = node.y + selfSize.h / 2;
+            layoutVerticalSubtree(children, childParentEdgeY, hGap, vGap, node.x);
+          }
+
+          currentLeft += boxW + hGap;
+        });
       }
 
       // ========================================================================
-      // RENDERING DOM NODE & GARIS KURVA BEZIER SVG
+      // RENDERING DOM NODE & GARIS PENGHUBUNG SVG BEZIER
       // ========================================================================
       function renderAll() {
-        updateTransform();
+        applyWorldTransform();
         renderNodes();
         renderEdges();
         syncInspector();
       }
 
-      function updateTransform() {
+      function applyWorldTransform() {
         const { x, y, scale } = state.view;
         worldEl.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-        zoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
-
-        // Gerakkan pola grid titik mengikuti pan & zoom
-        const gridSize = 24 * scale;
-        viewportEl.style.backgroundSize = `${gridSize}px ${gridSize}px`;
+        viewportEl.style.backgroundSize = `${24 * scale}px ${24 * scale}px`;
         viewportEl.style.backgroundPosition = `${x}px ${y}px`;
+        zoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
       }
 
       function renderNodes() {
         nodesLayerEl.innerHTML = '';
         const query = state.searchQuery.trim().toLowerCase();
-        const isDark = document.body.classList.contains('dark-mode');
 
         Object.values(state.nodes).forEach(node => {
           if (!isNodeVisible(node.id)) return;
 
+          const colorObj = getColorObj(node.color);
+          const isRoot = node.id === 'root';
+          const isSelected = node.id === state.selectedId;
+          const isMatch = query && (
+            node.text.toLowerCase().includes(query) ||
+            (node.note && node.note.toLowerCase().includes(query))
+          );
+
           const el = document.createElement('div');
           el.className = 'mind-node';
-          el.dataset.id = node.id;
-          if (node.id === 'root') el.classList.add('is-root');
-          if (node.id === state.selectedId) el.classList.add('selected');
+          if (isRoot) el.classList.add('is-root');
+          if (isSelected) el.classList.add('selected');
+          if (isMatch) el.classList.add('search-match');
           if (node.shape === 'pill') el.classList.add('shape-pill');
           if (node.shape === 'card') el.classList.add('shape-card');
 
-          if (query && (node.text.toLowerCase().includes(query) || (node.note && node.note.toLowerCase().includes(query)))) {
-            el.classList.add('search-match');
-          }
-
-          const colorObj = getColorObj(node.color);
-          // Adaptasi tema gelap untuk node neutral
-          if (node.color === 'neutral' && isDark) {
-            el.style.backgroundColor = '#1e293b';
-            el.style.borderColor = '#475569';
-            el.style.color = '#f8fafc';
-          } else {
-            el.style.backgroundColor = colorObj.bg;
-            el.style.borderColor = colorObj.border;
-            el.style.color = colorObj.text;
-          }
-
+          el.dataset.id = node.id;
           el.style.left = `${node.x}px`;
           el.style.top = `${node.y}px`;
+          if (node.customWidth) {
+            el.classList.add('custom-width');
+            el.style.width = `${node.customWidth}px`;
+          }
+          el.style.backgroundColor = colorObj.bg;
+          el.style.borderColor = colorObj.border;
+          el.style.color = colorObj.text;
 
-          // Baris utama (ikon + teks)
           const mainRow = document.createElement('div');
           mainRow.className = 'node-main-row';
 
@@ -1785,7 +1997,6 @@
             const iconSpan = document.createElement('span');
             iconSpan.className = 'node-icon';
             iconSpan.textContent = node.icon;
-            parseTwemojiSafe(iconSpan);
             mainRow.appendChild(iconSpan);
           }
 
@@ -1795,26 +2006,27 @@
           mainRow.appendChild(textDiv);
           el.appendChild(mainRow);
 
-          // Catatan singkat jika ada
           if (node.note && node.note.trim() !== '') {
-            const noteDiv = document.createElement('div');
-            noteDiv.className = 'node-note-badge';
-            noteDiv.textContent = '📝 ' + (node.note.length > 48 ? node.note.slice(0, 48) + '…' : node.note);
-            el.appendChild(noteDiv);
+            const noteBadge = document.createElement('div');
+            noteBadge.className = 'node-note-badge';
+            noteBadge.textContent = `📝 ${node.note}`;
+            el.appendChild(noteBadge);
           }
 
-          // Tombol Collapse/Expand jika punya anak
+          // Handle geser lebar di tepi kanan node
+          const resizeHandle = document.createElement('div');
+          resizeHandle.className = 'node-resize-handle';
+          resizeHandle.title = 'Geser untuk mengatur lebar kotak (Klik 2x untuk reset otomatis)';
+          attachNodeResizeEvents(resizeHandle, el, node);
+          el.appendChild(resizeHandle);
+
           const children = getChildren(node.id);
-          if (children.length > 0 && node.id !== 'root') {
+          if (!isRoot && children.length > 0) {
             const colBtn = document.createElement('button');
-            colBtn.className = 'collapse-btn';
             colBtn.type = 'button';
-            colBtn.title = node.collapsed ? `Bentangkan ${children.length} cabang` : 'Ciutkan cabang';
+            colBtn.className = 'collapse-btn';
             colBtn.textContent = node.collapsed ? `+${children.length}` : '−';
-            if (node.x < 0) {
-              colBtn.style.right = 'auto';
-              colBtn.style.left = '-11px';
-            }
+            colBtn.title = node.collapsed ? 'Bentangkan cabang' : 'Ciutkan cabang';
             colBtn.addEventListener('pointerdown', e => e.stopPropagation());
             colBtn.addEventListener('click', e => {
               e.stopPropagation();
@@ -1823,58 +2035,72 @@
             el.appendChild(colBtn);
           }
 
-          // Event Drag & Seleksi Node
           attachNodePointerEvents(el, node);
+
+          el.addEventListener('dblclick', e => {
+            e.stopPropagation();
+            startInlineEdit(node.id);
+          });
+
           nodesLayerEl.appendChild(el);
         });
+
+        parseTwemojiSafe(nodesLayerEl);
       }
 
       function renderEdges() {
-        let pathsHtml = '';
+        edgesSvgEl.innerHTML = '';
 
         Object.values(state.nodes).forEach(node => {
           if (!node.parentId || !isNodeVisible(node.id)) return;
           const parent = state.nodes[node.parentId];
-          if (!parent) return;
+          if (!parent || !isNodeVisible(parent.id)) return;
 
-          const pSize = getNodeBoxSize(parent);
-          const cSize = getNodeBoxSize(node);
+          const parentBox = getNodeBoxSize(parent);
+          const childBox = getNodeBoxSize(node);
           const dxCenter = node.x - parent.x;
           const dyCenter = node.y - parent.y;
 
-          let x1 = parent.x;
-          let y1 = parent.y;
-          let x2 = node.x;
-          let y2 = node.y;
-          let d = '';
+          const colorObj = getColorObj(node.color !== 'neutral' ? node.color : parent.color);
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 
-          // Sambungkan tepat pada sisi pinggir kiri atau kanan elemen jika menyebar horizontal
+          let d = '';
           if (Math.abs(dxCenter) >= Math.abs(dyCenter) * 0.45) {
             const dir = dxCenter >= 0 ? 1 : -1;
-            x1 = parent.x + dir * (pSize.w / 2);
-            x2 = node.x - dir * (cSize.w / 2);
-            const spanX = Math.max(24, Math.abs(x2 - x1) * 0.5);
-            d = `M ${x1} ${y1} C ${x1 + dir * spanX} ${y1}, ${x2 - dir * spanX} ${y2}, ${x2} ${y2}`;
+            const x1 = parent.x + dir * (parentBox.w / 2);
+            const y1 = parent.y;
+            const x2 = node.x - dir * (childBox.w / 2);
+            const y2 = node.y;
+            const spanX = Math.abs(x2 - x1);
+            const curveOffset = Math.max(24, spanX * 0.5);
+            const cx1 = x1 + dir * curveOffset;
+            const cx2 = x2 - dir * curveOffset;
+            d = `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`;
           } else {
-            // Mode pohon vertikal: sambungkan dari sisi bawah induk ke sisi atas anak
             const dirY = dyCenter >= 0 ? 1 : -1;
-            y1 = parent.y + dirY * (pSize.h / 2);
-            y2 = node.y - dirY * (cSize.h / 2);
-            const spanY = Math.max(20, Math.abs(y2 - y1) * 0.5);
-            d = `M ${x1} ${y1} C ${x1} ${y1 + dirY * spanY}, ${x2} ${y2 - dirY * spanY}, ${x2} ${y2}`;
+            const x1 = parent.x;
+            const y1 = parent.y + dirY * (parentBox.h / 2);
+            const x2 = node.x;
+            const y2 = node.y - dirY * (childBox.h / 2);
+            const spanY = Math.abs(y2 - y1);
+            const curveOffsetY = Math.max(22, spanY * 0.5);
+            const cy1 = y1 + dirY * curveOffsetY;
+            const cy2 = y2 - dirY * curveOffsetY;
+            d = `M ${x1} ${y1} C ${x1} ${cy1}, ${x2} ${cy2}, ${x2} ${y2}`;
           }
 
-          const colorObj = getColorObj(node.color !== 'neutral' ? node.color : parent.color);
-          const strokeWidth = parent.id === 'root' ? 2 : 1.5;
-
-          pathsHtml += `<path d="${d}" fill="none" stroke="${colorObj.edge}" stroke-width="${strokeWidth}" stroke-linecap="round" opacity="0.85" />`;
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', colorObj.edge);
+          path.setAttribute('stroke-width', parent.id === 'root' ? '2' : '1.5');
+          path.setAttribute('stroke-linecap', 'round');
+          path.setAttribute('opacity', '0.85');
+          edgesSvgEl.appendChild(path);
         });
-
-        edgesSvgEl.innerHTML = pathsHtml;
       }
 
       // ========================================================================
-      // INTERAKSI DRAG NODE, EDIT INLINE, PAN & ZOOM KANVAS
+      // INTERAKSI DRAG NODE, INLINE EDIT, PAN & ZOOM KANVAS
       // ========================================================================
       function attachNodePointerEvents(el, node) {
         let isDragging = false;
@@ -1882,6 +2108,7 @@
         let startClientY = 0;
         let origX = node.x;
         let origY = node.y;
+        let subtreeOrigPos = [];
         let moved = false;
 
         el.addEventListener('pointerdown', e => {
@@ -1895,8 +2122,11 @@
           startClientY = e.clientY;
           origX = node.x;
           origY = node.y;
+          subtreeOrigPos = getDescendantIds(node.id).map(id => {
+            const child = state.nodes[id];
+            return { id, x: child ? child.x : 0, y: child ? child.y : 0 };
+          });
 
-          // Update seleksi node secara visual tanpa menghancurkan elemen DOM yang sedang diklik
           if (state.selectedId !== node.id) {
             state.selectedId = node.id;
             nodesLayerEl.querySelectorAll('.mind-node.selected').forEach(n => n.classList.remove('selected'));
@@ -1908,15 +2138,13 @@
             if (el.isConnected && !el.hasPointerCapture(e.pointerId)) {
               el.setPointerCapture(e.pointerId);
             }
-          } catch (_) {
-            // Abaikan jika pointer sudah dilepas oleh browser
-          }
+          } catch (_) {}
         });
 
         el.addEventListener('pointermove', e => {
           if (!isDragging) return;
-          const dx = (e.clientX - startClientX) / state.view.scale;
-          const dy = (e.clientY - startClientY) / state.view.scale;
+          const dx = Math.round((e.clientX - startClientX) / state.view.scale);
+          const dy = Math.round((e.clientY - startClientY) / state.view.scale);
 
           if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
             moved = true;
@@ -1924,10 +2152,23 @@
           }
 
           if (moved) {
-            node.x = Math.round(origX + dx);
-            node.y = Math.round(origY + dy);
+            node.x = origX + dx;
+            node.y = origY + dy;
             el.style.left = `${node.x}px`;
             el.style.top = `${node.y}px`;
+
+            subtreeOrigPos.forEach(item => {
+              const childNode = state.nodes[item.id];
+              if (!childNode) return;
+              childNode.x = item.x + dx;
+              childNode.y = item.y + dy;
+              const childEl = nodesLayerEl.querySelector(`.mind-node[data-id="${item.id}"]`);
+              if (childEl) {
+                childEl.style.left = `${childNode.x}px`;
+                childEl.style.top = `${childNode.y}px`;
+              }
+            });
+
             renderEdges();
           }
         });
@@ -1936,24 +2177,100 @@
           if (!isDragging) return;
           isDragging = false;
           try {
-            if (el.isConnected && e.pointerId !== undefined && el.hasPointerCapture(e.pointerId)) {
+            if (el.isConnected && el.hasPointerCapture(e.pointerId)) {
               el.releasePointerCapture(e.pointerId);
             }
-          } catch (_) {
-            // Abaikan jika pointer capture sudah berakhir otomatis
-          }
+          } catch (_) {}
           if (moved) {
             saveToStorage();
-            renderNodes();
           }
         };
 
         el.addEventListener('pointerup', endDrag);
         el.addEventListener('pointercancel', endDrag);
+      }
 
-        el.addEventListener('dblclick', e => {
+      function attachNodeResizeEvents(handle, el, node) {
+        let isResizing = false;
+        let startX = 0;
+        let startW = 0;
+        let changed = false;
+
+        handle.addEventListener('pointerdown', e => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
           e.stopPropagation();
-          startInlineEdit(node.id);
+          e.preventDefault();
+
+          isResizing = true;
+          changed = false;
+          startX = e.clientX;
+          startW = el.offsetWidth;
+          handle.classList.add('resizing');
+
+          if (state.selectedId !== node.id) {
+            state.selectedId = node.id;
+            nodesLayerEl.querySelectorAll('.mind-node.selected').forEach(n => n.classList.remove('selected'));
+            el.classList.add('selected');
+            syncInspector();
+          }
+
+          try {
+            if (handle.isConnected && !handle.hasPointerCapture(e.pointerId)) {
+              handle.setPointerCapture(e.pointerId);
+            }
+          } catch (_) {}
+        });
+
+        handle.addEventListener('pointermove', e => {
+          if (!isResizing) return;
+          e.stopPropagation();
+          const dx = (e.clientX - startX) / state.view.scale;
+          const newW = Math.max(96, Math.min(900, Math.round(startW + dx)));
+
+          if (!changed && Math.abs(newW - startW) > 2) {
+            changed = true;
+            pushHistory();
+          }
+
+          if (changed) {
+            node.customWidth = newW;
+            el.classList.add('custom-width');
+            el.style.width = `${newW}px`;
+            const widthLabel = document.getElementById('insp-width-label');
+            if (widthLabel && state.selectedId === node.id) {
+              widthLabel.textContent = `${newW}px`;
+            }
+            renderEdges();
+          }
+        });
+
+        const endResize = e => {
+          if (!isResizing) return;
+          isResizing = false;
+          handle.classList.remove('resizing');
+          try {
+            if (handle.isConnected && handle.hasPointerCapture(e.pointerId)) {
+              handle.releasePointerCapture(e.pointerId);
+            }
+          } catch (_) {}
+          if (changed) {
+            saveToStorage();
+            syncInspector();
+          }
+        };
+
+        handle.addEventListener('pointerup', endResize);
+        handle.addEventListener('pointercancel', endResize);
+
+        handle.addEventListener('dblclick', e => {
+          e.stopPropagation();
+          if (node.customWidth) {
+            pushHistory();
+            delete node.customWidth;
+            saveToStorage();
+            renderAll();
+            showToast('Lebar kotak dikembalikan ke otomatis');
+          }
         });
       }
 
@@ -1962,39 +2279,39 @@
         if (!node) return;
         state.editingId = nodeId;
         state.selectedId = nodeId;
+        renderNodes();
 
-        const nodeEl = nodesLayerEl.querySelector(`.mind-node[data-id="${nodeId}"]`);
+        const nodeEl = nodesLayerEl.querySelector(`.mind-node[data-id="${nodeId}"] .node-text`);
         if (!nodeEl) return;
-        const textEl = nodeEl.querySelector('.node-text');
-        if (!textEl) return;
 
-        const prevText = node.text;
-        textEl.contentEditable = 'true';
-        textEl.focus();
+        nodeEl.contentEditable = 'true';
+        nodeEl.focus();
 
-        // Seleksi seluruh teks
         const range = document.createRange();
-        range.selectNodeContents(textEl);
+        range.selectNodeContents(nodeEl);
         const sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
 
-        const finishEdit = (save) => {
-          if (state.editingId !== nodeId) return;
+        let finished = false;
+        const finishEdit = (saveChanges) => {
+          if (finished) return;
+          finished = true;
           state.editingId = null;
-          textEl.contentEditable = 'false';
-          const newText = textEl.innerText.replace(/\n+$/, '');
-          if (save && newText.trim() && newText !== prevText) {
-            pushHistory();
-            node.text = newText;
-            saveToStorage();
-          } else {
-            textEl.textContent = prevText;
+          if (saveChanges) {
+            const newText = (nodeEl.innerText || '').replace(/\r/g, '').trim();
+            if (newText && newText !== node.text) {
+              pushHistory();
+              node.text = newText;
+              saveToStorage();
+            }
           }
-          renderAll();
+          autoArrangeCurrentLayout();
+          saveToStorage();
         };
 
-        textEl.onkeydown = (e) => {
+        nodeEl.addEventListener('blur', () => finishEdit(true), { once: true });
+        nodeEl.addEventListener('keydown', e => {
           e.stopPropagation();
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
@@ -2003,30 +2320,26 @@
             e.preventDefault();
             finishEdit(false);
           }
-        };
-
-        textEl.onblur = () => finishEdit(true);
+        });
       }
 
       function setupViewportPanZoom() {
         let isPanning = false;
         let panStartX = 0;
         let panStartY = 0;
-        let viewStartX = 0;
-        let viewStartY = 0;
+        let origViewX = 0;
+        let origViewY = 0;
 
         viewportEl.addEventListener('pointerdown', e => {
-          if (e.target !== viewportEl && e.target !== worldEl && e.target !== edgesSvgEl) return;
-          if (state.editingId) return;
-
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
           isPanning = true;
           viewportEl.classList.add('grabbing');
           panStartX = e.clientX;
           panStartY = e.clientY;
-          viewStartX = state.view.x;
-          viewStartY = state.view.y;
+          origViewX = state.view.x;
+          origViewY = state.view.y;
           try {
-            if (!viewportEl.hasPointerCapture(e.pointerId)) {
+            if (viewportEl.isConnected && !viewportEl.hasPointerCapture(e.pointerId)) {
               viewportEl.setPointerCapture(e.pointerId);
             }
           } catch (_) {}
@@ -2034,9 +2347,9 @@
 
         viewportEl.addEventListener('pointermove', e => {
           if (!isPanning) return;
-          state.view.x = viewStartX + (e.clientX - panStartX);
-          state.view.y = viewStartY + (e.clientY - panStartY);
-          updateTransform();
+          state.view.x = origViewX + (e.clientX - panStartX);
+          state.view.y = origViewY + (e.clientY - panStartY);
+          applyWorldTransform();
         });
 
         const endPan = e => {
@@ -2044,7 +2357,7 @@
           isPanning = false;
           viewportEl.classList.remove('grabbing');
           try {
-            if (e.pointerId !== undefined && viewportEl.hasPointerCapture(e.pointerId)) {
+            if (viewportEl.isConnected && viewportEl.hasPointerCapture(e.pointerId)) {
               viewportEl.releasePointerCapture(e.pointerId);
             }
           } catch (_) {}
@@ -2053,11 +2366,10 @@
         viewportEl.addEventListener('pointerup', endPan);
         viewportEl.addEventListener('pointercancel', endPan);
 
-        // Zoom dengan scroll mouse / trackpad
         viewportEl.addEventListener('wheel', e => {
           e.preventDefault();
-          const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-          zoomAtPoint(zoomFactor, e.clientX, e.clientY);
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          zoomAtPoint(factor, e.clientX, e.clientY);
         }, { passive: false });
       }
 
@@ -2066,112 +2378,118 @@
         const newScale = Math.min(2.6, Math.max(0.25, oldScale * factor));
         if (newScale === oldScale) return;
 
-        const worldX = (clientX - state.view.x) / oldScale;
-        const worldY = (clientY - state.view.y) / oldScale;
+        const rect = viewportEl.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
 
+        state.view.x = px - ((px - state.view.x) / oldScale) * newScale;
+        state.view.y = py - ((py - state.view.y) / oldScale) * newScale;
         state.view.scale = newScale;
-        state.view.x = clientX - worldX * newScale;
-        state.view.y = clientY - worldY * newScale;
-        updateTransform();
+        applyWorldTransform();
       }
 
-      function fitToScreen(animate = true) {
+      function fitToScreen(animate = false) {
         const visibleNodes = Object.values(state.nodes).filter(n => isNodeVisible(n.id));
         if (visibleNodes.length === 0) return;
 
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         visibleNodes.forEach(n => {
-          minX = Math.min(minX, n.x - 140);
-          maxX = Math.max(maxX, n.x + 140);
-          minY = Math.min(minY, n.y - 60);
-          maxY = Math.max(maxY, n.y + 60);
+          const box = getNodeBoxSize(n);
+          minX = Math.min(minX, n.x - box.w / 2);
+          maxX = Math.max(maxX, n.x + box.w / 2);
+          minY = Math.min(minY, n.y - box.h / 2);
+          maxY = Math.max(maxY, n.y + box.h / 2);
         });
 
-        const contentW = Math.max(300, maxX - minX);
-        const contentH = Math.max(200, maxY - minY);
-        const padX = window.innerWidth < 768 ? 70 : 220;
-        const padY = 170;
+        const padX = 140;
+        const padY = 140;
+        const contentW = Math.max(260, (maxX - minX) + padX * 2);
+        const contentH = Math.max(200, (maxY - minY) + padY * 2);
 
-        const availW = Math.max(200, window.innerWidth - padX);
-        const availH = Math.max(200, window.innerHeight - padY);
-        const targetScale = Math.min(1.15, Math.max(0.3, Math.min(availW / contentW, availH / contentH)));
+        const vw = viewportEl.clientWidth || window.innerWidth;
+        const vh = viewportEl.clientHeight || window.innerHeight;
+        const scale = Math.min(1.15, Math.max(0.3, Math.min(vw / contentW, vh / contentH)));
 
         const centerX = (minX + maxX) / 2;
         const centerY = (minY + maxY) / 2;
 
-        state.view.scale = targetScale;
-        state.view.x = window.innerWidth / 2 - centerX * targetScale;
-        state.view.y = window.innerHeight / 2 - centerY * targetScale + 10;
-
         if (animate) {
-          worldEl.style.transition = 'transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)';
-          updateTransform();
-          setTimeout(() => { worldEl.style.transition = ''; }, 260);
-        } else {
-          updateTransform();
+          worldEl.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
+          setTimeout(() => { worldEl.style.transition = ''; }, 270);
         }
+
+        state.view.scale = scale;
+        state.view.x = vw / 2 - centerX * scale;
+        state.view.y = vh / 2 - centerY * scale;
+        applyWorldTransform();
       }
 
       // ========================================================================
-      // PANEL INSPEKTOR PROPERTI NODE
+      // PEMBANGUNAN & SINKRONISASI PANEL INSPEKTOR KANAN
       // ========================================================================
       function buildInspectorControls() {
-        inspColors.innerHTML = '';
-        inspEmojiCats.innerHTML = '';
-
-        // Render tombol warna
-        COLOR_PALETTE.forEach(c => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'color-swatch';
-          btn.dataset.color = c.id;
-          btn.style.backgroundColor = c.bg;
-          btn.style.borderColor = c.border;
-          btn.title = c.id;
-          btn.addEventListener('click', () => {
-            const node = state.nodes[state.selectedId];
-            if (!node) return;
-            pushHistory();
-            node.color = c.id;
-            saveToStorage();
-            renderAll();
-          });
-          inspColors.appendChild(btn);
-        });
-
-        // Render tombol bentuk
-        inspShapes.querySelectorAll('.shape-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const node = state.nodes[state.selectedId];
-            if (!node) return;
-            pushHistory();
-            node.shape = btn.dataset.shape;
-            saveToStorage();
-            renderAll();
-          });
-        });
-
-        // Render tab kategori Twemoji
-        EMOJI_CATEGORIES.forEach(cat => {
-          const tabBtn = document.createElement('button');
-          tabBtn.type = 'button';
-          tabBtn.className = 'emoji-cat-btn' + (cat.id === activeEmojiCategory ? ' active' : '');
-          tabBtn.dataset.cat = cat.id;
-          tabBtn.textContent = cat.label;
-          tabBtn.addEventListener('click', () => {
-            activeEmojiCategory = cat.id;
-            inspEmojiCats.querySelectorAll('.emoji-cat-btn').forEach(b => {
-              b.classList.toggle('active', b.dataset.cat === activeEmojiCategory);
+        // 1. Palet Warna Node
+        if (inspColors) {
+          inspColors.innerHTML = '';
+          COLOR_PALETTE.forEach(c => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'color-swatch';
+            btn.dataset.color = c.id;
+            btn.style.backgroundColor = c.bg;
+            btn.style.borderColor = c.border;
+            btn.title = c.id;
+            btn.addEventListener('click', () => {
+              const node = state.nodes[state.selectedId];
+              if (!node) return;
+              pushHistory();
+              node.color = c.id;
+              saveToStorage();
+              renderAll();
             });
-            renderEmojiGrid();
+            inspColors.appendChild(btn);
           });
-          inspEmojiCats.appendChild(tabBtn);
-        });
+        }
+
+        // 2. Bentuk Kotak Node
+        if (inspShapes) {
+          inspShapes.querySelectorAll('.shape-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const node = state.nodes[state.selectedId];
+              if (!node) return;
+              pushHistory();
+              node.shape = btn.dataset.shape;
+              saveToStorage();
+              renderAll();
+            });
+          });
+        }
+
+        // 3. Tab Kategori Ikon Twemoji
+        if (inspEmojiCats) {
+          inspEmojiCats.innerHTML = '';
+          EMOJI_CATEGORIES.forEach(cat => {
+            const tabBtn = document.createElement('button');
+            tabBtn.type = 'button';
+            tabBtn.className = 'emoji-cat-btn' + (cat.id === activeEmojiCategory ? ' active' : '');
+            tabBtn.dataset.cat = cat.id;
+            tabBtn.textContent = cat.label;
+            tabBtn.addEventListener('click', () => {
+              activeEmojiCategory = cat.id;
+              inspEmojiCats.querySelectorAll('.emoji-cat-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.cat === activeEmojiCategory);
+              });
+              renderEmojiGrid();
+            });
+            inspEmojiCats.appendChild(tabBtn);
+          });
+        }
 
         renderEmojiGrid();
       }
 
       function renderEmojiGrid() {
+        if (!inspEmojis) return;
         inspEmojis.innerHTML = '';
         const selectedNode = state.nodes[state.selectedId];
         const currentIcon = selectedNode ? (selectedNode.icon || '') : '';
@@ -2237,7 +2555,40 @@
           btn.classList.toggle('active', btn.dataset.emoji === (node.icon || ''));
         });
 
-        document.getElementById('btn-delete-node').disabled = node.id === 'root';
+        const isRoot = node.id === 'root';
+        document.getElementById('btn-delete-node').disabled = isRoot;
+
+        const widthLabel = document.getElementById('insp-width-label');
+        const btnResetWidth = document.getElementById('insp-btn-reset-width');
+        if (widthLabel && btnResetWidth) {
+          widthLabel.textContent = node.customWidth ? `${node.customWidth}px` : 'Otomatis';
+          btnResetWidth.disabled = !node.customWidth;
+        }
+
+        const orderGroup = document.getElementById('insp-order-group');
+        const btnMoveUp = document.getElementById('btn-move-up');
+        const btnMoveDown = document.getElementById('btn-move-down');
+        const inspBtnUp = document.getElementById('insp-btn-up');
+        const inspBtnDown = document.getElementById('insp-btn-down');
+        const orderLabel = document.getElementById('insp-order-label');
+
+        if (isRoot || !node.parentId) {
+          orderGroup.style.display = 'none';
+          btnMoveUp.disabled = true;
+          btnMoveDown.disabled = true;
+        } else {
+          orderGroup.style.display = 'flex';
+          const siblings = getChildren(node.parentId);
+          const idx = siblings.findIndex(s => s.id === node.id);
+          const isFirst = idx <= 0;
+          const isLast = idx >= siblings.length - 1;
+
+          orderLabel.textContent = `#${idx + 1} dari ${siblings.length}`;
+          btnMoveUp.disabled = isFirst;
+          btnMoveDown.disabled = isLast;
+          inspBtnUp.disabled = isFirst;
+          inspBtnDown.disabled = isLast;
+        }
       }
 
       // ========================================================================
@@ -2280,6 +2631,7 @@
             state.title = parsed.title || file.name.replace(/\.json$/i, '') || 'Peta Pikiran Impor';
             state.nodes = parsed.nodes;
             state.selectedId = 'root';
+            normalizeAllSiblingOrders();
             titleInputEl.value = state.title;
             saveToStorage();
             renderAll();
@@ -2305,10 +2657,9 @@
         // 1. Hitung bounding box seluruh peta pikiran
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         visibleNodes.forEach(n => {
-          const longestLine = (n.text || '').split('\n').reduce((m, l) => Math.max(m, l.length), 10);
-          const halfW = Math.max(120, longestLine * 4.8 + 40);
-          const lineCount = (n.text || '').split('\n').length;
-          const halfH = lineCount * 14 + (n.note ? 34 : 20);
+          const box = getNodeBoxSize(n);
+          const halfW = box.w / 2 + 20;
+          const halfH = box.h / 2 + 20;
           minX = Math.min(minX, n.x - halfW);
           maxX = Math.max(maxX, n.x + halfW);
           minY = Math.min(minY, n.y - halfH);
@@ -2363,8 +2714,21 @@
           const fontSize = isRoot ? 16 : 13.5;
           ctx.font = `${isRoot ? '700' : '600'} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
 
+          const padX = isRoot ? 24 : 18;
+          const padY = isRoot ? 14 : 10;
           const label = (node.icon ? node.icon + ' ' : '') + node.text;
-          const lines = label.split('\n');
+          const rawParagraphs = label.split('\n');
+          const innerMaxW = node.customWidth ? Math.max(60, node.customWidth - padX * 2) : Infinity;
+
+          const lines = [];
+          rawParagraphs.forEach(p => {
+            if (isFinite(innerMaxW)) {
+              wrapCanvasText(ctx, p, innerMaxW).forEach(wl => lines.push(wl));
+            } else {
+              lines.push(p);
+            }
+          });
+
           const lineHeight = fontSize * 1.35;
           const hasNote = node.note && node.note.trim() !== '';
 
@@ -2373,14 +2737,25 @@
             maxLineW = Math.max(maxLineW, ctx.measureText(l).width);
           });
 
-          const padX = isRoot ? 24 : 18;
-          const padY = isRoot ? 14 : 10;
+          const boxW = node.customWidth ? node.customWidth : (maxLineW + padX * 2);
+          const noteWrapW = Math.max(80, boxW - padX * 2);
+          ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          const noteLines = [];
+          if (hasNote) {
+            ('📝 ' + node.note).split('\n').forEach(np => {
+              wrapCanvasText(ctx, np, noteWrapW).forEach(wnl => noteLines.push(wnl));
+            });
+          }
+          const noteLineHeight = 14;
+          const noteTotalH = noteLines.length > 0 ? (noteLines.length * noteLineHeight + 6) : 0;
+
           pdfBoxMap[node.id] = {
-            boxW: maxLineW + padX * 2,
-            boxH: lines.length * lineHeight + padY * 2 + (hasNote ? 16 : 0),
+            boxW,
+            boxH: lines.length * lineHeight + padY * 2 + noteTotalH,
             lines,
             lineHeight,
-            hasNote,
+            noteLines,
+            noteLineHeight,
             padY
           };
         });
@@ -2412,75 +2787,68 @@
             const y1 = pCy;
             const x2 = cCx - dir * (cBox.boxW / 2);
             const y2 = cCy;
-            const spanX = Math.max(24, Math.abs(x2 - x1) * 0.5);
+            const spanX = Math.abs(x2 - x1);
+            const curveOffset = Math.max(24, spanX * 0.5);
             ctx.moveTo(x1, y1);
-            ctx.bezierCurveTo(x1 + dir * spanX, y1, x2 - dir * spanX, y2, x2, y2);
+            ctx.bezierCurveTo(x1 + dir * curveOffset, y1, x2 - dir * curveOffset, y2, x2, y2);
           } else {
             const dirY = dyCenter >= 0 ? 1 : -1;
             const x1 = pCx;
             const y1 = pCy + dirY * (pBox.boxH / 2);
             const x2 = cCx;
             const y2 = cCy - dirY * (cBox.boxH / 2);
-            const spanY = Math.max(20, Math.abs(y2 - y1) * 0.5);
+            const spanY = Math.abs(y2 - y1);
+            const curveOffsetY = Math.max(22, spanY * 0.5);
             ctx.moveTo(x1, y1);
-            ctx.bezierCurveTo(x1, y1 + dirY * spanY, x2, y2 - dirY * spanY, x2, y2);
+            ctx.bezierCurveTo(x1, y1 + dirY * curveOffsetY, x2, y2 - dirY * curveOffsetY, x2, y2);
           }
           ctx.stroke();
         });
 
-        // 3. Gambar Setiap Node
+        // 3. Gambar Kotak Node & Teks di atas Garis
         visibleNodes.forEach(node => {
-          const cx = node.x + offsetX;
-          const cy = node.y + offsetY;
           const isRoot = node.id === 'root';
           const colorObj = getColorObj(node.color);
-          const info = pdfBoxMap[node.id];
+          const box = pdfBoxMap[node.id];
+          if (!box) return;
 
-          const fontSize = isRoot ? 16 : 13.5;
-          ctx.font = `${isRoot ? '700' : '600'} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          const cx = node.x + offsetX;
+          const cy = node.y + offsetY;
+          const left = cx - box.boxW / 2;
+          const top = cy - box.boxH / 2;
+          const radius = node.shape === 'pill' ? box.boxH / 2 : (node.shape === 'card' ? 8 : 12);
 
-          const { boxW, boxH, lines, lineHeight, hasNote, padY } = info;
-          const rx = cx - boxW / 2;
-          const ry = cy - boxH / 2;
-          const radius = node.shape === 'pill' ? boxH / 2 : (node.shape === 'card' ? 8 : 12);
-
-          // Bayangan halus node
-          ctx.save();
-          ctx.shadowColor = 'rgba(15, 23, 42, 0.10)';
-          ctx.shadowBlur = 10;
-          ctx.shadowOffsetY = 3;
-
-          drawRoundedRect(ctx, rx, ry, boxW, boxH, radius);
           ctx.fillStyle = colorObj.bg;
-          ctx.fill();
-          ctx.restore();
-
-          // Garis tepi node
-          drawRoundedRect(ctx, rx, ry, boxW, boxH, radius);
           ctx.strokeStyle = colorObj.border;
           ctx.lineWidth = isRoot ? 2.5 : 1.8;
+          drawRoundedRect(ctx, left, top, box.boxW, box.boxH, radius);
+          ctx.fill();
           ctx.stroke();
 
-          // Aksen kiri khusus bentuk kartu
           if (node.shape === 'card') {
             ctx.fillStyle = colorObj.border;
-            ctx.fillRect(rx, ry + 3, 5, boxH - 6);
+            ctx.fillRect(left, top + 3, 5, box.boxH - 6);
           }
 
-          // Teks Node
+          const fontSize = isRoot ? 16 : 13.5;
           ctx.fillStyle = colorObj.text;
+          ctx.font = `${isRoot ? '700' : '600'} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          const textStartY = ry + padY + lineHeight / 2;
-          lines.forEach((line, idx) => {
-            ctx.fillText(line, cx, textStartY + idx * lineHeight);
+
+          box.lines.forEach((line, idx) => {
+            const textY = top + box.padY + (idx + 0.5) * box.lineHeight;
+            ctx.fillText(line, cx, textY);
           });
 
-          if (hasNote) {
+          if (box.noteLines && box.noteLines.length > 0) {
             ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.globalAlpha = 0.85;
-            const shortNote = '📝 ' + (node.note.length > 36 ? node.note.slice(0, 36) + '…' : node.note);
-            ctx.fillText(shortNote, cx, ry + boxH - padY - 4);
+            const noteStartY = top + box.padY + box.lines.length * box.lineHeight + 6;
+            box.noteLines.forEach((nLine, nIdx) => {
+              const ny = noteStartY + (nIdx + 0.5) * box.noteLineHeight;
+              ctx.fillText(nLine, cx, ny);
+            });
             ctx.globalAlpha = 1;
           }
         });
@@ -2677,6 +3045,20 @@
         document.getElementById('btn-edit-node').addEventListener('click', () => startInlineEdit(state.selectedId));
         document.getElementById('btn-delete-node').addEventListener('click', () => deleteNode(state.selectedId));
 
+        document.getElementById('btn-move-up').addEventListener('click', () => moveNodeOrder(state.selectedId, -1));
+        document.getElementById('btn-move-down').addEventListener('click', () => moveNodeOrder(state.selectedId, 1));
+        document.getElementById('insp-btn-up').addEventListener('click', () => moveNodeOrder(state.selectedId, -1));
+        document.getElementById('insp-btn-down').addEventListener('click', () => moveNodeOrder(state.selectedId, 1));
+        document.getElementById('insp-btn-reset-width').addEventListener('click', () => {
+          const node = state.nodes[state.selectedId];
+          if (!node || !node.customWidth) return;
+          pushHistory();
+          delete node.customWidth;
+          saveToStorage();
+          renderAll();
+          showToast('Lebar kotak dikembalikan ke otomatis');
+        });
+
         document.getElementById('btn-layout-radial').addEventListener('click', () => applyAutoLayout('radial'));
         document.getElementById('btn-layout-horizontal').addEventListener('click', () => applyAutoLayout('horizontal'));
         document.getElementById('btn-layout-vertical').addEventListener('click', () => applyAutoLayout('vertical'));
@@ -2699,17 +3081,16 @@
           const node = state.nodes[state.selectedId];
           if (!node) return;
           node.text = inspText.value;
+          autoArrangeCurrentLayout();
           saveToStorage();
-          renderNodes();
-          renderEdges();
         });
 
         inspNote.addEventListener('input', () => {
           const node = state.nodes[state.selectedId];
           if (!node) return;
           node.note = inspNote.value;
+          autoArrangeCurrentLayout();
           saveToStorage();
-          renderNodes();
         });
 
         // Shortcut Keyboard Global
@@ -2732,7 +3113,13 @@
 
           if (isInputActive) return;
 
-          if (e.key === 'Tab') {
+          if (e.altKey && e.key === 'ArrowUp') {
+            e.preventDefault();
+            moveNodeOrder(state.selectedId, -1);
+          } else if (e.altKey && e.key === 'ArrowDown') {
+            e.preventDefault();
+            moveNodeOrder(state.selectedId, 1);
+          } else if (e.key === 'Tab') {
             e.preventDefault();
             addChildNode(state.selectedId);
           } else if (e.key === 'Enter') {
