@@ -2,7 +2,7 @@
 <html lang="id"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran PAPA MAMA V2</title>
+  <title>PetaPikiran Studio — Pembuat Mind Map Interaktif</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <style>
@@ -616,6 +616,31 @@
       z-index: 11;
     }
 
+    .mind-node.drop-target-right {
+      box-shadow: 0 0 0 3px var(--success), 6px 0 0 3px rgba(16, 185, 129, 0.35), var(--shadow-lg);
+      border-right-color: var(--success) !important;
+      border-right-width: 5px !important;
+      z-index: 15;
+    }
+
+    .mind-node.drop-target-right::after {
+      content: '+ Gabung Cabang';
+      position: absolute;
+      left: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--success);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      z-index: 20;
+    }
+
     .mind-node.is-root {
       padding: 14px 24px;
       border-width: 2.5px;
@@ -675,6 +700,15 @@
       line-height: 1.38;
       white-space: pre-wrap;
       word-break: break-word;
+      border-radius: 4px;
+      padding: 1px 3px;
+    }
+
+    .node-note-badge[contenteditable="true"] {
+      outline: 1.5px dashed var(--accent);
+      background: rgba(255, 255, 255, 0.25);
+      opacity: 1;
+      cursor: text;
     }
 
     /* Handle Pengatur Lebar Node (Geser Tepi Kanan) */
@@ -983,6 +1017,9 @@
     <button class="side-btn" id="btn-edit-node" data-tooltip="Edit Teks Node (F2 / Klik 2x)">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
     </button>
+    <button class="side-btn" id="btn-duplicate-node" data-tooltip="Duplikat / Copy-Paste Cabang (Ctrl+C / Ctrl+V)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+    </button>
     <button class="side-btn" id="btn-delete-node" data-tooltip="Hapus Node (Del)" style="color: var(--danger);">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
     </button>
@@ -1088,11 +1125,11 @@
       <span>•</span>
       <span><span class="kbd">Enter</span> Saudara</span>
       <span>•</span>
-      <span><span class="kbd">F2</span> / Klik 2x Edit</span>
+      <span><span class="kbd">Ctrl+C/V</span> Duplikat</span>
       <span>•</span>
-      <span><span class="kbd">Del</span> Hapus</span>
+      <span>Klik 2x Teks / Deskripsi</span>
       <span>•</span>
-      <span>Geser kanvas kosong untuk Pan</span>
+      <span>Tarik ke ujung kanan node untuk gabung</span>
     </div>
 
     <div class="zoom-controls">
@@ -1359,6 +1396,7 @@
       let undoStack = [];
       let redoStack = [];
       const MAX_HISTORY = 40;
+      let clipboardSubtree = null;
 
       // Referensi Elemen DOM
       const viewportEl = document.getElementById('viewport');
@@ -1766,6 +1804,150 @@
       }
 
       // ========================================================================
+      // COPY, PASTE / DUPLIKAT & GABUNG CABANG (REPARENTING)
+      // ========================================================================
+      function copyNodeSubtree(nodeId) {
+        const rootCopy = state.nodes[nodeId];
+        if (!rootCopy) return false;
+
+        const ids = [rootCopy.id, ...getDescendantIds(rootCopy.id)];
+        const items = ids.map(id => JSON.parse(JSON.stringify(state.nodes[id])));
+        clipboardSubtree = {
+          sourceRootId: rootCopy.id,
+          items
+        };
+        showToast(`"${rootCopy.text.split('\n')[0]}" disalin (Tekan Ctrl+V untuk tempel)`);
+        return true;
+      }
+
+      function pasteNodeSubtree() {
+        if (!clipboardSubtree || !clipboardSubtree.items || clipboardSubtree.items.length === 0) {
+          showToast('Belum ada thread yang disalin');
+          return;
+        }
+
+        pushHistory();
+        const idMap = {};
+        clipboardSubtree.items.forEach(item => {
+          idMap[item.id] = generateId();
+        });
+
+        // Hitung posisi area kosong di kanvas agar tidak menumpuk
+        const visibleNodes = Object.values(state.nodes).filter(n => isNodeVisible(n.id));
+        let maxY = 0;
+        let avgX = 180;
+        if (visibleNodes.length > 0) {
+          maxY = Math.max(...visibleNodes.map(n => n.y + getNodeBoxSize(n).h / 2));
+          const nonRoot = visibleNodes.filter(n => n.id !== 'root');
+          if (nonRoot.length > 0) {
+            avgX = Math.round(nonRoot.reduce((sum, n) => sum + n.x, 0) / nonRoot.length);
+          }
+        }
+
+        const sourceRoot = clipboardSubtree.items.find(i => i.id === clipboardSubtree.sourceRootId) || clipboardSubtree.items[0];
+        const targetRootX = Math.max(160, avgX);
+        const targetRootY = Math.round(maxY + 95);
+        const deltaX = targetRootX - sourceRoot.x;
+        const deltaY = targetRootY - sourceRoot.y;
+
+        normalizeSiblingOrder('root');
+        const rootSiblingsCount = getChildren('root').length;
+
+        clipboardSubtree.items.forEach(orig => {
+          const newId = idMap[orig.id];
+          const isClonedRoot = orig.id === sourceRoot.id;
+          const newParentId = isClonedRoot ? 'root' : (idMap[orig.parentId] || 'root');
+
+          state.nodes[newId] = {
+            ...JSON.parse(JSON.stringify(orig)),
+            id: newId,
+            parentId: newParentId,
+            x: Math.round(orig.x + deltaX),
+            y: Math.round(orig.y + deltaY),
+            order: isClonedRoot ? rootSiblingsCount : orig.order
+          };
+        });
+
+        const newRootId = idMap[sourceRoot.id];
+        state.selectedId = newRootId;
+        saveToStorage();
+        renderAll();
+        showToast('Thread berhasil diduplikasi ke area kosong (tarik ke ujung kanan thread lain untuk menggabungkan)');
+      }
+
+      function duplicateNodeImmediate(nodeId) {
+        if (copyNodeSubtree(nodeId)) {
+          pasteNodeSubtree();
+        }
+      }
+
+      function reparentNode(nodeId, newParentId) {
+        const node = state.nodes[nodeId];
+        const newParent = state.nodes[newParentId];
+        if (!node || !newParent || node.id === 'root' || node.id === newParent.id) return false;
+
+        // Cegah loop (induk dipindah ke anaknya sendiri)
+        const descendants = getDescendantIds(node.id);
+        if (descendants.includes(newParent.id)) {
+          showToast('Tidak dapat menggabungkan cabang ke sub-cabangnya sendiri');
+          return false;
+        }
+
+        pushHistory();
+        const oldParentId = node.parentId;
+        node.parentId = newParent.id;
+        newParent.collapsed = false;
+
+        normalizeSiblingOrder(newParent.id);
+        const siblings = getChildren(newParent.id).filter(s => s.id !== node.id);
+        node.order = siblings.length;
+        normalizeSiblingOrder(newParent.id);
+        if (oldParentId && oldParentId !== newParent.id) {
+          normalizeSiblingOrder(oldParentId);
+        }
+
+        state.selectedId = node.id;
+        autoArrangeCurrentLayout();
+        saveToStorage();
+        showToast(`Cabang digabungkan ke "${newParent.text.split('\n')[0]}"`);
+        return true;
+      }
+
+      function findRightEdgeDropTarget(draggedNodeId, pointerClientX, pointerClientY) {
+        const invalidIds = new Set([draggedNodeId, ...getDescendantIds(draggedNodeId)]);
+        const allEls = nodesLayerEl.querySelectorAll('.mind-node');
+        let bestTargetId = null;
+        let bestDist = Infinity;
+
+        allEls.forEach(targetEl => {
+          const tid = targetEl.dataset.id;
+          if (!tid || invalidIds.has(tid)) return;
+
+          const rect = targetEl.getBoundingClientRect();
+          // Zona deteksi di bagian ujung kanan kotak target (38% sisi kanan hingga +48px di luar tepi kanan)
+          const zoneLeft = rect.left + rect.width * 0.55;
+          const zoneRight = rect.right + 48;
+          const zoneTop = rect.top - 16;
+          const zoneBottom = rect.bottom + 16;
+
+          if (
+            pointerClientX >= zoneLeft &&
+            pointerClientX <= zoneRight &&
+            pointerClientY >= zoneTop &&
+            pointerClientY <= zoneBottom
+          ) {
+            const dist = Math.hypot(pointerClientX - rect.right, pointerClientY - (rect.top + rect.height / 2));
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestTargetId = tid;
+            }
+          }
+        });
+
+        return bestTargetId;
+      }
+
+      // ========================================================================
       // ALGORITMA AUTO-LAYOUT (RADIAL DUA SISI, HORIZONTAL, VERTIKAL)
       // ========================================================================
       function getNodeBoxSize(node) {
@@ -2010,6 +2192,11 @@
             const noteBadge = document.createElement('div');
             noteBadge.className = 'node-note-badge';
             noteBadge.textContent = `📝 ${node.note}`;
+            noteBadge.title = 'Klik 2x untuk mengedit deskripsi';
+            noteBadge.addEventListener('dblclick', e => {
+              e.stopPropagation();
+              startInlineNoteEdit(node.id);
+            });
             el.appendChild(noteBadge);
           }
 
@@ -2039,7 +2226,11 @@
 
           el.addEventListener('dblclick', e => {
             e.stopPropagation();
-            startInlineEdit(node.id);
+            if (e.target && e.target.closest('.node-note-badge')) {
+              startInlineNoteEdit(node.id);
+            } else {
+              startInlineEdit(node.id);
+            }
           });
 
           nodesLayerEl.appendChild(el);
@@ -2110,6 +2301,14 @@
         let origY = node.y;
         let subtreeOrigPos = [];
         let moved = false;
+        let currentDropTargetId = null;
+
+        const clearDropHighlight = () => {
+          nodesLayerEl.querySelectorAll('.mind-node.drop-target-right').forEach(n => {
+            n.classList.remove('drop-target-right');
+          });
+          currentDropTargetId = null;
+        };
 
         el.addEventListener('pointerdown', e => {
           if (state.editingId === node.id) return;
@@ -2118,6 +2317,7 @@
 
           isDragging = true;
           moved = false;
+          currentDropTargetId = null;
           startClientX = e.clientX;
           startClientY = e.clientY;
           origX = node.x;
@@ -2169,6 +2369,19 @@
               }
             });
 
+            // Deteksi apakah ditarik ke bagian ujung kanan thread lain (kecuali root)
+            if (node.id !== 'root') {
+              const targetId = findRightEdgeDropTarget(node.id, e.clientX, e.clientY);
+              if (targetId !== currentDropTargetId) {
+                clearDropHighlight();
+                if (targetId) {
+                  const targetEl = nodesLayerEl.querySelector(`.mind-node[data-id="${targetId}"]`);
+                  if (targetEl) targetEl.classList.add('drop-target-right');
+                  currentDropTargetId = targetId;
+                }
+              }
+            }
+
             renderEdges();
           }
         });
@@ -2176,13 +2389,23 @@
         const endDrag = e => {
           if (!isDragging) return;
           isDragging = false;
+          const dropTargetId = currentDropTargetId;
+          clearDropHighlight();
+
           try {
             if (el.isConnected && el.hasPointerCapture(e.pointerId)) {
               el.releasePointerCapture(e.pointerId);
             }
           } catch (_) {}
+
           if (moved) {
-            saveToStorage();
+            if (dropTargetId && node.id !== 'root') {
+              // Batalkan snapshot drag mentah lalu jalankan reparenting bersih
+              undoStack.pop();
+              reparentNode(node.id, dropTargetId);
+            } else {
+              saveToStorage();
+            }
           }
         };
 
@@ -2319,6 +2542,55 @@
           } else if (e.key === 'Escape') {
             e.preventDefault();
             finishEdit(false);
+          }
+        });
+      }
+
+      function startInlineNoteEdit(nodeId) {
+        const node = state.nodes[nodeId];
+        if (!node) return;
+        state.editingId = nodeId;
+        state.selectedId = nodeId;
+        renderNodes();
+
+        const noteEl = nodesLayerEl.querySelector(`.mind-node[data-id="${nodeId}"] .node-note-badge`);
+        if (!noteEl) return;
+
+        noteEl.textContent = node.note || '';
+        noteEl.contentEditable = 'true';
+        noteEl.focus();
+
+        const range = document.createRange();
+        range.selectNodeContents(noteEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        let finished = false;
+        const finishNoteEdit = (saveChanges) => {
+          if (finished) return;
+          finished = true;
+          state.editingId = null;
+          if (saveChanges) {
+            const newNote = (noteEl.innerText || '').replace(/\r/g, '').trim();
+            if (newNote !== (node.note || '')) {
+              pushHistory();
+              node.note = newNote;
+            }
+          }
+          autoArrangeCurrentLayout();
+          saveToStorage();
+        };
+
+        noteEl.addEventListener('blur', () => finishNoteEdit(true), { once: true });
+        noteEl.addEventListener('keydown', e => {
+          e.stopPropagation();
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            finishNoteEdit(true);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            finishNoteEdit(false);
           }
         });
       }
@@ -3043,6 +3315,7 @@
         document.getElementById('btn-add-child').addEventListener('click', () => addChildNode(state.selectedId));
         document.getElementById('btn-add-sibling').addEventListener('click', () => addSiblingNode(state.selectedId));
         document.getElementById('btn-edit-node').addEventListener('click', () => startInlineEdit(state.selectedId));
+        document.getElementById('btn-duplicate-node').addEventListener('click', () => duplicateNodeImmediate(state.selectedId));
         document.getElementById('btn-delete-node').addEventListener('click', () => deleteNode(state.selectedId));
 
         document.getElementById('btn-move-up').addEventListener('click', () => moveNodeOrder(state.selectedId, -1));
@@ -3097,6 +3370,23 @@
         window.addEventListener('keydown', e => {
           const tag = document.activeElement ? document.activeElement.tagName : '';
           const isInputActive = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement.isContentEditable;
+
+          // Copy / Paste Node (Ctrl+C / Ctrl+V) saat tidak sedang mengetik teks
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !isInputActive) {
+            const selectedText = window.getSelection ? window.getSelection().toString() : '';
+            if (!selectedText && state.selectedId) {
+              e.preventDefault();
+              copyNodeSubtree(state.selectedId);
+            }
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && !isInputActive) {
+            if (clipboardSubtree) {
+              e.preventDefault();
+              pasteNodeSubtree();
+            }
+            return;
+          }
 
           // Undo / Redo tetap aktif kecuali sedang mengetik di input teks
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isInputActive) {
