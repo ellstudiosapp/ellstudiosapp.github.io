@@ -2,7 +2,7 @@
 <html lang="id"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran Studio — V8</title>
+  <title>PetaPikiran Studio — V9</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <style>
@@ -1292,58 +1292,144 @@
        MODAL INTEGRASI FOLDER GOOGLE DRIVE & BAGIKAN AKSES EDIT (?edit=token)
        ======================================================================== -->
   <div class="modal-backdrop" id="gdrive-modal">
-    <div class="modal-card" style="max-width: 480px; max-height: 90vh; overflow-y: auto;">
+    <div class="modal-card" style="max-width: 520px; max-height: 90vh; overflow-y: auto;">
       <div style="display: flex; align-items: center; justify-content: space-between;">
         <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-          Folder Google Drive &amp; Bagikan Proyek
+          Google Drive (Apps Script Bridge) &amp; Kolaborasi
         </div>
         <button class="btn btn-icon" id="gdrive-modal-close" style="padding: 4px 8px;">✕</button>
       </div>
 
       <div class="modal-desc" style="font-size: 12.5px;">
-        Gunakan folder Google Drive secara langsung tanpa perlu login OAuth atau API Key. Simpan dan ubah file <strong>.json</strong> proyek Anda di folder Drive, lalu bagikan akses edit bersama melalui parameter <code>?edit=token</code>.
+        Hubungkan <strong>Web App URL Google Apps Script</strong> milik Anda untuk membaca, membuat, dan mengedit file <strong>.json</strong> langsung di dalam folder Google Drive tanpa perlu setup OAuth atau API Key.
       </div>
 
-      <!-- Tautan Folder Google Drive & Akses Folder Lokal Sinkron -->
+      <!-- URL Web App Google Apps Script -->
       <div class="field-group">
-        <label class="field-label" for="gdrive-folder-url">Tautan Folder Google Drive (Opsional)</label>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <label class="field-label" for="gdrive-gas-url">URL Web App Google Apps Script (<code>.../exec</code>)</label>
+          <button type="button" class="btn" id="btn-toggle-gas-code" style="padding: 3px 8px; font-size: 11px;">Lihat Kode Script</button>
+        </div>
         <div style="display: flex; gap: 6px;">
-          <input type="url" id="gdrive-folder-url" class="field-input" placeholder="https://drive.google.com/drive/folders/...">
-          <button type="button" class="btn" id="btn-gdrive-open-folder" title="Buka Folder di Tab Google Drive">Buka Drive</button>
+          <input type="url" id="gdrive-gas-url" class="field-input" placeholder="https://script.google.com/macros/s/.../exec">
+          <button type="button" class="btn btn-primary" id="btn-gdrive-connect-gas">Hubungkan</button>
         </div>
       </div>
 
-      <!-- Status Folder & Sinkronisasi File JSON -->
+      <!-- Panduan & Kode Google Apps Script Siap Pakai -->
+      <div id="gas-code-panel" style="display: none; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-hover); border: 1px solid var(--border-color);">
+        <div style="font-size: 11.5px; color: var(--text-secondary); line-height: 1.45;">
+          <strong>Langkah 1x Setup di Google Drive:</strong><br>
+          1. Buka <a href="https://script.google.com" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 700;">script.google.com</a> → <strong>New Project</strong>.<br>
+          2. Ganti isi kode dengan skrip di bawah (ubah <code>FOLDER_ID</code> dengan ID folder Google Drive Anda).<br>
+          3. Klik <strong>Deploy → New deployment → Web app</strong> → Execute as: <strong>Me</strong>, Who has access: <strong>Anyone</strong> → Salin URL <code>/exec</code> ke kolom di atas.
+        </div>
+        <textarea id="gas-template-code" class="field-textarea" readonly="" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; min-height: 145px; white-space: pre;">const FOLDER_ID = 'GANTI_DENGAN_ID_FOLDER_GOOGLE_DRIVE_ANDA';
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || 'list';
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+  if (action === 'get') {
+    const fileId = e.parameter.fileId;
+    const token = e.parameter.token;
+    let file = null;
+    if (fileId) {
+      file = DriveApp.getFileById(fileId);
+    } else if (token) {
+      const files = folder.getFilesByType(MimeType.PLAIN_TEXT);
+      const all = folder.getFiles();
+      while (all.hasNext()) {
+        const f = all.next();
+        if (f.getName().endsWith('.json')) {
+          const txt = f.getBlob().getDataAsString();
+          if (txt.indexOf('"editToken":"' + token + '"') !== -1 || txt.indexOf('"editToken": "' + token + '"') !== -1) {
+            file = f;
+            break;
+          }
+        }
+      }
+    }
+    if (!file) return jsonOut({ ok: false, error: 'File tidak ditemukan' });
+    return jsonOut({
+      ok: true,
+      fileId: file.getId(),
+      fileName: file.getName(),
+      data: JSON.parse(file.getBlob().getDataAsString())
+    });
+  }
+  const list = [];
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    if (f.getName().toLowerCase().endsWith('.json')) {
+      list.push({ id: f.getId(), name: f.getName(), updated: f.getLastUpdated().toISOString() });
+    }
+  }
+  return jsonOut({ ok: true, folderName: folder.getName(), files: list });
+}
+
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents || '{}');
+  const folder = DriveApp.getFolderById(FOLDER_ID);
+  const fileName = body.fileName || 'peta-pikiran.json';
+  const content = JSON.stringify(body.payload, null, 2);
+  let file;
+  if (body.fileId) {
+    try {
+      file = DriveApp.getFileById(body.fileId);
+      file.setName(fileName);
+      file.setContent(content);
+    } catch (_) { file = null; }
+  }
+  if (!file) {
+    const existing = folder.getFilesByName(fileName);
+    if (existing.hasNext()) {
+      file = existing.next();
+      file.setContent(content);
+    } else {
+      file = folder.createFile(fileName, content, MimeType.PLAIN_TEXT);
+    }
+  }
+  return jsonOut({ ok: true, fileId: file.getId(), fileName: file.getName() });
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+        <div style="display: flex; justify-content: flex-end;">
+          <button type="button" class="btn btn-primary" id="btn-copy-gas-code" style="padding: 5px 10px; font-size: 11.5px;">Salin Kode Apps Script</button>
+        </div>
+      </div>
+
+      <!-- Status Koneksi & Daftar File JSON di Folder Google Drive -->
       <div class="drive-folder-box" id="gdrive-status-box">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <strong>Folder Sinkronisasi JSON:</strong>
-          <span id="gdrive-folder-name" style="color: var(--success); font-weight: 700;">Siap (Mode Tanpa OAuth)</span>
+          <strong>Status Google Drive:</strong>
+          <span id="gdrive-folder-name" style="color: var(--success); font-weight: 700;">Belum terhubung</span>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span>Nama File Proyek:</span>
+          <span>File Aktif di Drive:</span>
           <span id="gdrive-file-name" style="font-weight: 600;">peta-pikiran.json</span>
         </div>
       </div>
 
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button type="button" class="btn btn-primary" id="btn-gdrive-link-local-folder" style="flex: 1;">
-          Pilih Folder Sinkron (Auto-Update JSON)
-        </button>
-        <button type="button" class="btn" id="btn-gdrive-save-now">
-          Simpan / Unduh JSON
-        </button>
+      <!-- Daftar File JSON di Folder Google Drive -->
+      <div class="field-group" id="gdrive-folder-files-group" style="display: none;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <label class="field-label">Daftar File JSON di Folder Google Drive</label>
+          <button type="button" class="btn" id="btn-gdrive-refresh-list" style="padding: 2px 8px; font-size: 11px;">Segarkan</button>
+        </div>
+        <div class="drive-file-list" id="gdrive-file-list"></div>
       </div>
 
-      <div class="divider-h"></div>
-
-      <!-- Muat File JSON dari Tautan Share Google Drive Publik -->
-      <div class="field-group">
-        <label class="field-label" for="gdrive-file-url">Muat dari Tautan File JSON Google Drive</label>
-        <div style="display: flex; gap: 6px;">
-          <input type="url" id="gdrive-file-url" class="field-input" placeholder="https://drive.google.com/file/d/.../view">
-          <button type="button" class="btn" id="btn-gdrive-load-url">Muat JSON</button>
-        </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-primary" id="btn-gdrive-save-now" style="flex: 1;">
+          Simpan / Perbarui File JSON di Drive
+        </button>
+        <button type="button" class="btn" id="btn-gdrive-save-as-new">
+          Simpan Sebagai File Baru
+        </button>
       </div>
 
       <div class="divider-h"></div>
@@ -1352,15 +1438,15 @@
       <div class="field-group">
         <label class="field-label">Tautan Berbagi Akses Edit Bersama (<code>?edit=token</code>)</label>
         <div style="display: flex; gap: 6px;">
-          <input type="text" id="gdrive-share-url" class="field-input" readonly="" placeholder="Klik Buat Tautan Edit untuk menghasilkan URL ?edit=...">
+          <input type="text" id="gdrive-share-url" class="field-input" readonly="" placeholder="Hubungkan Web App URL untuk membagikan akses edit bersama">
           <button type="button" class="btn btn-primary" id="btn-gdrive-copy-link">Salin URL</button>
         </div>
         <div style="display: flex; gap: 8px; margin-top: 4px; align-items: center; justify-content: space-between;">
           <span style="font-size: 11px; color: var(--text-secondary);">
-            Bagikan tautan dengan <code>?edit=...</code> agar siapa pun dapat langsung membuka &amp; mengedit proyek.
+            Membawa parameter <code>?edit=...</code> &amp; endpoint Drive agar rekan dapat langsung mengedit file JSON yang sama.
           </span>
           <button type="button" class="btn" id="btn-gdrive-gen-link" style="padding: 5px 10px; font-size: 11.5px;">
-            Buat Token Baru
+            Token Baru
           </button>
         </div>
       </div>
@@ -1392,16 +1478,17 @@
       const THEME_KEY = 'petapikiran_theme_v1';
       const GDRIVE_CONFIG_KEY = 'petapikiran_gdrive_cfg_v1';
 
-      // State Integrasi Folder Google Drive (Tanpa OAuth) & Tautan Kolaborasi (?edit=token)
+      // State Integrasi Folder Google Drive via Google Apps Script Web App & Tautan (?edit=token)
       const driveState = {
-        folderUrl: 'https://drive.google.com/drive/my-drive',
-        fileUrl: '',
-        folderHandle: null,
-        fileHandle: null,
+        gasUrl: '',
         folderName: '',
+        fileId: '',
         fileName: '',
+        files: [],
         editToken: '',
+        isConnected: false,
         isCollabSession: false,
+        isSyncing: false,
         syncTimer: null
       };
 
@@ -2174,8 +2261,8 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
           if (showIndicator) {
             saveDotEl.style.background = 'var(--success)';
-            saveTextEl.textContent = driveState.fileHandle
-              ? `Tersimpan otomatis ke folder "${driveState.folderName}" (${driveState.fileName})`
+            saveTextEl.textContent = driveState.isConnected
+              ? `Tersinkron ke Google Drive (${driveState.fileName || 'peta-pikiran.json'})`
               : 'Tersimpan otomatis di cache browser';
           }
           scheduleGoogleDriveSync();
@@ -2187,7 +2274,7 @@
       }
 
       // ========================================================================
-      // INTEGRASI FOLDER GOOGLE DRIVE (TANPA OAUTH) & BERBAGI AKSES (?edit=token)
+      // INTEGRASI FOLDER GOOGLE DRIVE (APPS SCRIPT BRIDGE) & KOLABORASI (?edit=)
       // ========================================================================
       function generateRandomEditToken(len = 24) {
         const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -2203,9 +2290,9 @@
       function persistDriveConfig() {
         try {
           localStorage.setItem(GDRIVE_CONFIG_KEY, JSON.stringify({
-            folderUrl: driveState.folderUrl,
-            fileUrl: driveState.fileUrl,
+            gasUrl: driveState.gasUrl,
             folderName: driveState.folderName,
+            fileId: driveState.fileId,
             fileName: driveState.fileName,
             editToken: driveState.editToken
           }));
@@ -2217,9 +2304,9 @@
           const raw = localStorage.getItem(GDRIVE_CONFIG_KEY);
           if (raw) {
             const cfg = JSON.parse(raw);
-            driveState.folderUrl = cfg.folderUrl || 'https://drive.google.com/drive/my-drive';
-            driveState.fileUrl = cfg.fileUrl || '';
+            driveState.gasUrl = cfg.gasUrl || '';
             driveState.folderName = cfg.folderName || '';
+            driveState.fileId = cfg.fileId || '';
             driveState.fileName = cfg.fileName || '';
             driveState.editToken = cfg.editToken || '';
           }
@@ -2232,6 +2319,12 @@
         }
         const url = new URL(window.location.href);
         url.searchParams.set('edit', driveState.editToken);
+        if (driveState.gasUrl) {
+          url.searchParams.set('gas', driveState.gasUrl);
+        }
+        if (driveState.fileId) {
+          url.searchParams.set('fileId', driveState.fileId);
+        }
         return url.toString();
       }
 
@@ -2246,20 +2339,39 @@
         return shareUrl;
       }
 
-      function initCollaborationFromUrl() {
+      async function initCollaborationFromUrl() {
         loadDriveConfig();
         const params = new URLSearchParams(window.location.search);
         const urlEditToken = params.get('edit');
-        const urlDriveFile = params.get('driveFile');
+        const urlGas = params.get('gas');
+        const urlFileId = params.get('fileId');
 
+        if (urlGas) {
+          driveState.gasUrl = urlGas;
+        }
+        if (urlFileId) {
+          driveState.fileId = urlFileId;
+        }
         if (urlEditToken) {
           driveState.editToken = urlEditToken;
           driveState.isCollabSession = true;
+          const btnLabel = document.getElementById('gdrive-btn-label');
+          if (btnLabel) btnLabel.textContent = 'Edit Bersama';
+        }
 
-          // Muat sesi kolaborasi bersama berdasarkan token ?edit=... jika tersedia di cache bersama
-          const sharedCacheKey = `petapikiran_collab_${urlEditToken}`;
+        persistDriveConfig();
+        updateDriveModalUI();
+
+        if (driveState.gasUrl) {
+          if (urlFileId || urlEditToken) {
+            await loadFileFromGasDrive({ fileId: urlFileId, token: urlEditToken });
+          } else {
+            await refreshGasDriveFileList(false);
+          }
+        } else if (urlEditToken) {
+          // Fallback cache lokal bila belum ada endpoint Apps Script
           try {
-            const sharedRaw = localStorage.getItem(sharedCacheKey);
+            const sharedRaw = localStorage.getItem(`petapikiran_collab_${urlEditToken}`);
             if (sharedRaw) {
               const parsed = JSON.parse(sharedRaw);
               if (parsed && parsed.nodes && parsed.nodes.root) {
@@ -2271,200 +2383,236 @@
               }
             }
           } catch (_) {}
-
-          persistDriveConfig();
-          const btnLabel = document.getElementById('gdrive-btn-label');
-          if (btnLabel) btnLabel.textContent = 'Edit Bersama';
-          showToast('Akses edit JSON bersama aktif (?edit=' + urlEditToken.slice(0, 8) + '...)');
         }
-
-        if (urlDriveFile) {
-          loadJsonFromGoogleDriveShareUrl(urlDriveFile);
-        }
-
-        // Sinkronisasi real-time antar tab/jendela dengan parameter ?edit=token yang sama
-        window.addEventListener('storage', e => {
-          if (!driveState.editToken) return;
-          const sharedKey = `petapikiran_collab_${driveState.editToken}`;
-          if (e.key === sharedKey && e.newValue) {
-            try {
-              const incoming = JSON.parse(e.newValue);
-              if (incoming && incoming.nodes && incoming.nodes.root) {
-                state.title = incoming.title || state.title;
-                state.nodes = incoming.nodes;
-                titleInputEl.value = state.title;
-                normalizeAllSiblingOrders();
-                renderAll();
-                saveTextEl.textContent = 'Diperbarui dari kolaborator (?edit=token)';
-              }
-            } catch (_) {}
-          }
-        });
       }
 
       function updateDriveModalUI() {
-        const folderUrlInput = document.getElementById('gdrive-folder-url');
-        const fileUrlInput = document.getElementById('gdrive-file-url');
+        const gasInput = document.getElementById('gdrive-gas-url');
         const folderNameEl = document.getElementById('gdrive-folder-name');
         const fileNameEl = document.getElementById('gdrive-file-name');
         const shareInput = document.getElementById('gdrive-share-url');
+        const btnLabel = document.getElementById('gdrive-btn-label');
 
-        if (folderUrlInput && !folderUrlInput.value && driveState.folderUrl) {
-          folderUrlInput.value = driveState.folderUrl;
-        }
-        if (fileUrlInput && !fileUrlInput.value && driveState.fileUrl) {
-          fileUrlInput.value = driveState.fileUrl;
+        if (gasInput && !gasInput.value && driveState.gasUrl) {
+          gasInput.value = driveState.gasUrl;
         }
 
         const safeFileName = ((state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')) + '.json';
         if (folderNameEl) {
-          folderNameEl.textContent = driveState.folderHandle
-            ? `Terhubung: ${driveState.folderName}`
-            : 'Siap (Mode Tanpa OAuth)';
+          if (driveState.isConnected) {
+            folderNameEl.style.color = 'var(--success)';
+            folderNameEl.textContent = `Terhubung: ${driveState.folderName || 'Folder Drive'}`;
+          } else if (driveState.gasUrl) {
+            folderNameEl.style.color = 'var(--accent)';
+            folderNameEl.textContent = 'Menghubungkan...';
+          } else {
+            folderNameEl.style.color = 'var(--text-secondary)';
+            folderNameEl.textContent = 'Belum terhubung';
+          }
         }
+
         if (fileNameEl) {
           fileNameEl.textContent = driveState.fileName || safeFileName;
         }
         if (shareInput) {
           shareInput.value = buildShareEditUrl();
         }
+        if (btnLabel && driveState.isConnected) {
+          btnLabel.textContent = driveState.isCollabSession ? 'Edit Bersama (Aktif)' : 'Drive Terhubung';
+        }
       }
 
-      async function linkLocalDriveSyncFolder() {
-        if (typeof window.showDirectoryPicker !== 'function') {
-          showToast('Browser Anda mendukung simpan langsung: gunakan tombol Simpan / Unduh JSON ke folder Google Drive');
-          exportToJson();
-          return;
+      async function refreshGasDriveFileList(notify = true) {
+        if (!driveState.gasUrl) {
+          if (notify) showToast('Masukkan URL Web App Google Apps Script (/exec) terlebih dahulu');
+          return false;
+        }
+
+        const listGroup = document.getElementById('gdrive-folder-files-group');
+        const listEl = document.getElementById('gdrive-file-list');
+        if (listGroup && listEl) {
+          listGroup.style.display = 'flex';
+          listEl.innerHTML = '<div class="drive-file-item">Memuat daftar file JSON dari folder Google Drive...</div>';
         }
 
         try {
-          const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-          driveState.folderHandle = dirHandle;
-          driveState.folderName = dirHandle.name;
-          const safeFileName = ((state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')) + '.json';
-          driveState.fileName = safeFileName;
-          driveState.fileHandle = await dirHandle.getFileHandle(safeFileName, { create: true });
+          const url = new URL(driveState.gasUrl);
+          url.searchParams.set('action', 'list');
+          const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+          const data = await res.json();
 
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || 'Respons Apps Script tidak valid');
+          }
+
+          driveState.isConnected = true;
+          driveState.folderName = data.folderName || 'Folder Google Drive';
+          driveState.files = Array.isArray(data.files) ? data.files : [];
           persistDriveConfig();
           updateDriveModalUI();
-          await saveJsonToGoogleDrive(true);
-        } catch (err) {
-          if (err && err.name !== 'AbortError') {
-            showToast('Tidak dapat membuka pemilih folder: ' + err.message);
-          }
-        }
-      }
 
-      function extractGoogleDriveFileId(rawUrl) {
-        if (!rawUrl) return '';
-        const trimmed = rawUrl.trim();
-        const m1 = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-        if (m1) return m1[1];
-        const m2 = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-        if (m2) return m2[1];
-        if (/^[a-zA-Z0-9_-]{20,}$/.test(trimmed)) return trimmed;
-        return '';
-      }
-
-      async function loadJsonFromGoogleDriveShareUrl(inputUrl) {
-        const fileId = extractGoogleDriveFileId(inputUrl);
-        if (!fileId) {
-          showToast('Masukkan tautan file JSON Google Drive yang valid');
-          return;
-        }
-
-        driveState.fileUrl = inputUrl.trim();
-        persistDriveConfig();
-        showToast('Mengambil file JSON dari Google Drive...');
-
-        const directUrls = [
-          `https://drive.google.com/uc?export=download&id=${fileId}`,
-          `https://docs.google.com/uc?export=download&id=${fileId}`
-        ];
-
-        for (const fetchUrl of directUrls) {
-          try {
-            const res = await fetch(fetchUrl);
-            if (!res.ok) continue;
-            const parsed = await res.json();
-            if (parsed && parsed.nodes && parsed.nodes.root) {
-              pushHistory();
-              state.title = parsed.title || 'Peta Pikiran Drive';
-              state.nodes = parsed.nodes;
-              state.selectedId = 'root';
-              if (parsed.editToken) {
-                driveState.editToken = parsed.editToken;
-              }
-              titleInputEl.value = state.title;
-              normalizeAllSiblingOrders();
-              applyEditTokenToCurrentUrl();
-              updateDriveModalUI();
-              saveToStorage(false);
-              renderAll();
-              fitToScreen(true);
-              showToast('File JSON dari Google Drive berhasil dimuat!');
-              return;
+          if (listEl) {
+            listEl.innerHTML = '';
+            if (driveState.files.length === 0) {
+              listEl.innerHTML = '<div class="drive-file-item" style="color: var(--text-secondary);">Folder masih kosong. Klik "Simpan / Perbarui File JSON di Drive" untuk membuat file pertama.</div>';
+            } else {
+              driveState.files.forEach(f => {
+                const item = document.createElement('div');
+                item.className = 'drive-file-item' + (f.id === driveState.fileId ? ' active' : '');
+                const dateLabel = f.updated ? new Date(f.updated).toLocaleDateString('id-ID') : '';
+                item.innerHTML = `<span>📄 ${f.name}</span><span style="font-size:11px; opacity:0.8;">${dateLabel} • Buka</span>`;
+                item.addEventListener('click', () => loadFileFromGasDrive({ fileId: f.id }));
+                listEl.appendChild(item);
+              });
             }
-          } catch (_) {}
-        }
+          }
 
-        showToast('Pastikan akses file Drive diatur ke "Siapa saja yang memiliki link" atau gunakan Import JSON');
+          if (notify) {
+            showToast(`Terhubung ke folder "${driveState.folderName}" (${driveState.files.length} file JSON)`);
+          }
+          return true;
+        } catch (err) {
+          driveState.isConnected = false;
+          updateDriveModalUI();
+          if (listEl) {
+            listEl.innerHTML = `<div class="drive-file-item" style="color: var(--danger);">Gagal terhubung: ${err.message}. Pastikan Deploy Web App diatur ke "Anyone".</div>`;
+          }
+          if (notify) showToast('Gagal terhubung ke Google Apps Script: ' + err.message);
+          return false;
+        }
       }
 
-      async function saveJsonToGoogleDrive(notify = false) {
+      async function loadFileFromGasDrive({ fileId = '', token = '' } = {}) {
+        if (!driveState.gasUrl) return false;
+        showToast('Memuat file JSON dari folder Google Drive...');
+
+        try {
+          const url = new URL(driveState.gasUrl);
+          url.searchParams.set('action', 'get');
+          if (fileId) url.searchParams.set('fileId', fileId);
+          if (token) url.searchParams.set('token', token);
+
+          const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+          const result = await res.json();
+
+          if (!result || !result.ok || !result.data || !result.data.nodes || !result.data.nodes.root) {
+            throw new Error((result && result.error) || 'File JSON tidak ditemukan di folder Drive');
+          }
+
+          pushHistory();
+          driveState.isConnected = true;
+          driveState.fileId = result.fileId || fileId;
+          driveState.fileName = result.fileName || driveState.fileName;
+          if (result.data.editToken) {
+            driveState.editToken = result.data.editToken;
+          }
+
+          state.title = result.data.title || driveState.fileName.replace(/\.json$/i, '') || 'Peta Pikiran Drive';
+          state.nodes = result.data.nodes;
+          state.selectedId = 'root';
+
+          titleInputEl.value = state.title;
+          normalizeAllSiblingOrders();
+          applyEditTokenToCurrentUrl();
+          persistDriveConfig();
+          updateDriveModalUI();
+          saveToStorage(false);
+          renderAll();
+          fitToScreen(true);
+
+          saveTextEl.textContent = `Tersinkron ke Google Drive (${driveState.fileName})`;
+          showToast(`Berhasil membuka "${driveState.fileName}" dari Google Drive!`);
+          await refreshGasDriveFileList(false);
+          return true;
+        } catch (err) {
+          showToast('Info Drive: ' + err.message);
+          return false;
+        }
+      }
+
+      async function saveJsonToGoogleDrive(notify = false, forceNewFile = false) {
         if (!driveState.editToken) {
           driveState.editToken = generateRandomEditToken(24);
         }
 
         const safeFileName = ((state.title || 'peta-pikiran').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')) + '.json';
-        const jsonPayload = JSON.stringify({
+        const payloadObj = {
           app: 'PetaPikiran Studio',
           version: '1.0',
           editToken: driveState.editToken,
           updatedAt: new Date().toISOString(),
           title: state.title,
           nodes: state.nodes
-        }, null, 2);
+        };
 
-        // Simpan ke cache bersama berdasarkan token ?edit=...
         try {
-          localStorage.setItem(`petapikiran_collab_${driveState.editToken}`, jsonPayload);
+          localStorage.setItem(`petapikiran_collab_${driveState.editToken}`, JSON.stringify(payloadObj));
         } catch (_) {}
 
-        // Jika folder sinkron (misal folder Google Drive Desktop) terhubung, tulis langsung ke file .json
-        if (driveState.folderHandle) {
-          try {
-            if (!driveState.fileHandle || driveState.fileName !== safeFileName) {
-              driveState.fileName = safeFileName;
-              driveState.fileHandle = await driveState.folderHandle.getFileHandle(safeFileName, { create: true });
-            }
-            const writable = await driveState.fileHandle.createWritable();
-            await writable.write(jsonPayload);
-            await writable.close();
-            persistDriveConfig();
-            updateDriveModalUI();
-            if (notify) {
-              showToast(`File "${safeFileName}" otomatis tersimpan & terbarui di folder "${driveState.folderName}"!`);
-            }
-            return;
-          } catch (err) {
-            console.error('Gagal menulis ke folder sinkron:', err);
+        if (!driveState.gasUrl) {
+          if (notify) {
+            showToast('Masukkan & hubungkan URL Web App Google Apps Script (/exec) terlebih dahulu');
           }
+          return false;
         }
 
-        if (notify) {
-          exportToJson();
-          const folderTarget = driveState.folderUrl || 'https://drive.google.com/drive/my-drive';
-          window.open(folderTarget, '_blank', 'noopener,noreferrer');
-          showToast('File JSON diunduh & folder Google Drive dibuka untuk penyimpanan');
+        if (driveState.isSyncing) return false;
+        driveState.isSyncing = true;
+        if (saveTextEl) saveTextEl.textContent = 'Menyimpan perubahan ke Google Drive...';
+
+        try {
+          const targetFileId = forceNewFile ? '' : (driveState.fileId || '');
+          const targetFileName = forceNewFile
+            ? `${safeFileName.replace(/\.json$/i, '')}-${Date.now().toString(36)}.json`
+            : (driveState.fileName || safeFileName);
+
+          const res = await fetch(driveState.gasUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              fileId: targetFileId,
+              fileName: targetFileName,
+              payload: payloadObj
+            })
+          });
+
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || 'Gagal menyimpan ke folder Google Drive');
+          }
+
+          driveState.isConnected = true;
+          driveState.fileId = data.fileId;
+          driveState.fileName = data.fileName || targetFileName;
+          applyEditTokenToCurrentUrl();
+          persistDriveConfig();
+          updateDriveModalUI();
+
+          if (saveTextEl) {
+            saveTextEl.textContent = `Tersinkron ke Google Drive (${driveState.fileName})`;
+          }
+          if (notify) {
+            showToast(`File "${driveState.fileName}" berhasil disimpan di folder Google Drive!`);
+            await refreshGasDriveFileList(false);
+          }
+          return true;
+        } catch (err) {
+          console.error('Gagal sync ke Google Apps Script:', err);
+          if (saveTextEl) saveTextEl.textContent = 'Gagal sinkron ke Drive (tersimpan di cache lokal)';
+          if (notify) showToast('Gagal menyimpan ke Drive: ' + err.message);
+          return false;
+        } finally {
+          driveState.isSyncing = false;
         }
       }
 
       function scheduleGoogleDriveSync() {
+        if (!driveState.gasUrl || !driveState.isConnected) return;
         if (driveState.syncTimer) clearTimeout(driveState.syncTimer);
         driveState.syncTimer = setTimeout(() => {
-          saveJsonToGoogleDrive(false);
-        }, 700);
+          saveJsonToGoogleDrive(false, false);
+        }, 1200);
       }
 
       function loadFromStorage() {
@@ -4328,38 +4476,79 @@
           saveToStorage();
         });
 
-        // Pencarian real-time
-        // Integrasi Folder Google Drive (Tanpa OAuth) & Tautan Kolaborasi (?edit=token)
+        // Pencarian topik
+        searchInputEl.addEventListener('input', () => {
+          state.searchQuery = searchInputEl.value;
+          renderNodes();
+        });
+
+        // Undo / Redo & Tema
+        document.getElementById('btn-undo').addEventListener('click', undo);
+        document.getElementById('btn-redo').addEventListener('click', redo);
+        document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+
+        // Export JSON, Word (.docx), Excel (.xlsx), dan PDF
+        document.getElementById('btn-export-json').addEventListener('click', exportToJson);
+        document.getElementById('btn-export-word').addEventListener('click', exportToWord);
+        document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
+        document.getElementById('btn-export-pdf').addEventListener('click', exportToPdf);
+
+        // Integrasi Folder Google Drive (Apps Script Bridge) & Tautan Kolaborasi (?edit=token)
         const gdriveModal = document.getElementById('gdrive-modal');
         document.getElementById('btn-gdrive-open').addEventListener('click', () => {
           applyEditTokenToCurrentUrl();
           updateDriveModalUI();
           gdriveModal.classList.add('open');
+          if (driveState.gasUrl) {
+            refreshGasDriveFileList(false);
+          }
         });
         document.getElementById('gdrive-modal-close').addEventListener('click', () => {
           gdriveModal.classList.remove('open');
         });
-        document.getElementById('gdrive-folder-url').addEventListener('change', e => {
-          driveState.folderUrl = e.target.value.trim() || 'https://drive.google.com/drive/my-drive';
+        document.getElementById('btn-toggle-gas-code').addEventListener('click', () => {
+          const panel = document.getElementById('gas-code-panel');
+          const isHidden = panel.style.display === 'none';
+          panel.style.display = isHidden ? 'flex' : 'none';
+          document.getElementById('btn-toggle-gas-code').textContent = isHidden ? 'Sembunyikan Kode' : 'Lihat Kode Script';
+        });
+        document.getElementById('btn-copy-gas-code').addEventListener('click', () => {
+          const codeArea = document.getElementById('gas-template-code');
+          codeArea.select();
+          codeArea.setSelectionRange(0, 99999);
+          try {
+            document.execCommand('copy');
+            showToast('Kode Google Apps Script disalin ke clipboard!');
+          } catch (_) {
+            showToast('Gagal menyalin kode');
+          }
+        });
+        document.getElementById('btn-gdrive-connect-gas').addEventListener('click', async () => {
+          const rawUrl = document.getElementById('gdrive-gas-url').value.trim();
+          if (!rawUrl || !rawUrl.includes('script.google.com')) {
+            showToast('Masukkan URL Web App Google Apps Script (https://script.google.com/macros/s/.../exec)');
+            return;
+          }
+          driveState.gasUrl = rawUrl;
           persistDriveConfig();
+          updateDriveModalUI();
+          await refreshGasDriveFileList(true);
         });
-        document.getElementById('btn-gdrive-open-folder').addEventListener('click', () => {
-          const inputVal = document.getElementById('gdrive-folder-url').value.trim();
-          const targetUrl = inputVal || driveState.folderUrl || 'https://drive.google.com/drive/my-drive';
-          driveState.folderUrl = targetUrl;
-          persistDriveConfig();
-          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        document.getElementById('btn-gdrive-refresh-list').addEventListener('click', () => {
+          refreshGasDriveFileList(true);
         });
-        document.getElementById('btn-gdrive-link-local-folder').addEventListener('click', linkLocalDriveSyncFolder);
-        document.getElementById('btn-gdrive-save-now').addEventListener('click', () => saveJsonToGoogleDrive(true));
-        document.getElementById('btn-gdrive-load-url').addEventListener('click', () => {
-          const fileUrl = document.getElementById('gdrive-file-url').value.trim();
-          loadJsonFromGoogleDriveShareUrl(fileUrl);
+        document.getElementById('btn-gdrive-save-now').addEventListener('click', () => {
+          saveJsonToGoogleDrive(true, false);
         });
-        document.getElementById('btn-gdrive-gen-link').addEventListener('click', () => {
+        document.getElementById('btn-gdrive-save-as-new').addEventListener('click', () => {
+          saveJsonToGoogleDrive(true, true);
+        });
+        document.getElementById('btn-gdrive-gen-link').addEventListener('click', async () => {
           driveState.editToken = generateRandomEditToken(24);
           applyEditTokenToCurrentUrl();
-          saveJsonToGoogleDrive(false);
+          if (driveState.gasUrl) {
+            await saveJsonToGoogleDrive(false, false);
+          }
           showToast('Tautan edit bersama (?edit=...) diperbarui!');
         });
         document.getElementById('btn-gdrive-copy-link').addEventListener('click', () => {
