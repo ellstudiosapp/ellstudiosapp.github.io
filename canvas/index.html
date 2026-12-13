@@ -1,0 +1,3048 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>MathCanvas Studio Pro — Infinite Canvas Matematika & Geometri</title>
+<style>
+  :root {
+    --bg-app: #f1f5f9;
+    --bg-panel: #ffffff;
+    --bg-panel-hover: #e2e8f0;
+    --border-color: #cbd5e1;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --accent: #0284c7;
+    --accent-glow: rgba(2, 132, 199, 0.16);
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --canvas-bg: #ffffff;
+    --grid-color: rgba(15, 23, 42, 0.09);
+    --grid-major: rgba(2, 132, 199, 0.22);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  body.dark-theme {
+    --bg-app: #0f172a;
+    --bg-panel: #1e293b;
+    --bg-panel-hover: #334155;
+    --border-color: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --canvas-bg: #0b1120;
+    --grid-color: rgba(148, 163, 184, 0.14);
+    --grid-major: rgba(56, 189, 248, 0.24);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-app);
+    color: var(--text-main);
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    overscroll-behavior: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOP NAVBAR */
+  header {
+    min-height: 48px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    z-index: 25;
+    gap: 6px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .brand span.badge {
+    font-size: 9px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--accent);
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 0;
+  }
+  .top-actions::-webkit-scrollbar { display: none; }
+
+  button, select, input {
+    font-family: inherit;
+    color: var(--text-main);
+  }
+
+  .btn {
+    background: var(--bg-app);
+    border: 1px solid var(--border-color);
+    padding: 6px 10px;
+    min-height: 34px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover { background: var(--bg-panel-hover); border-color: var(--accent); }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn.warning:hover { background: var(--warning); color: #fff; border-color: var(--warning); font-weight: 600; }
+  .btn.success { background: var(--success); color: #fff; border-color: var(--success); font-weight: 600; }
+
+  .divider-v {
+    width: 1px;
+    height: 22px;
+    background: var(--border-color);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  /* MAIN WORKSPACE */
+  .workspace {
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* LEFT TOOLBAR (DESKTOP) -> BOTTOM DOCK (MOBILE) */
+  .toolbar-left {
+    width: 56px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    gap: 6px;
+    z-index: 22;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .toolbar-left::-webkit-scrollbar { display: none; }
+
+  .tool-btn {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: 0.15s;
+    flex-shrink: 0;
+  }
+
+  .tool-btn:hover { background: var(--bg-panel-hover); }
+  .tool-btn:active { transform: scale(0.92); }
+  .tool-btn.active {
+    background: var(--accent-glow);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tool-btn::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 52px;
+    background: #0f172a;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    border: 1px solid var(--border-color);
+    z-index: 100;
+  }
+  @media (hover: hover) {
+    .tool-btn:hover::after { opacity: 1; }
+  }
+
+  /* CANVAS CONTAINER */
+  .canvas-stage {
+    flex: 1;
+    position: relative;
+    background: var(--canvas-bg);
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  canvas.viewport-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  #mainCanvas { z-index: 2; }
+  #overlayCanvas { z-index: 5; }
+
+  /* FLOATING PROPERTIES BAR */
+  .prop-bar {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 18;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+    max-width: 96%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .prop-bar::-webkit-scrollbar { display: none; }
+
+  .color-swatch {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border-color);
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .color-swatch:hover { transform: scale(1.12); }
+  .color-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+
+  input[type="color"] {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  input[type="range"] {
+    width: 70px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .prop-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  /* RIGHT SIDEBAR (DESKTOP) -> BOTTOM SHEET DRAWER (MOBILE) */
+  .sidebar-right {
+    width: 345px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    z-index: 30;
+    transition: transform 0.25s ease, width 0.2s ease;
+  }
+
+  .sidebar-right.collapsed {
+    width: 0;
+    overflow: hidden;
+    border: none;
+  }
+
+  .mobile-drawer-header {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-app);
+  }
+
+  .drawer-handle {
+    width: 38px;
+    height: 4px;
+    background: var(--border-color);
+    border-radius: 4px;
+    margin: 0 auto;
+  }
+
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-panel);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 4px;
+    min-height: 40px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  .tab-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-content.active { display: flex; }
+
+  .card {
+    background: var(--bg-app);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .input-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  .text-input {
+    flex: 1;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 14px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .text-input:focus { border-color: var(--accent); }
+
+  /* SYMBOL GRID */
+  .symbol-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+  }
+
+  .sym-btn {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 0;
+    font-size: 15px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .sym-btn:active, .sym-btn:hover { background: var(--accent); color: #fff; }
+
+  /* 3D & 2D GEOMETRY PRESETS */
+  .geo-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .geo-btn {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 9px 4px;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    line-height: 1.15;
+  }
+  .geo-btn:active, .geo-btn:hover { border-color: var(--accent); background: var(--bg-panel-hover); }
+
+  /* GEOMETRY INSPECTOR */
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .output-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text-main);
+  }
+  .output-box strong { color: var(--accent); }
+
+  /* CALCULATOR */
+  .calc-display {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: right;
+    font-family: 'Consolas', monospace;
+  }
+  .calc-expr { font-size: 12px; color: var(--text-muted); min-height: 16px; }
+  .calc-res { font-size: 20px; font-weight: 700; color: var(--accent); word-break: break-all; }
+
+  .calc-keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .calc-keys button {
+    padding: 10px 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .calc-keys button:active, .calc-keys button:hover { background: var(--bg-panel-hover); }
+
+  /* LAYERS LIST */
+  .layer-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .layer-item.active { border-color: var(--accent); background: var(--accent-glow); }
+  .layer-controls { display: flex; gap: 6px; }
+
+  /* FLOATING TEXT INPUT ON CANVAS */
+  #canvasTextEditor {
+    position: absolute;
+    display: none;
+    z-index: 35;
+    background: var(--bg-panel);
+    border: 2px dashed var(--accent);
+    color: var(--text-main);
+    padding: 8px 10px;
+    font-size: 16px;
+    border-radius: 8px;
+    min-width: 170px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  }
+
+  /* FLOATING MOBILE QUICK LAB BUTTON */
+  .mobile-fab-lab {
+    display: none;
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    z-index: 20;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.4);
+    cursor: pointer;
+    align-items: center;
+    gap: 6px;
+  }
+  .mobile-fab-lab:active { transform: scale(0.95); }
+
+  /* STATUS BAR */
+  footer {
+    height: 24px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-color);
+    padding: 0 10px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 20;
+  }
+
+  .status-group { display: flex; gap: 10px; align-items: center; }
+
+  .func-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-panel);
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    border-left: 4px solid var(--accent);
+  }
+
+  /* === RESPONSIVE SMARTPHONE & TABLET LAYOUT === */
+  @media (max-width: 768px) {
+    .brand span.title-text { display: none; }
+    .brand::before { content: "∞ MathCanvas"; }
+
+    .workspace {
+      flex-direction: column;
+    }
+
+    .toolbar-left {
+      order: 3;
+      width: 100%;
+      height: calc(56px + var(--safe-bottom));
+      padding: 6px 8px calc(6px + var(--safe-bottom)) 8px;
+      flex-direction: row;
+      border-right: none;
+      border-top: 1px solid var(--border-color);
+      overflow-x: auto;
+      overflow-y: hidden;
+      justify-content: flex-start;
+    }
+
+    .toolbar-left .tool-divider {
+      width: 1px !important;
+      height: 26px !important;
+      flex-shrink: 0;
+    }
+
+    .canvas-stage {
+      order: 1;
+      flex: 1;
+    }
+
+    .prop-bar {
+      top: 6px;
+      padding: 4px 8px;
+      gap: 6px;
+      max-width: 97%;
+    }
+
+    input[type="range"] { width: 55px; }
+
+    .mobile-fab-lab {
+      display: inline-flex;
+    }
+
+    .sidebar-right {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 62dvh;
+      max-height: 540px;
+      border-left: none;
+      border-top: 2px solid var(--accent);
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.25);
+      transform: translateY(0);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .sidebar-right.collapsed {
+      width: 100%;
+      transform: translateY(105%);
+      pointer-events: none;
+    }
+
+    .mobile-drawer-header {
+      display: flex;
+    }
+
+    footer {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="title-text">∞ MathCanvas Studio</span>
+    <span class="badge">INFINITE</span>
+  </div>
+
+  <div class="top-actions">
+    <button class="btn" id="btnUndo" title="Ctrl+Z">↩️ Undo (<span id="undoCountNum">0</span>)</button>
+    <button class="btn" id="btnRedo" title="Ctrl+Y">↪️ (<span id="redoCountNum">0</span>)</button>
+    <div class="divider-v"></div>
+
+    <select class="btn" id="gridTypeSelect" title="Jenis Latar Belakang">
+      <option value="grid">Grid ∞</option>
+      <option value="cartesian">Kartesius ∞</option>
+      <option value="dots">Titik ∞</option>
+      <option value="iso">Isometrik ∞</option>
+      <option value="lined">Bergaris ∞</option>
+      <option value="blank">Polos ∞</option>
+    </select>
+
+    <button class="btn" id="btnSmartShape" title="Auto-rapikan bentuk">✨ Smart: ON</button>
+    <button class="btn" id="btnRuler" title="Penggaris Virtual">📏 Penggaris</button>
+    <button class="btn" id="btnTheme" title="Tema Terang/Gelap">🌓</button>
+
+    <div class="divider-v"></div>
+    <button class="btn" id="btnZoomOut">➖</button>
+    <span id="zoomLabel" style="font-size:11.5px; min-width:38px; text-align:center;">100%</span>
+    <button class="btn" id="btnZoomIn">➕</button>
+    <button class="btn" id="btnResetView" title="Kembali ke titik pusat (0,0)">🎯 Pusat</button>
+
+    <div class="divider-v"></div>
+    <button class="btn" id="btnSaveJson" title="Simpan JSON">💾 JSON</button>
+    <button class="btn" id="btnLoadJson" title="Buka JSON">📂</button>
+    <input type="file" id="fileJsonInput" accept=".json" style="display:none">
+    <button class="btn success" id="btnExportPng" title="Unduh PNG">🖼️ PNG</button>
+    <button class="btn danger" id="btnClearLayer" title="Bersihkan Lapisan">🗑️</button>
+    <button class="btn warning" id="btnClearCache" title="Hapus Cache">🧹 Cache</button>
+    <button class="btn" id="btnToggleSidebar">◫ Panel</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- TOOLBAR (KIRI DI DESKTOP, BAWAH DI SMARTPHONE) -->
+  <aside class="toolbar-left">
+    <button class="tool-btn" data-tool="select" data-tip="Pilih & Geser Objek Geometri (V)">👆</button>
+    <button class="tool-btn active" data-tool="pen" data-tip="Pena Kaligrafi Halus (P)">🖊️</button>
+    <button class="tool-btn" data-tool="pencil" data-tip="Pensil Sketsa (B)">✏️</button>
+    <button class="tool-btn" data-tool="highlighter" data-tip="Stabilo Transparan (H)">🖍️</button>
+    <button class="tool-btn" data-tool="eraser" data-tip="Penghapus Bebas (E)">🧽</button>
+    <div class="tool-divider" style="width:28px; height:1px; background:var(--border-color);"></div>
+    <button class="tool-btn" data-tool="line" data-tip="Garis Lurus (L)">📏</button>
+    <button class="tool-btn" data-tool="arrow" data-tip="Panah Vektor (A)">↗️</button>
+    <button class="tool-btn" data-tool="rect" data-tip="Persegi / Kotak (R)">⬜</button>
+    <button class="tool-btn" data-tool="circle" data-tip="Lingkaran / Elips (C)">⭕</button>
+    <button class="tool-btn" data-tool="triangle" data-tip="Segitiga (T)">🔺</button>
+    <div class="tool-divider" style="width:28px; height:1px; background:var(--border-color);"></div>
+    <button class="tool-btn" data-tool="text" data-tip="Teks & Rumus (X)">🔤</button>
+    <button class="tool-btn" data-tool="laser" data-tip="Laser Pointer Presentasi (Z)">🔴</button>
+    <button class="tool-btn" data-tool="pan" data-tip="Geser Kanvas Tanpa Batas (Klik Kanan / Space)">✋</button>
+  </aside>
+
+  <!-- INFINITE CANVAS AREA -->
+  <main class="canvas-stage" id="canvasStage">
+    <!-- FLOATING BRUSH OPTIONS -->
+    <div class="prop-bar">
+      <div style="display:flex; gap:5px; align-items:center;" id="paletteContainer"></div>
+      <input type="color" id="customColorPicker" value="#000000" title="Warna Kustom">
+      <div class="divider-v"></div>
+      <label class="prop-label">
+        Tebal: <input type="range" id="brushSize" min="1" max="40" value="3">
+        <span id="brushSizeVal" style="min-width:24px;">3px</span>
+      </label>
+      <label class="prop-label">
+        Opasitas: <input type="range" id="brushOpacity" min="10" max="100" value="100">
+        <span id="brushOpacityVal" style="min-width:28px;">100%</span>
+      </label>
+      <label class="prop-label" style="cursor:pointer;">
+        <input type="checkbox" id="fillShapeCheck"> Isi
+      </label>
+    </div>
+
+    <canvas id="mainCanvas" class="viewport-canvas"></canvas>
+    <canvas id="overlayCanvas" class="viewport-canvas"></canvas>
+
+    <!-- TOMBOL TERAPUNG KHUSUS SMARTPHONE UNTUK BUKA PANEL MATEMATIKA -->
+    <button class="mobile-fab-lab" id="btnMobileOpenLab">📐 Geometri & Lab</button>
+
+    <textarea id="canvasTextEditor" rows="2" placeholder="Ketik teks/rumus... (Enter untuk selesai)"></textarea>
+  </main>
+
+  <!-- RIGHT PANEL (BOTTOM SHEET DI SMARTPHONE) -->
+  <aside class="sidebar-right" id="sidebarRight">
+    <div class="mobile-drawer-header">
+      <span style="font-size:12px; font-weight:700; color:var(--accent);">📐 Laboratorium Matematika</span>
+      <div class="drawer-handle"></div>
+      <button class="btn" id="btnCloseMobileDrawer" style="padding:4px 10px; min-height:28px;">✕ Tutup</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tabGeo">📐 Geometri</button>
+      <button class="tab-btn" data-tab="tabGraph">📈 Grafik</button>
+      <button class="tab-btn" data-tab="tabCalc">🧮 Kalkulator</button>
+      <button class="tab-btn" data-tab="tabLayers">📚 Layer</button>
+    </div>
+
+    <!-- TAB 1: INTERACTIVE 2D & 3D GEOMETRY -->
+    <div class="tab-content active" id="tabGeo">
+      <div class="card" id="geoInspectorCard" style="border-color: var(--accent);">
+        <div class="card-title">
+          <span id="inspectorTitle">🔍 Inspektor Geometri</span>
+          <button class="btn danger" id="btnDeleteGeoObj" style="padding:3px 8px; min-height:26px; font-size:11px; display:none;">Hapus</button>
+        </div>
+        <div id="inspectorBody">
+          <p style="font-size:12px; color:var(--text-muted); line-height:1.4;">
+            Pilih bangun 2D/3D di bawah untuk dimasukkan ke kanvas tak terbatas. Anda bisa <strong>menggesernya bebas</strong> dan mengisi <strong>angka dimensi</strong> untuk output otomatis.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Bangun Datar (2 Dimensi)</span></div>
+        <div class="geo-grid">
+          <button class="geo-btn" data-shape="square">⬛<span>Persegi</span></button>
+          <button class="geo-btn" data-shape="rectangle">▭<span>Persegi Panjang</span></button>
+          <button class="geo-btn" data-shape="rightTriangle">📐<span>Segitiga Siku</span></button>
+          <button class="geo-btn" data-shape="equilateralTriangle">🔺<span>Sama Sisi</span></button>
+          <button class="geo-btn" data-shape="circle2d">⚪<span>Lingkaran</span></button>
+          <button class="geo-btn" data-shape="trapezoid">⏢<span>Trapesium</span></button>
+          <button class="geo-btn" data-shape="parallelogram">▱<span>Jajar Genjang</span></button>
+          <button class="geo-btn" data-shape="rhombus">💠<span>Belah Ketupat</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Bangun Ruang (3 Dimensi)</span></div>
+        <div class="geo-grid">
+          <button class="geo-btn" data-shape="cube">🧊<span>Kubus</span></button>
+          <button class="geo-btn" data-shape="cuboid">📦<span>Balok</span></button>
+          <button class="geo-btn" data-shape="cylinder">🛢️<span>Tabung</span></button>
+          <button class="geo-btn" data-shape="cone">🍦<span>Kerucut</span></button>
+          <button class="geo-btn" data-shape="pyramid">🏛️<span>Limas</span></button>
+          <button class="geo-btn" data-shape="prism">⛺<span>Prisma</span></button>
+          <button class="geo-btn" data-shape="sphere">🌐<span>Bola</span></button>
+          <button class="geo-btn" data-shape="hemisphere">🥣<span>1/2 Bola</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Sisipkan Simbol Matematika</span></div>
+        <div class="symbol-grid" id="symbolGrid"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: MATH GRAPH -->
+    <div class="tab-content" id="tabGraph">
+      <div class="card">
+        <div class="card-title">
+          <span>Plotter Fungsi f(x)</span>
+          <button class="btn" id="btnDrawAxes" style="padding:3px 8px; min-height:26px; font-size:11px;">+ Sumbu XY</button>
+        </div>
+        <div class="input-group">
+          <input type="text" class="text-input" id="funcInput" placeholder="Contoh: sin(x)*2 atau x^2 - 3" value="x^2 - 4">
+          <input type="color" id="funcColor" value="#0284c7">
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; font-size:12px; color:var(--text-muted);">
+          <span>Skala:</span>
+          <input type="number" class="text-input" id="graphScale" value="40" min="10" max="150" style="width:65px;">
+          <button class="btn active" id="btnPlotFunc" style="flex:1;">Plot ke Kanvas</button>
+        </div>
+        <div id="plottedList" style="display:flex; flex-direction:column; gap:4px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CALCULATOR -->
+    <div class="tab-content" id="tabCalc">
+      <div class="card">
+        <div class="card-title"><span>Kalkulator Ilmiah</span></div>
+        <div class="calc-display">
+          <div class="calc-expr" id="calcExpr">0</div>
+          <div class="calc-res" id="calcRes">0</div>
+        </div>
+        <div class="calc-keys" id="calcKeys"></div>
+        <button class="btn active" id="btnStampCalc" style="margin-top:4px;">📌 Tempel Hasil ke Kanvas</button>
+      </div>
+    </div>
+
+    <!-- TAB 4: LAYERS -->
+    <div class="tab-content" id="tabLayers">
+      <div class="card">
+        <div class="card-title">
+          <span>Manajemen Lapisan (Layers)</span>
+          <button class="btn active" id="btnAddLayer" style="padding:4px 10px; min-height:28px; font-size:11px;">+ Layer</button>
+        </div>
+        <div id="layersList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <div class="status-group">
+    <span id="statusTool">Alat: Pena Kaligrafi</span>
+    <span id="statusCoords">Koordinat ∞: (0, 0)</span>
+    <span id="statusAngle" style="color:var(--accent);"></span>
+  </div>
+  <div class="status-group">
+    <span id="autoSaveStatus">💾 Tersimpan otomatis</span>
+    <span>Kanvas Tanpa Batas (∞) • Klik Kanan / 2 Jari: Geser & Zoom</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'mathcanvas_infinite_v4';
+  const COLORS = ['#000000', '#dc2626', '#0284c7', '#16a34a', '#d97706', '#7c3aed', '#db2777', '#ffffff'];
+  const SYMBOLS = ['π','θ','α','β','γ','Δ','∑','∫','√','∞','≈','≠','≤','≥','±','×','÷','°','⊥','∥','∠','∈','⊂','∪'];
+
+  const isMobileView = () => window.innerWidth <= 768;
+
+  // === STATE INFINITE VECTOR SCENE ===
+  const state = {
+    tool: 'pen',
+    color: '#000000',
+    size: 3,
+    opacity: 1,
+    fillShape: false,
+    smartShape: true,
+    gridType: 'grid',
+    darkTheme: false,
+    zoom: 1,
+    // panX, panY menyatakan posisi titik asal dunia (0,0) di layar dalam piksel
+    panX: 0,
+    panY: 0,
+    isDrawing: false,
+    isPanning: false,
+    spacePressed: false,
+    currentStroke: null,
+    previewShape: null,
+    startX: 0,
+    startY: 0,
+    lastTime: 0,
+    lastWidth: 3,
+    // Setiap layer menyimpan array vektor `items` dan `redoStack` untuk Undo/Redo tak terbatas
+    layers: [],
+    activeLayerId: null,
+    geoObjects: [],
+    selectedGeoId: null,
+    draggingGeo: null,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+    ruler: { visible: false, x: -150, y: 0, angle: 0, length: 360, dragging: false, rotating: false },
+    laserTrails: [],
+    activePointers: new Map(),
+    pinchStartDist: 0,
+    pinchStartZoom: 1,
+    pinchMidX: 0,
+    pinchMidY: 0
+  };
+
+  // === DEFINISI MODEL GEOMETRI 2D & 3D ===
+  const GEO_SCHEMAS = {
+    square: {
+      name: 'Persegi (2D)', dim: '2D',
+      params: [{ key: 's', label: 'Sisi (s)', val: 6, unit: 'cm' }],
+      calc: (p) => ({
+        Luas: `${(p.s * p.s).toFixed(2)} cm²`,
+        Keliling: `${(4 * p.s).toFixed(2)} cm`,
+        Diagonal: `${(p.s * Math.SQRT2).toFixed(2)} cm`
+      })
+    },
+    rectangle: {
+      name: 'Persegi Panjang (2D)', dim: '2D',
+      params: [
+        { key: 'p', label: 'Panjang (p)', val: 8, unit: 'cm' },
+        { key: 'l', label: 'Lebar (l)', val: 5, unit: 'cm' }
+      ],
+      calc: (p) => ({
+        Luas: `${(p.p * p.l).toFixed(2)} cm²`,
+        Keliling: `${(2 * (p.p + p.l)).toFixed(2)} cm`,
+        Diagonal: `${Math.hypot(p.p, p.l).toFixed(2)} cm`
+      })
+    },
+    rightTriangle: {
+      name: 'Segitiga Siku-Siku (2D)', dim: '2D',
+      params: [
+        { key: 'a', label: 'Alas (a)', val: 6, unit: 'cm' },
+        { key: 't', label: 'Tinggi (t)', val: 8, unit: 'cm' }
+      ],
+      calc: (p) => {
+        const c = Math.hypot(p.a, p.t);
+        return {
+          'Sisi Miring (c)': `${c.toFixed(2)} cm`,
+          Luas: `${(0.5 * p.a * p.t).toFixed(2)} cm²`,
+          Keliling: `${(p.a + p.t + c).toFixed(2)} cm`
+        };
+      }
+    },
+    equilateralTriangle: {
+      name: 'Segitiga Sama Sisi (2D)', dim: '2D',
+      params: [{ key: 's', label: 'Sisi (s)', val: 6, unit: 'cm' }],
+      calc: (p) => {
+        const t = (Math.sqrt(3) / 2) * p.s;
+        return {
+          Tinggi: `${t.toFixed(2)} cm`,
+          Luas: `${(0.5 * p.s * t).toFixed(2)} cm²`,
+          Keliling: `${(3 * p.s).toFixed(2)} cm`
+        };
+      }
+    },
+    circle2d: {
+      name: 'Lingkaran (2D)', dim: '2D',
+      params: [{ key: 'r', label: 'Jari-jari (r)', val: 5, unit: 'cm' }],
+      calc: (p) => ({
+        Diameter: `${(2 * p.r).toFixed(2)} cm`,
+        Luas: `${(Math.PI * p.r * p.r).toFixed(2)} cm²`,
+        Keliling: `${(2 * Math.PI * p.r).toFixed(2)} cm`
+      })
+    },
+    trapezoid: {
+      name: 'Trapesium Sama Kaki (2D)', dim: '2D',
+      params: [
+        { key: 'a', label: 'Sisi Atas (a)', val: 5, unit: 'cm' },
+        { key: 'b', label: 'Sisi Bawah (b)', val: 9, unit: 'cm' },
+        { key: 't', label: 'Tinggi (t)', val: 4, unit: 'cm' }
+      ],
+      calc: (p) => {
+        const miring = Math.hypot(Math.abs(p.b - p.a) / 2, p.t);
+        return {
+          Luas: `${(0.5 * (p.a + p.b) * p.t).toFixed(2)} cm²`,
+          'Sisi Miring': `${miring.toFixed(2)} cm`,
+          Keliling: `${(p.a + p.b + 2 * miring).toFixed(2)} cm`
+        };
+      }
+    },
+    parallelogram: {
+      name: 'Jajar Genjang (2D)', dim: '2D',
+      params: [
+        { key: 'a', label: 'Alas (a)', val: 8, unit: 'cm' },
+        { key: 'b', label: 'Sisi Miring (b)', val: 5, unit: 'cm' },
+        { key: 't', label: 'Tinggi (t)', val: 4, unit: 'cm' }
+      ],
+      calc: (p) => ({
+        Luas: `${(p.a * p.t).toFixed(2)} cm²`,
+        Keliling: `${(2 * (p.a + p.b)).toFixed(2)} cm`
+      })
+    },
+    rhombus: {
+      name: 'Belah Ketupat (2D)', dim: '2D',
+      params: [
+        { key: 'd1', label: 'Diagonal 1 (d₁)', val: 8, unit: 'cm' },
+        { key: 'd2', label: 'Diagonal 2 (d₂)', val: 6, unit: 'cm' }
+      ],
+      calc: (p) => {
+        const s = Math.hypot(p.d1 / 2, p.d2 / 2);
+        return {
+          Luas: `${(0.5 * p.d1 * p.d2).toFixed(2)} cm²`,
+          'Panjang Sisi (s)': `${s.toFixed(2)} cm`,
+          Keliling: `${(4 * s).toFixed(2)} cm`
+        };
+      }
+    },
+    cube: {
+      name: 'Kubus (3D)', dim: '3D',
+      params: [{ key: 's', label: 'Rusuk (s)', val: 5, unit: 'cm' }],
+      calc: (p) => ({
+        Volume: `${Math.pow(p.s, 3).toFixed(2)} cm³`,
+        'Luas Permukaan': `${(6 * p.s * p.s).toFixed(2)} cm²`,
+        'Diagonal Ruang': `${(p.s * Math.sqrt(3)).toFixed(2)} cm`
+      })
+    },
+    cuboid: {
+      name: 'Balok (3D)', dim: '3D',
+      params: [
+        { key: 'p', label: 'Panjang (p)', val: 8, unit: 'cm' },
+        { key: 'l', label: 'Lebar (l)', val: 5, unit: 'cm' },
+        { key: 't', label: 'Tinggi (t)', val: 4, unit: 'cm' }
+      ],
+      calc: (p) => ({
+        Volume: `${(p.p * p.l * p.t).toFixed(2)} cm³`,
+        'Luas Permukaan': `${(2 * (p.p * p.l + p.p * p.t + p.l * p.t)).toFixed(2)} cm²`,
+        'Diagonal Ruang': `${Math.hypot(p.p, p.l, p.t).toFixed(2)} cm`
+      })
+    },
+    cylinder: {
+      name: 'Tabung (3D)', dim: '3D',
+      params: [
+        { key: 'r', label: 'Jari-jari (r)', val: 4, unit: 'cm' },
+        { key: 't', label: 'Tinggi (t)', val: 8, unit: 'cm' }
+      ],
+      calc: (p) => ({
+        Volume: `${(Math.PI * p.r * p.r * p.t).toFixed(2)} cm³`,
+        'Luas Selimut': `${(2 * Math.PI * p.r * p.t).toFixed(2)} cm²`,
+        'Luas Permukaan': `${(2 * Math.PI * p.r * (p.r + p.t)).toFixed(2)} cm²`
+      })
+    },
+    cone: {
+      name: 'Kerucut (3D)', dim: '3D',
+      params: [
+        { key: 'r', label: 'Jari-jari (r)', val: 4, unit: 'cm' },
+        { key: 't', label: 'Tinggi (t)', val: 7, unit: 'cm' }
+      ],
+      calc: (p) => {
+        const s = Math.hypot(p.r, p.t);
+        return {
+          'Garis Pelukis (s)': `${s.toFixed(2)} cm`,
+          Volume: `${((1 / 3) * Math.PI * p.r * p.r * p.t).toFixed(2)} cm³`,
+          'Luas Permukaan': `${(Math.PI * p.r * (p.r + s)).toFixed(2)} cm²`
+        };
+      }
+    },
+    pyramid: {
+      name: 'Limas Segiempat (3D)', dim: '3D',
+      params: [
+        { key: 's', label: 'Sisi Alas (s)', val: 6, unit: 'cm' },
+        { key: 't', label: 'Tinggi Limas (t)', val: 8, unit: 'cm' }
+      ],
+      calc: (p) => {
+        const tSegitiga = Math.hypot(p.s / 2, p.t);
+        const lp = (p.s * p.s) + 4 * (0.5 * p.s * tSegitiga);
+        return {
+          Volume: `${((1 / 3) * p.s * p.s * p.t).toFixed(2)} cm³`,
+          'Luas Permukaan': `${lp.toFixed(2)} cm²`
+        };
+      }
+    },
+    prism: {
+      name: 'Prisma Segitiga (3D)', dim: '3D',
+      params: [
+        { key: 'a', label: 'Alas Segitiga (a)', val: 6, unit: 'cm' },
+        { key: 'ta', label: 'Tinggi Segitiga (ta)', val: 4, unit: 'cm' },
+        { key: 'tp', label: 'Tinggi Prisma (tp)', val: 9, unit: 'cm' }
+      ],
+      calc: (p) => {
+        const luasAlas = 0.5 * p.a * p.ta;
+        const sisiMiring = Math.hypot(p.a / 2, p.ta);
+        const kelilingAlas = p.a + 2 * sisiMiring;
+        return {
+          Volume: `${(luasAlas * p.tp).toFixed(2)} cm³`,
+          'Luas Permukaan': `${(2 * luasAlas + kelilingAlas * p.tp).toFixed(2)} cm²`
+        };
+      }
+    },
+    sphere: {
+      name: 'Bola (3D)', dim: '3D',
+      params: [{ key: 'r', label: 'Jari-jari (r)', val: 5, unit: 'cm' }],
+      calc: (p) => ({
+        Volume: `${((4 / 3) * Math.PI * Math.pow(p.r, 3)).toFixed(2)} cm³`,
+        'Luas Permukaan': `${(4 * Math.PI * p.r * p.r).toFixed(2)} cm²`
+      })
+    },
+    hemisphere: {
+      name: 'Setengah Bola (3D)', dim: '3D',
+      params: [{ key: 'r', label: 'Jari-jari (r)', val: 5, unit: 'cm' }],
+      calc: (p) => ({
+        Volume: `${((2 / 3) * Math.PI * Math.pow(p.r, 3)).toFixed(2)} cm³`,
+        'Luas Permukaan Padat': `${(3 * Math.PI * p.r * p.r).toFixed(2)} cm²`
+      })
+    }
+  };
+
+  // === DOM ELEMENTS ===
+  const stage = document.getElementById('canvasStage');
+  const mainCanvas = document.getElementById('mainCanvas');
+  const mainCtx = mainCanvas.getContext('2d');
+  const overlayCanvas = document.getElementById('overlayCanvas');
+  const overlayCtx = overlayCanvas.getContext('2d');
+  const textEditor = document.getElementById('canvasTextEditor');
+  const sidebarRight = document.getElementById('sidebarRight');
+
+  // Offscreen buffer untuk isolasi operasi penghapus (eraser) per lapisan agar tidak menghapus grid
+  const layerBufferCanvas = document.createElement('canvas');
+  const layerBufferCtx = layerBufferCanvas.getContext('2d');
+
+  function resizeViewportCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    [mainCanvas, overlayCanvas, layerBufferCanvas].forEach(c => {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+    });
+    mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    layerBufferCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    requestRender();
+  }
+
+  function initViewport() {
+    state.panX = stage.clientWidth / 2;
+    state.panY = stage.clientHeight / 2;
+    if (isMobileView()) {
+      sidebarRight.classList.add('collapsed');
+    }
+    resizeViewportCanvases();
+  }
+
+  window.addEventListener('resize', resizeViewportCanvases);
+
+  // === RENDER LOOP ENGINE (INFINITE VIEWPORT) ===
+  let renderScheduled = false;
+  function requestRender() {
+    if (renderScheduled) return;
+    renderScheduled = true;
+    requestAnimationFrame(() => {
+      renderScheduled = false;
+      renderScene();
+      renderOverlay();
+    });
+  }
+
+  function renderScene() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    mainCtx.clearRect(0, 0, w, h);
+
+    // 1. Gambar Grid Infinite sesuai area pandang saat ini
+    drawInfiniteGrid(mainCtx, w, h);
+
+    // 2. Render tiap lapisan vektor ke buffer terisolasi lalu komposit ke mainCanvas
+    state.layers.forEach(layer => {
+      if (!layer.visible) return;
+      const itemsToRender = [...layer.items];
+      if (layer.id === state.activeLayerId && state.currentStroke) {
+        itemsToRender.push(state.currentStroke);
+      }
+      if (itemsToRender.length === 0) return;
+
+      layerBufferCtx.clearRect(0, 0, w, h);
+      layerBufferCtx.save();
+      layerBufferCtx.translate(state.panX, state.panY);
+      layerBufferCtx.scale(state.zoom, state.zoom);
+
+      for (const item of itemsToRender) {
+        drawVectorItem(layerBufferCtx, item);
+      }
+      layerBufferCtx.restore();
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      mainCtx.save();
+      mainCtx.setTransform(1, 0, 0, 1, 0, 0);
+      mainCtx.drawImage(layerBufferCanvas, 0, 0);
+      mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mainCtx.restore();
+    });
+
+    // 3. Render Preview Bentuk (saat drag garis/kotak/lingkaran)
+    if (state.previewShape) {
+      mainCtx.save();
+      mainCtx.translate(state.panX, state.panY);
+      mainCtx.scale(state.zoom, state.zoom);
+      drawVectorItem(mainCtx, state.previewShape);
+      mainCtx.restore();
+    }
+
+    // 4. Render Objek Geometri Interaktif (2D & 3D)
+    mainCtx.save();
+    mainCtx.translate(state.panX, state.panY);
+    mainCtx.scale(state.zoom, state.zoom);
+    renderGeoObjects(mainCtx);
+    mainCtx.restore();
+
+    document.getElementById('zoomLabel').textContent = Math.round(state.zoom * 100) + '%';
+  }
+
+  // === INFINITE GRID & KARTESIUS ===
+  function drawInfiniteGrid(ctx, viewW, viewH) {
+    if (state.gridType === 'blank') return;
+
+    const style = getComputedStyle(document.body);
+    const minorColor = style.getPropertyValue('--grid-color').trim();
+    const majorColor = style.getPropertyValue('--grid-major').trim();
+
+    // Hitung batas koordinat dunia yang tampak di layar saat ini
+    const worldLeft = -state.panX / state.zoom;
+    const worldTop = -state.panY / state.zoom;
+    const worldRight = (viewW - state.panX) / state.zoom;
+    const worldBottom = (viewH - state.panY) / state.zoom;
+
+    // Adaptasi kerapatan grid saat zoom sangat kecil
+    let step = 40;
+    while (step * state.zoom < 14) step *= 2;
+    while (step * state.zoom > 120) step /= 2;
+
+    const startX = Math.floor(worldLeft / step) * step;
+    const startY = Math.floor(worldTop / step) * step;
+
+    ctx.save();
+    ctx.translate(state.panX, state.panY);
+    ctx.scale(state.zoom, state.zoom);
+
+    if (state.gridType === 'grid' || state.gridType === 'cartesian') {
+      for (let x = startX; x <= worldRight; x += step) {
+        const isMajor = Math.abs(Math.round(x / step)) % 5 === 0;
+        ctx.beginPath();
+        ctx.strokeStyle = isMajor ? majorColor : minorColor;
+        ctx.lineWidth = (isMajor ? 1.4 : 0.9) / state.zoom;
+        ctx.moveTo(x, worldTop);
+        ctx.lineTo(x, worldBottom);
+        ctx.stroke();
+      }
+      for (let y = startY; y <= worldBottom; y += step) {
+        const isMajor = Math.abs(Math.round(y / step)) % 5 === 0;
+        ctx.beginPath();
+        ctx.strokeStyle = isMajor ? majorColor : minorColor;
+        ctx.lineWidth = (isMajor ? 1.4 : 0.9) / state.zoom;
+        ctx.moveTo(worldLeft, y);
+        ctx.lineTo(worldRight, y);
+        ctx.stroke();
+      }
+
+      if (state.gridType === 'cartesian') {
+        drawInfiniteCartesianAxes(ctx, worldLeft, worldTop, worldRight, worldBottom, 40);
+      }
+    } else if (state.gridType === 'dots') {
+      ctx.fillStyle = majorColor;
+      const r = 1.6 / state.zoom;
+      for (let x = startX; x <= worldRight; x += step) {
+        for (let y = startY; y <= worldBottom; y += step) {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (state.gridType === 'lined') {
+      for (let y = startY; y <= worldBottom; y += step) {
+        ctx.beginPath();
+        ctx.strokeStyle = minorColor;
+        ctx.lineWidth = 1.1 / state.zoom;
+        ctx.moveTo(worldLeft, y);
+        ctx.lineTo(worldRight, y);
+        ctx.stroke();
+      }
+      // Garis margin vertikal merah pada x = -320
+      if (worldLeft <= -320 && worldRight >= -320) {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
+        ctx.lineWidth = 1.8 / state.zoom;
+        ctx.moveTo(-320, worldTop);
+        ctx.lineTo(-320, worldBottom);
+        ctx.stroke();
+      }
+    } else if (state.gridType === 'iso') {
+      ctx.strokeStyle = minorColor;
+      ctx.lineWidth = 1 / state.zoom;
+      const tan60 = Math.tan(Math.PI / 3);
+      const spanH = worldBottom - worldTop;
+      const ext = spanH / tan60;
+      const isoStart = Math.floor((worldLeft - ext) / step) * step;
+      const isoEnd = worldRight + ext;
+      for (let x = isoStart; x <= isoEnd; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, worldTop);
+        ctx.lineTo(x + ext, worldBottom);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x, worldTop);
+        ctx.lineTo(x - ext, worldBottom);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawInfiniteCartesianAxes(ctx, wLeft, wTop, wRight, wBottom, unitScale) {
+    ctx.save();
+    ctx.strokeStyle = state.darkTheme ? '#38bdf8' : '#0284c7';
+    ctx.fillStyle = state.darkTheme ? '#94a3b8' : '#475569';
+    ctx.lineWidth = 2 / state.zoom;
+    ctx.font = `${11 / state.zoom}px Consolas, monospace`;
+
+    // Sumbu X (y = 0)
+    if (wTop <= 0 && wBottom >= 0) {
+      ctx.beginPath();
+      ctx.moveTo(wLeft, 0);
+      ctx.lineTo(wRight, 0);
+      ctx.stroke();
+    }
+    // Sumbu Y (x = 0)
+    if (wLeft <= 0 && wRight >= 0) {
+      ctx.beginPath();
+      ctx.moveTo(0, wTop);
+      ctx.lineTo(0, wBottom);
+      ctx.stroke();
+    }
+
+    let unitStep = 1;
+    while (unitScale * unitStep * state.zoom < 28) unitStep *= 2;
+
+    const minUnitX = Math.floor(wLeft / (unitScale * unitStep)) * unitStep;
+    const maxUnitX = Math.ceil(wRight / (unitScale * unitStep)) * unitStep;
+    if (wTop <= 20 / state.zoom && wBottom >= -20 / state.zoom) {
+      for (let u = minUnitX; u <= maxUnitX; u += unitStep) {
+        if (u === 0) continue;
+        ctx.fillText(u.toString(), u * unitScale - 5 / state.zoom, 14 / state.zoom);
+      }
+    }
+
+    const minUnitY = Math.floor(-wBottom / (unitScale * unitStep)) * unitStep;
+    const maxUnitY = Math.ceil(-wTop / (unitScale * unitStep)) * unitStep;
+    if (wLeft <= 20 / state.zoom && wRight >= -20 / state.zoom) {
+      for (let u = minUnitY; u <= maxUnitY; u += unitStep) {
+        if (u === 0) continue;
+        ctx.fillText(u.toString(), 6 / state.zoom, -u * unitScale + 4 / state.zoom);
+      }
+    }
+    ctx.fillText('0', 5 / state.zoom, 14 / state.zoom);
+    ctx.restore();
+  }
+
+  // === RENDER ITEM VEKTOR (FREEHAND, SHAPE, TEXT, GRAPH, AXES) ===
+  function drawVectorItem(ctx, item) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (item.kind === 'stroke') {
+      const pts = item.points;
+      if (!pts || pts.length === 0) { ctx.restore(); return; }
+
+      if (item.tool === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.strokeStyle = 'rgba(0,0,0,1)';
+        ctx.lineWidth = item.size * 3.5;
+      } else if (item.tool === 'highlighter') {
+        ctx.globalAlpha = 0.28;
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = item.size * 4;
+      } else if (item.tool === 'pencil') {
+        ctx.globalAlpha = item.opacity * 0.75;
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = Math.max(1, item.size * 0.7);
+      } else {
+        ctx.globalAlpha = item.opacity;
+        ctx.strokeStyle = item.color;
+      }
+
+      if (pts.length === 1) {
+        ctx.fillStyle = item.tool === 'eraser' ? 'rgba(0,0,0,1)' : item.color;
+        ctx.beginPath();
+        ctx.arc(pts[0].x, pts[0].y, (pts[0].w || item.size) / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.tool === 'pen') {
+        // Segmen kaligrafi dengan lebar dinamis
+        for (let i = 1; i < pts.length; i++) {
+          ctx.beginPath();
+          ctx.lineWidth = pts[i].w || item.size;
+          ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+          ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.stroke();
+      }
+    } else if (item.kind === 'shape') {
+      ctx.strokeStyle = item.color;
+      ctx.fillStyle = item.color;
+      ctx.lineWidth = item.size;
+      ctx.globalAlpha = item.opacity;
+
+      const { shapeType, x1, y1, x2, y2, fill } = item;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+
+      ctx.beginPath();
+      if (shapeType === 'line') {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      } else if (shapeType === 'arrow') {
+        const headLen = Math.max(12, item.size * 4);
+        const angle = Math.atan2(dy, dx);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      } else if (shapeType === 'rect') {
+        ctx.rect(x1, y1, dx, dy);
+      } else if (shapeType === 'circle' || shapeType === 'ellipse') {
+        const rx = Math.abs(dx) / 2;
+        const ry = Math.abs(dy) / 2;
+        ctx.ellipse(x1 + dx / 2, y1 + dy / 2, rx, ry, 0, 0, Math.PI * 2);
+      } else if (shapeType === 'triangle') {
+        ctx.moveTo(x1 + dx / 2, y1);
+        ctx.lineTo(x1, y2);
+        ctx.lineTo(x2, y2);
+        ctx.closePath();
+      }
+
+      if (fill && !['line', 'arrow'].includes(shapeType)) {
+        ctx.globalAlpha = item.opacity * 0.25;
+        ctx.fill();
+        ctx.globalAlpha = item.opacity;
+      }
+      ctx.stroke();
+    } else if (item.kind === 'text') {
+      ctx.fillStyle = item.color;
+      ctx.globalAlpha = item.opacity ?? 1;
+      ctx.font = `bold ${item.fontSize}px ${item.fontFamily || '"Segoe UI", sans-serif'}`;
+      const lines = item.text.split('\n');
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, item.x, item.y + item.fontSize + idx * (item.fontSize * 1.25));
+      });
+    } else if (item.kind === 'funcPlot') {
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      let started = false;
+      for (const pt of item.points) {
+        if (!pt) { started = false; continue; }
+        if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+        else { ctx.lineTo(pt.x, pt.y); }
+      }
+      ctx.stroke();
+      ctx.fillStyle = item.color;
+      ctx.font = 'bold 14px Consolas, monospace';
+      ctx.fillText(`f(x) = ${item.expr}`, item.labelX, item.labelY);
+    } else if (item.kind === 'axesStamp') {
+      drawInfiniteCartesianAxes(ctx, -2000, -2000, 2000, 2000, item.scale || 40);
+    }
+
+    ctx.restore();
+  }
+
+  // === SISTEM LAYER & UNDO/REDO TAK TERBATAS ===
+  function updateHistoryButtons() {
+    const layer = getActiveLayer();
+    const undoBtn = document.getElementById('btnUndo');
+    const redoBtn = document.getElementById('btnRedo');
+    const undoCount = layer ? layer.items.length : 0;
+    const redoCount = layer ? layer.redoStack.length : 0;
+    document.getElementById('undoCountNum').textContent = undoCount;
+    document.getElementById('redoCountNum').textContent = redoCount;
+    undoBtn.disabled = undoCount === 0;
+    redoBtn.disabled = redoCount === 0;
+  }
+
+  function createLayer(name) {
+    const id = 'layer_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const layer = {
+      id,
+      name: name || `Lapisan ${state.layers.length + 1}`,
+      visible: true,
+      items: [],
+      redoStack: []
+    };
+    state.layers.push(layer);
+    state.activeLayerId = id;
+    renderLayersUI();
+    updateHistoryButtons();
+    requestRender();
+    return layer;
+  }
+
+  function getActiveLayer() {
+    return state.layers.find(l => l.id === state.activeLayerId) || state.layers[0];
+  }
+
+  function pushLayerItem(layer, item) {
+    if (!layer) return;
+    layer.items.push(item);
+    layer.redoStack = [];
+    updateHistoryButtons();
+    requestRender();
+    triggerAutoSave();
+  }
+
+  function undo() {
+    const layer = getActiveLayer();
+    if (!layer || layer.items.length === 0) return;
+    const popped = layer.items.pop();
+    layer.redoStack.push(popped);
+    updateHistoryButtons();
+    requestRender();
+    triggerAutoSave();
+  }
+
+  function redo() {
+    const layer = getActiveLayer();
+    if (!layer || layer.redoStack.length === 0) return;
+    const restored = layer.redoStack.pop();
+    layer.items.push(restored);
+    updateHistoryButtons();
+    requestRender();
+    triggerAutoSave();
+  }
+
+  function renderLayersUI() {
+    const list = document.getElementById('layersList');
+    list.innerHTML = '';
+    [...state.layers].reverse().forEach(layer => {
+      const div = document.createElement('div');
+      div.className = 'layer-item' + (layer.id === state.activeLayerId ? ' active' : '');
+      div.innerHTML = `
+        <span>${layer.name} (${layer.items.length})</span>
+        <div class="layer-controls">
+          <button class="btn" style="padding:3px 8px; min-height:28px;" data-act="vis">${layer.visible ? '👁️' : '🚫'}</button>
+          ${state.layers.length > 1 ? '<button class="btn danger" style="padding:3px 8px; min-height:28px;" data-act="del">✕</button>' : ''}
+        </div>
+      `;
+      div.addEventListener('click', (e) => {
+        const act = e.target.dataset.act;
+        if (act === 'vis') {
+          layer.visible = !layer.visible;
+          renderLayersUI();
+          requestRender();
+        } else if (act === 'del') {
+          state.layers = state.layers.filter(l => l.id !== layer.id);
+          if (state.activeLayerId === layer.id) state.activeLayerId = state.layers[0].id;
+          renderLayersUI();
+          updateHistoryButtons();
+          requestRender();
+          triggerAutoSave();
+        } else {
+          state.activeLayerId = layer.id;
+          renderLayersUI();
+          updateHistoryButtons();
+        }
+      });
+      list.appendChild(div);
+    });
+  }
+
+  // === OBJEK GEOMETRI INTERAKTIF (2D & 3D) ===
+  function addGeoObject(type) {
+    const schema = GEO_SCHEMAS[type];
+    if (!schema) return;
+    const visibleHeight = isMobileView() ? stage.clientHeight * 0.42 : stage.clientHeight * 0.5;
+    const cx = (-state.panX + stage.clientWidth / 2) / state.zoom;
+    const cy = (-state.panY + visibleHeight) / state.zoom;
+
+    const paramsObj = {};
+    schema.params.forEach(p => paramsObj[p.key] = p.val);
+
+    const obj = {
+      id: 'geo_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      type,
+      x: cx,
+      y: cy,
+      color: state.color,
+      params: paramsObj,
+      showOutputOnCanvas: true
+    };
+
+    state.geoObjects.push(obj);
+    state.selectedGeoId = obj.id;
+    setTool('select');
+    requestRender();
+    renderGeoInspector();
+    triggerAutoSave();
+  }
+
+  function getGeoBoundingBox(obj) {
+    const p = obj.params;
+    const unitPx = isMobileView() ? 14 : 18;
+    const clampDim = (val, min = 55, max = 240) => Math.max(min, Math.min(max, val * unitPx));
+
+    switch (obj.type) {
+      case 'square': {
+        const s = clampDim(p.s);
+        return { w: s, h: s };
+      }
+      case 'rectangle':
+        return { w: clampDim(p.p), h: clampDim(p.l) };
+      case 'rightTriangle':
+      case 'equilateralTriangle':
+        return { w: clampDim(p.a || p.s), h: clampDim(p.t || p.s) };
+      case 'circle2d':
+      case 'sphere': {
+        const d = clampDim(p.r * 2, 65, 240);
+        return { w: d, h: d };
+      }
+      case 'hemisphere': {
+        const d = clampDim(p.r * 2, 70, 240);
+        return { w: d, h: d * 0.65 };
+      }
+      case 'trapezoid':
+      case 'parallelogram':
+        return { w: clampDim(Math.max(p.a, p.b || p.a)), h: clampDim(p.t) };
+      case 'rhombus':
+        return { w: clampDim(p.d1), h: clampDim(p.d2) };
+      case 'cube': {
+        const s = clampDim(p.s, 65, 210);
+        return { w: s + s * 0.35, h: s + s * 0.35 };
+      }
+      case 'cuboid':
+        return { w: clampDim(p.p, 65, 220) + 40, h: clampDim(p.t, 55, 200) + 40 };
+      case 'cylinder':
+      case 'cone':
+        return { w: clampDim(p.r * 2, 65, 210), h: clampDim(p.t, 75, 230) };
+      case 'pyramid':
+        return { w: clampDim(p.s, 75, 220), h: clampDim(p.t, 75, 230) };
+      case 'prism':
+        return { w: clampDim(p.a + p.tp * 0.5, 85, 240), h: clampDim(p.ta, 65, 200) };
+      default:
+        return { w: 110, h: 110 };
+    }
+  }
+
+  function renderGeoObjects(ctx) {
+    state.geoObjects.forEach(obj => {
+      const schema = GEO_SCHEMAS[obj.type];
+      if (!schema) return;
+      const box = getGeoBoundingBox(obj);
+      const isSelected = obj.id === state.selectedGeoId;
+      const cx = obj.x;
+      const cy = obj.y;
+      const p = obj.params;
+
+      ctx.save();
+      ctx.strokeStyle = obj.color;
+      ctx.fillStyle = obj.color;
+      ctx.lineWidth = 2.5;
+      ctx.font = 'bold 13px "Segoe UI", sans-serif';
+
+      if (isSelected) {
+        ctx.save();
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(cx - box.w / 2 - 16, cy - box.h / 2 - 16, box.w + 32, box.h + 32);
+        ctx.restore();
+      }
+
+      if (obj.type === 'square') {
+        const s = box.w;
+        ctx.strokeRect(cx - s/2, cy - s/2, s, s);
+        ctx.fillText(`s = ${p.s}`, cx - 18, cy + s/2 + 18);
+      } else if (obj.type === 'rectangle') {
+        ctx.strokeRect(cx - box.w/2, cy - box.h/2, box.w, box.h);
+        ctx.fillText(`p = ${p.p}`, cx - 20, cy + box.h/2 + 18);
+        ctx.fillText(`l = ${p.l}`, cx + box.w/2 + 8, cy + 4);
+      } else if (obj.type === 'rightTriangle') {
+        ctx.beginPath();
+        ctx.moveTo(cx - box.w/2, cy - box.h/2);
+        ctx.lineTo(cx - box.w/2, cy + box.h/2);
+        ctx.lineTo(cx + box.w/2, cy + box.h/2);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.strokeRect(cx - box.w/2, cy + box.h/2 - 15, 15, 15);
+        ctx.fillText(`t=${p.t}`, cx - box.w/2 - 36, cy);
+        ctx.fillText(`a=${p.a}`, cx - 12, cy + box.h/2 + 18);
+      } else if (obj.type === 'equilateralTriangle') {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - box.h/2);
+        ctx.lineTo(cx - box.w/2, cy + box.h/2);
+        ctx.lineTo(cx + box.w/2, cy + box.h/2);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillText(`s = ${p.s}`, cx - 18, cy + box.h/2 + 18);
+      } else if (obj.type === 'circle2d') {
+        const r = box.w / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy); ctx.lineTo(cx + r, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`r=${p.r}`, cx + r/2 - 12, cy - 6);
+      } else if (obj.type === 'trapezoid') {
+        const topW = box.w * (p.a / Math.max(p.a, p.b));
+        const botW = box.w * (p.b / Math.max(p.a, p.b));
+        ctx.beginPath();
+        ctx.moveTo(cx - topW/2, cy - box.h/2);
+        ctx.lineTo(cx + topW/2, cy - box.h/2);
+        ctx.lineTo(cx + botW/2, cy + box.h/2);
+        ctx.lineTo(cx - botW/2, cy + box.h/2);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx - topW/2, cy - box.h/2);
+        ctx.lineTo(cx - topW/2, cy + box.h/2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`a=${p.a}`, cx - 14, cy - box.h/2 - 6);
+        ctx.fillText(`b=${p.b}`, cx - 14, cy + box.h/2 + 18);
+        ctx.fillText(`t=${p.t}`, cx - topW/2 + 5, cy + 4);
+      } else if (obj.type === 'parallelogram') {
+        const skew = 26;
+        const baseW = box.w - skew;
+        ctx.beginPath();
+        ctx.moveTo(cx - baseW/2 + skew, cy - box.h/2);
+        ctx.lineTo(cx + baseW/2 + skew, cy - box.h/2);
+        ctx.lineTo(cx + baseW/2 - skew, cy + box.h/2);
+        ctx.lineTo(cx - baseW/2 - skew, cy + box.h/2);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillText(`a=${p.a}`, cx - 14, cy + box.h/2 + 18);
+        ctx.fillText(`t=${p.t}`, cx, cy);
+      } else if (obj.type === 'rhombus') {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - box.h/2);
+        ctx.lineTo(cx + box.w/2, cy);
+        ctx.lineTo(cx, cy + box.h/2);
+        ctx.lineTo(cx - box.w/2, cy);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx - box.w/2, cy); ctx.lineTo(cx + box.w/2, cy);
+        ctx.moveTo(cx, cy - box.h/2); ctx.lineTo(cx, cy + box.h/2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`d₁=${p.d1}`, cx + 10, cy - 6);
+        ctx.fillText(`d₂=${p.d2}`, cx + 6, cy + box.h/4);
+      } else if (obj.type === 'cube' || obj.type === 'cuboid') {
+        const w = obj.type === 'cube' ? box.w * 0.72 : box.w - 36;
+        const h = obj.type === 'cube' ? box.h * 0.72 : box.h - 36;
+        const off = 28;
+        const x0 = cx - w/2 - off/2;
+        const y0 = cy - h/2 + off/2;
+        ctx.strokeRect(x0, y0, w, h);
+        ctx.strokeRect(x0 + off, y0 - off, w, h);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(x0 + off, y0 - off);
+        ctx.moveTo(x0 + w, y0); ctx.lineTo(x0 + w + off, y0 - off);
+        ctx.moveTo(x0 + w, y0 + h); ctx.lineTo(x0 + w + off, y0 + h - off);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0 + h); ctx.lineTo(x0 + off, y0 + h - off);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (obj.type === 'cube') {
+          ctx.fillText(`s = ${p.s}`, x0 + w/2 - 15, y0 + h + 18);
+        } else {
+          ctx.fillText(`p=${p.p}`, x0 + w/2 - 14, y0 + h + 18);
+          ctx.fillText(`l=${p.l}`, x0 + w + off/2 + 6, y0 + h - 4);
+          ctx.fillText(`t=${p.t}`, x0 - 34, y0 + h/2);
+        }
+      } else if (obj.type === 'cylinder') {
+        const rx = box.w / 2, ry = 16, h = box.h - ry * 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - h/2, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + h/2, rx, ry, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - rx, cy - h/2); ctx.lineTo(cx - rx, cy + h/2);
+        ctx.moveTo(cx + rx, cy - h/2); ctx.lineTo(cx + rx, cy + h/2);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + h/2, rx, ry, 0, Math.PI, Math.PI * 2);
+        ctx.moveTo(cx, cy - h/2); ctx.lineTo(cx + rx, cy - h/2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`r=${p.r}`, cx + rx/2 - 10, cy - h/2 - 6);
+        ctx.fillText(`t=${p.t}`, cx + rx + 8, cy);
+      } else if (obj.type === 'cone') {
+        const rx = box.w / 2, ry = 16, h = box.h - ry;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - h/2); ctx.lineTo(cx - rx, cy + h/2);
+        ctx.moveTo(cx, cy - h/2); ctx.lineTo(cx + rx, cy + h/2);
+        ctx.ellipse(cx, cy + h/2, rx, ry, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + h/2, rx, ry, 0, Math.PI, Math.PI * 2);
+        ctx.moveTo(cx, cy - h/2); ctx.lineTo(cx, cy + h/2);
+        ctx.lineTo(cx + rx, cy + h/2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`t=${p.t}`, cx - 32, cy + 10);
+        ctx.fillText(`r=${p.r}`, cx + rx/2 - 10, cy + h/2 - 6);
+      } else if (obj.type === 'pyramid') {
+        const w = box.w, h = box.h;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - h/2);
+        ctx.lineTo(cx - w/2, cy + h/3);
+        ctx.lineTo(cx + w/5, cy + h/2);
+        ctx.lineTo(cx + w/2, cy + h/6);
+        ctx.closePath();
+        ctx.moveTo(cx, cy - h/2); ctx.lineTo(cx + w/5, cy + h/2);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx - w/2, cy + h/3); ctx.lineTo(cx - w/6, cy + h/8); ctx.lineTo(cx + w/2, cy + h/6);
+        ctx.moveTo(cx, cy - h/2); ctx.lineTo(cx, cy + h/4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`s=${p.s}`, cx - 15, cy + h/2 + 16);
+        ctx.fillText(`t=${p.t}`, cx + 6, cy);
+      } else if (obj.type === 'prism') {
+        const w = box.w * 0.55, h = box.h, off = box.w * 0.4;
+        const x0 = cx - w/2 - off/2;
+        ctx.beginPath();
+        ctx.moveTo(x0 + w/2, cy - h/2);
+        ctx.lineTo(x0, cy + h/2);
+        ctx.lineTo(x0 + w, cy + h/2);
+        ctx.closePath();
+        ctx.moveTo(x0 + w/2, cy - h/2); ctx.lineTo(x0 + w/2 + off, cy - h/2 - 18);
+        ctx.lineTo(x0 + w + off, cy + h/2 - 18);
+        ctx.lineTo(x0 + w, cy + h/2);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x0, cy + h/2); ctx.lineTo(x0 + off, cy + h/2 - 18);
+        ctx.lineTo(x0 + w + off, cy + h/2 - 18);
+        ctx.moveTo(x0 + w/2 + off, cy - h/2 - 18); ctx.lineTo(x0 + off, cy + h/2 - 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`a=${p.a}`, x0 + w/2 - 14, cy + h/2 + 18);
+        ctx.fillText(`tp=${p.tp}`, x0 + w + 12, cy + h/2 - 4);
+      } else if (obj.type === 'sphere') {
+        const r = box.w / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, 18, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, 18, 0, Math.PI, Math.PI * 2);
+        ctx.moveTo(cx, cy); ctx.lineTo(cx + r, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`r=${p.r}`, cx + r/2 - 10, cy - 6);
+      } else if (obj.type === 'hemisphere') {
+        const r = box.w / 2;
+        const baseY = cy + r * 0.35;
+        ctx.beginPath();
+        ctx.arc(cx, baseY, r, Math.PI, 0);
+        ctx.ellipse(cx, baseY, r, 16, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY, r, 16, 0, Math.PI, Math.PI * 2);
+        ctx.moveTo(cx, baseY); ctx.lineTo(cx + r, baseY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText(`r=${p.r}`, cx + r/2 - 10, baseY - 6);
+      }
+
+      if (obj.showOutputOnCanvas) {
+        const res = schema.calc(p);
+        const entries = Object.entries(res);
+        ctx.font = '600 11.5px Consolas, monospace';
+        entries.forEach(([k, v], i) => {
+          ctx.fillText(`${k}: ${v}`, cx - box.w / 2, cy + box.h / 2 + 36 + i * 15);
+        });
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function renderGeoInspector() {
+    const titleEl = document.getElementById('inspectorTitle');
+    const bodyEl = document.getElementById('inspectorBody');
+    const delBtn = document.getElementById('btnDeleteGeoObj');
+
+    const obj = state.geoObjects.find(o => o.id === state.selectedGeoId);
+    if (!obj) {
+      titleEl.textContent = '🔍 Inspektor Geometri';
+      delBtn.style.display = 'none';
+      bodyEl.innerHTML = `<p style="font-size:12px; color:var(--text-muted); line-height:1.4;">
+        Pilih bangun 2D/3D di bawah untuk dimasukkan ke kanvas tak terbatas, atau sentuh bangun di kanvas menggunakan alat <strong>👆 Pilih / Geser (V)</strong>.
+      </p>`;
+      return;
+    }
+
+    const schema = GEO_SCHEMAS[obj.type];
+    titleEl.textContent = `📐 ${schema.name}`;
+    delBtn.style.display = 'inline-flex';
+
+    let inputsHtml = '<div class="inspector-grid">';
+    schema.params.forEach(param => {
+      inputsHtml += `
+        <label class="field-box">
+          <span>${param.label} (${param.unit}):</span>
+          <input type="number" inputmode="decimal" step="any" min="0.1" class="text-input geo-param-input" data-key="${param.key}" value="${obj.params[param.key]}">
+        </label>
+      `;
+    });
+    inputsHtml += '</div>';
+
+    const results = schema.calc(obj.params);
+    let outputHtml = '<div class="output-box" id="geoCalcOutputBox">';
+    Object.entries(results).forEach(([k, v]) => {
+      outputHtml += `<div>${k}: <strong>${v}</strong></div>`;
+    });
+    outputHtml += '</div>';
+
+    bodyEl.innerHTML = `
+      ${inputsHtml}
+      <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-top:4px;">Hasil Perhitungan Otomatis:</div>
+      ${outputHtml}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:4px; flex-wrap:wrap;">
+        <label class="prop-label" style="cursor:pointer;">
+          <input type="checkbox" id="toggleGeoCanvasOut" ${obj.showOutputOnCanvas ? 'checked' : ''}> Tampil di kanvas
+        </label>
+      </div>
+    `;
+
+    bodyEl.querySelectorAll('.geo-param-input').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val > 0) {
+          obj.params[e.target.dataset.key] = val;
+          requestRender();
+          const updatedRes = schema.calc(obj.params);
+          const outBox = document.getElementById('geoCalcOutputBox');
+          if (outBox) {
+            outBox.innerHTML = Object.entries(updatedRes).map(([k, v]) => `<div>${k}: <strong>${v}</strong></div>`).join('');
+          }
+          triggerAutoSave();
+        }
+      });
+    });
+
+    document.getElementById('toggleGeoCanvasOut').addEventListener('change', (e) => {
+      obj.showOutputOnCanvas = e.target.checked;
+      requestRender();
+      triggerAutoSave();
+    });
+  }
+
+  document.getElementById('btnDeleteGeoObj').addEventListener('click', () => {
+    if (!state.selectedGeoId) return;
+    state.geoObjects = state.geoObjects.filter(o => o.id !== state.selectedGeoId);
+    state.selectedGeoId = null;
+    requestRender();
+    renderGeoInspector();
+    triggerAutoSave();
+  });
+
+  document.querySelectorAll('.geo-btn').forEach(btn => {
+    btn.addEventListener('click', () => addGeoObject(btn.dataset.shape));
+  });
+
+  function hitTestGeoObject(x, y) {
+    const pad = isMobileView() ? 28 : 18;
+    for (let i = state.geoObjects.length - 1; i >= 0; i--) {
+      const obj = state.geoObjects[i];
+      const box = getGeoBoundingBox(obj);
+      if (
+        x >= obj.x - box.w / 2 - pad &&
+        x <= obj.x + box.w / 2 + pad &&
+        y >= obj.y - box.h / 2 - pad &&
+        y <= obj.y + box.h / 2 + 50
+      ) {
+        return obj;
+      }
+    }
+    return null;
+  }
+
+  // === KONVERSI KOORDINAT LAYAR <-> DUNIA TAK TERBATAS ===
+  function getWorldPosFromClient(clientX, clientY) {
+    const rect = stage.getBoundingClientRect();
+    const x = (clientX - rect.left - state.panX) / state.zoom;
+    const y = (clientY - rect.top - state.panY) / state.zoom;
+    return { x, y };
+  }
+
+  function getWorldPos(e) {
+    return getWorldPosFromClient(e.clientX, e.clientY);
+  }
+
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.prop-bar') || e.target.closest('.mobile-fab-lab') || e.target === textEditor) return;
+
+    stage.setPointerCapture(e.pointerId);
+    state.activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+    // 2 Jari -> Pinch-to-Zoom & 2-Finger Pan
+    if (state.activePointers.size === 2) {
+      state.isDrawing = false;
+      state.currentStroke = null;
+      state.previewShape = null;
+      state.draggingGeo = null;
+      const pts = Array.from(state.activePointers.values());
+      state.pinchStartDist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
+      state.pinchStartZoom = state.zoom;
+      const rect = stage.getBoundingClientRect();
+      state.pinchMidX = ((pts[0].clientX + pts[1].clientX) / 2) - rect.left;
+      state.pinchMidY = ((pts[0].clientY + pts[1].clientY) / 2) - rect.top;
+      requestRender();
+      return;
+    }
+
+    // Klik kanan (2), klik tengah (1), mode Pan, atau Space ditahan -> Geser Kanvas Tanpa Batas
+    if (e.button === 2 || e.button === 1 || state.tool === 'pan' || state.spacePressed) {
+      e.preventDefault();
+      state.isPanning = true;
+      state.startX = e.clientX - state.panX;
+      state.startY = e.clientY - state.panY;
+      stage.style.cursor = 'grabbing';
+      return;
+    }
+
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const pos = getWorldPos(e);
+    const hitRadius = (e.pointerType === 'touch' ? 42 : 30) / state.zoom;
+
+    // Cek interaksi penggaris virtual
+    if (state.ruler.visible) {
+      const r = state.ruler;
+      if (Math.hypot(pos.x - r.x, pos.y - r.y) < hitRadius) { r.dragging = true; return; }
+      const endX = r.x + Math.cos(r.angle) * r.length;
+      const endY = r.y + Math.sin(r.angle) * r.length;
+      if (Math.hypot(pos.x - endX, pos.y - endY) < hitRadius) { r.rotating = true; return; }
+    }
+
+    // Mode Pilih / Geser Geometri
+    if (state.tool === 'select') {
+      const hit = hitTestGeoObject(pos.x, pos.y);
+      if (hit) {
+        state.selectedGeoId = hit.id;
+        state.draggingGeo = hit;
+        state.dragOffsetX = pos.x - hit.x;
+        state.dragOffsetY = pos.y - hit.y;
+        stage.style.cursor = 'move';
+        if (!isMobileView()) {
+          document.querySelector('.tab-btn[data-tab="tabGeo"]').click();
+        }
+      } else {
+        state.selectedGeoId = null;
+      }
+      requestRender();
+      renderGeoInspector();
+      return;
+    }
+
+    if (state.tool === 'text') {
+      const rect = stage.getBoundingClientRect();
+      openTextEditor(pos.x, pos.y, e.clientX - rect.left, e.clientY - rect.top);
+      return;
+    }
+
+    const layer = getActiveLayer();
+    if (!layer || !layer.visible) return;
+
+    state.isDrawing = true;
+    state.startX = pos.x;
+    state.startY = pos.y;
+    state.lastTime = performance.now();
+    state.lastWidth = state.size;
+
+    if (state.tool === 'laser') {
+      state.laserTrails.push({ x: pos.x, y: pos.y, alpha: 1 });
+      requestRender();
+      return;
+    }
+
+    if (['pen', 'pencil', 'highlighter', 'eraser'].includes(state.tool)) {
+      state.currentStroke = {
+        kind: 'stroke',
+        tool: state.tool,
+        color: state.color,
+        size: state.size,
+        opacity: state.opacity,
+        points: [{ x: pos.x, y: pos.y, w: state.size }]
+      };
+      requestRender();
+    } else if (['line', 'arrow', 'rect', 'circle', 'triangle'].includes(state.tool)) {
+      state.previewShape = {
+        kind: 'shape',
+        shapeType: state.tool,
+        color: state.color,
+        size: state.size,
+        opacity: state.opacity,
+        fill: state.fillShape,
+        x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y
+      };
+      requestRender();
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (state.activePointers.has(e.pointerId)) {
+      state.activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+    }
+
+    // Gesture 2 Jari: Pinch-to-Zoom & Geser
+    if (state.activePointers.size === 2) {
+      const pts = Array.from(state.activePointers.values());
+      const dist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY);
+      const rect = stage.getBoundingClientRect();
+      const midX = ((pts[0].clientX + pts[1].clientX) / 2) - rect.left;
+      const midY = ((pts[0].clientY + pts[1].clientY) / 2) - rect.top;
+
+      if (state.pinchStartDist > 0) {
+        const newZoom = Math.min(5, Math.max(0.15, state.pinchStartZoom * (dist / state.pinchStartDist)));
+        state.panX = midX - (state.pinchMidX - state.panX) * (newZoom / state.zoom);
+        state.panY = midY - (state.pinchMidY - state.panY) * (newZoom / state.zoom);
+        state.zoom = newZoom;
+        state.pinchMidX = midX;
+        state.pinchMidY = midY;
+        requestRender();
+      }
+      return;
+    }
+
+    const pos = getWorldPos(e);
+    document.getElementById('statusCoords').textContent = `Koordinat ∞: (${Math.round(pos.x)}, ${Math.round(pos.y)})`;
+
+    if (state.draggingGeo) {
+      state.draggingGeo.x = pos.x - state.dragOffsetX;
+      state.draggingGeo.y = pos.y - state.dragOffsetY;
+      requestRender();
+      return;
+    }
+
+    if (state.ruler.dragging) {
+      state.ruler.x = pos.x;
+      state.ruler.y = pos.y;
+      requestRender();
+      return;
+    }
+    if (state.ruler.rotating) {
+      state.ruler.angle = Math.atan2(pos.y - state.ruler.y, pos.x - state.ruler.x);
+      const deg = Math.round((state.ruler.angle * 180 / Math.PI + 360) % 360);
+      document.getElementById('statusAngle').textContent = `Sudut Penggaris: ${deg}°`;
+      requestRender();
+      return;
+    }
+
+    if (state.isPanning) {
+      state.panX = e.clientX - state.startX;
+      state.panY = e.clientY - state.startY;
+      requestRender();
+      return;
+    }
+
+    if (!state.isDrawing) return;
+
+    if (state.tool === 'laser') {
+      state.laserTrails.push({ x: pos.x, y: pos.y, alpha: 1 });
+      requestRender();
+      return;
+    }
+
+    if (state.currentStroke) {
+      const pts = state.currentStroke.points;
+      const prev = pts[pts.length - 1];
+      let w = state.size;
+      if (state.tool === 'pen') {
+        const now = performance.now();
+        const dt = Math.max(1, now - state.lastTime);
+        const dist = Math.hypot(pos.x - prev.x, pos.y - prev.y);
+        const speed = dist / dt;
+        const targetW = Math.max(state.size * 0.55, Math.min(state.size * 1.45, state.size * (1.2 - speed * 0.15)));
+        w = state.lastWidth * 0.7 + targetW * 0.3;
+        state.lastWidth = w;
+        state.lastTime = now;
+      }
+      pts.push({ x: pos.x, y: pos.y, w });
+      requestRender();
+    } else if (state.previewShape) {
+      state.previewShape.x2 = pos.x;
+      state.previewShape.y2 = pos.y;
+      const dx = pos.x - state.startX;
+      const dy = pos.y - state.startY;
+      const dist = Math.round(Math.hypot(dx, dy));
+      const deg = Math.round((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360);
+      document.getElementById('statusAngle').textContent = `Panjang: ${dist}px | Sudut: ${deg}°`;
+      requestRender();
+    }
+  });
+
+  function handlePointerEnd(e) {
+    state.activePointers.delete(e.pointerId);
+    if (state.activePointers.size < 2) {
+      state.pinchStartDist = 0;
+    }
+
+    state.ruler.dragging = false;
+    state.ruler.rotating = false;
+
+    if (state.draggingGeo) {
+      state.draggingGeo = null;
+      stage.style.cursor = 'default';
+      triggerAutoSave();
+      return;
+    }
+
+    if (state.isPanning) {
+      state.isPanning = false;
+      stage.style.cursor = getCursorForTool(state.tool);
+      return;
+    }
+
+    if (!state.isDrawing) return;
+    state.isDrawing = false;
+
+    const layer = getActiveLayer();
+
+    if (state.tool === 'laser') return;
+
+    if (state.currentStroke) {
+      const stroke = state.currentStroke;
+      state.currentStroke = null;
+
+      if (['pen', 'pencil'].includes(stroke.tool) && state.smartShape && stroke.points.length > 12) {
+        const recognized = recognizeSmartShape(stroke.points);
+        if (recognized) {
+          pushLayerItem(layer, recognized);
+          renderLayersUI();
+          return;
+        }
+      }
+
+      pushLayerItem(layer, stroke);
+      renderLayersUI();
+    } else if (state.previewShape) {
+      const shape = state.previewShape;
+      state.previewShape = null;
+      document.getElementById('statusAngle').textContent = '';
+      if (Math.hypot(shape.x2 - shape.x1, shape.y2 - shape.y1) > 2) {
+        pushLayerItem(layer, shape);
+        renderLayersUI();
+      } else {
+        requestRender();
+      }
+    }
+  }
+
+  stage.addEventListener('pointerup', handlePointerEnd);
+  stage.addEventListener('pointercancel', handlePointerEnd);
+
+  // === PENGENALAN BENTUK OTOMATIS (SMART SHAPE -> VEKTOR) ===
+  function recognizeSmartShape(pts) {
+    const start = pts[0];
+    const end = pts[pts.length - 1];
+    let totalLen = 0;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+    for (let i = 0; i < pts.length; i++) {
+      minX = Math.min(minX, pts[i].x);
+      maxX = Math.max(maxX, pts[i].x);
+      minY = Math.min(minY, pts[i].y);
+      maxY = Math.max(maxY, pts[i].y);
+      if (i > 0) totalLen += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    }
+
+    const directDist = Math.hypot(end.x - start.x, end.y - start.y);
+    const w = maxX - minX;
+    const h = maxY - minY;
+
+    if (directDist > 40 && totalLen / directDist < 1.07) {
+      return {
+        kind: 'shape',
+        shapeType: 'line',
+        color: state.color,
+        size: state.size,
+        opacity: state.opacity,
+        fill: false,
+        x1: start.x, y1: start.y, x2: end.x, y2: end.y
+      };
+    }
+
+    if (directDist < Math.max(w, h) * 0.25 && w > 35 && h > 35) {
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const rx = w / 2;
+      const ry = h / 2;
+
+      let radialErr = 0;
+      for (const p of pts) {
+        const normDist = Math.hypot((p.x - cx) / rx, (p.y - cy) / ry);
+        radialErr += Math.abs(normDist - 1);
+      }
+      radialErr /= pts.length;
+
+      if (radialErr < 0.14) {
+        return {
+          kind: 'shape',
+          shapeType: 'ellipse',
+          color: state.color,
+          size: state.size,
+          opacity: state.opacity,
+          fill: state.fillShape,
+          x1: minX, y1: minY, x2: maxX, y2: maxY
+        };
+      }
+
+      const perimeter = 2 * (w + h);
+      if (Math.abs(totalLen - perimeter) / perimeter < 0.16) {
+        return {
+          kind: 'shape',
+          shapeType: 'rect',
+          color: state.color,
+          size: state.size,
+          opacity: state.opacity,
+          fill: state.fillShape,
+          x1: minX, y1: minY, x2: maxX, y2: maxY
+        };
+      }
+    }
+    return null;
+  }
+
+  // === OVERLAY: PENGGARIS VIRTUAL & LASER POINTER ===
+  function renderOverlay() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    overlayCtx.clearRect(0, 0, w, h);
+
+    overlayCtx.save();
+    overlayCtx.translate(state.panX, state.panY);
+    overlayCtx.scale(state.zoom, state.zoom);
+
+    if (state.ruler.visible) {
+      const r = state.ruler;
+      const handleRadius = (isMobileView() ? 13 : 9) / state.zoom;
+      overlayCtx.save();
+      overlayCtx.translate(r.x, r.y);
+      overlayCtx.rotate(r.angle);
+
+      overlayCtx.fillStyle = 'rgba(2, 132, 199, 0.16)';
+      overlayCtx.strokeStyle = '#0284c7';
+      overlayCtx.lineWidth = 1.5 / state.zoom;
+      overlayCtx.fillRect(0, 0, r.length, 46);
+      overlayCtx.strokeRect(0, 0, r.length, 46);
+
+      overlayCtx.fillStyle = state.darkTheme ? '#f8fafc' : '#0f172a';
+      overlayCtx.font = '10px Consolas, monospace';
+      for (let i = 0; i <= r.length; i += 10) {
+        const tickH = (i % 50 === 0) ? 14 : 7;
+        overlayCtx.beginPath();
+        overlayCtx.moveTo(i, 0);
+        overlayCtx.lineTo(i, tickH);
+        overlayCtx.stroke();
+        if (i % 50 === 0) overlayCtx.fillText((i / 10) + 'cm', i + 2, 24);
+      }
+
+      overlayCtx.fillStyle = '#16a34a';
+      overlayCtx.beginPath();
+      overlayCtx.arc(0, 23, handleRadius, 0, Math.PI * 2);
+      overlayCtx.fill();
+
+      overlayCtx.fillStyle = '#d97706';
+      overlayCtx.beginPath();
+      overlayCtx.arc(r.length, 23, handleRadius, 0, Math.PI * 2);
+      overlayCtx.fill();
+
+      overlayCtx.restore();
+    }
+
+    if (state.laserTrails.length > 0) {
+      for (let i = 0; i < state.laserTrails.length; i++) {
+        const pt = state.laserTrails[i];
+        overlayCtx.fillStyle = `rgba(220, 38, 38, ${pt.alpha})`;
+        overlayCtx.beginPath();
+        overlayCtx.arc(pt.x, pt.y, (6 * pt.alpha) / state.zoom, 0, Math.PI * 2);
+        overlayCtx.fill();
+        pt.alpha -= 0.03;
+      }
+      state.laserTrails = state.laserTrails.filter(p => p.alpha > 0);
+    }
+
+    overlayCtx.restore();
+  }
+
+  function laserLoop() {
+    if (state.laserTrails.length > 0) renderOverlay();
+    requestAnimationFrame(laserLoop);
+  }
+  laserLoop();
+
+  // === EDITOR TEKS DI KANVAS TAK TERBATAS ===
+  let pendingTextPos = { x: 0, y: 0 };
+  function openTextEditor(worldX, worldY, screenX, screenY) {
+    pendingTextPos = { x: worldX, y: worldY };
+    const safeX = Math.min(screenX, stage.clientWidth - 190);
+    const safeY = Math.min(screenY, stage.clientHeight - 90);
+    textEditor.style.left = Math.max(10, safeX) + 'px';
+    textEditor.style.top = Math.max(52, safeY) + 'px';
+    textEditor.style.color = state.color;
+    textEditor.style.display = 'block';
+    textEditor.value = '';
+    setTimeout(() => textEditor.focus(), 20);
+  }
+
+  function commitTextToCanvas() {
+    const val = textEditor.value.trim();
+    textEditor.style.display = 'none';
+    if (!val) return;
+    const layer = getActiveLayer();
+    pushLayerItem(layer, {
+      kind: 'text',
+      text: val,
+      color: state.color,
+      opacity: state.opacity,
+      fontSize: Math.max(18, state.size * 5),
+      x: pendingTextPos.x,
+      y: pendingTextPos.y
+    });
+    renderLayersUI();
+  }
+
+  textEditor.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || !e.shiftKey)) {
+      e.preventDefault();
+      commitTextToCanvas();
+    } else if (e.key === 'Escape') {
+      textEditor.style.display = 'none';
+    }
+  });
+  textEditor.addEventListener('blur', () => {
+    if (textEditor.style.display === 'block') commitTextToCanvas();
+  });
+
+  // === PLOTTER GRAFIK MATEMATIKA INFINITE ===
+  function evaluateMathExpr(expr, xVal) {
+    let clean = expr.toLowerCase()
+      .replace(/\^/g, '**')
+      .replace(/sin\(/g, 'Math.sin(')
+      .replace(/cos\(/g, 'Math.cos(')
+      .replace(/tan\(/g, 'Math.tan(')
+      .replace(/sqrt\(/g, 'Math.sqrt(')
+      .replace(/log\(/g, 'Math.log10(')
+      .replace(/ln\(/g, 'Math.log(')
+      .replace(/abs\(/g, 'Math.abs(')
+      .replace(/\bpi\b/g, 'Math.PI')
+      .replace(/\be\b/g, 'Math.E');
+    clean = clean.replace(/(\d)(x)/g, '$1*$2');
+    const fn = new Function('x', `return ${clean};`);
+    return fn(xVal);
+  }
+
+  document.getElementById('btnPlotFunc').addEventListener('click', () => {
+    const expr = document.getElementById('funcInput').value.trim();
+    const color = document.getElementById('funcColor').value;
+    const scale = parseFloat(document.getElementById('graphScale').value) || 40;
+    if (!expr) return;
+
+    try {
+      evaluateMathExpr(expr, 1);
+      const pts = [];
+      for (let x = -40; x <= 40; x += 0.05) {
+        const y = evaluateMathExpr(expr, x);
+        if (!isFinite(y) || Math.abs(y) > 80) {
+          pts.push(null);
+        } else {
+          pts.push({ x: x * scale, y: -y * scale });
+        }
+      }
+
+      const layer = getActiveLayer();
+      const labelYVal = evaluateMathExpr(expr, 0.4);
+      pushLayerItem(layer, {
+        kind: 'funcPlot',
+        expr,
+        color,
+        points: pts,
+        labelX: 16,
+        labelY: isFinite(labelYVal) ? (-labelYVal * scale - 10) : -20
+      });
+      renderLayersUI();
+
+      const item = document.createElement('div');
+      item.className = 'func-item';
+      item.style.borderLeftColor = color;
+      item.innerHTML = `<span>f(x) = ${expr}</span><span style="color:var(--text-muted); font-size:10px;">Terplot ∞</span>`;
+      document.getElementById('plottedList').prepend(item);
+      if (isMobileView()) sidebarRight.classList.add('collapsed');
+    } catch (err) {
+      alert('Format fungsi tidak valid. Gunakan variabel x, contoh: x^2 - 4 atau sin(x)*3');
+    }
+  });
+
+  document.getElementById('btnDrawAxes').addEventListener('click', () => {
+    const scale = parseFloat(document.getElementById('graphScale').value) || 40;
+    const layer = getActiveLayer();
+    pushLayerItem(layer, { kind: 'axesStamp', scale });
+    renderLayersUI();
+    if (isMobileView()) sidebarRight.classList.add('collapsed');
+  });
+
+  // === KALKULATOR ILMIAH ===
+  const calcButtons = [
+    'C', '(', ')', '÷',
+    'sin(', 'cos(', 'tan(', '×',
+    '7', '8', '9', '-',
+    '4', '5', '6', '+',
+    '1', '2', '3', '^',
+    '0', '.', '√(', '='
+  ];
+  let calcStr = '';
+  const calcKeysContainer = document.getElementById('calcKeys');
+  calcButtons.forEach(key => {
+    const b = document.createElement('button');
+    b.textContent = key;
+    b.addEventListener('click', () => {
+      if (key === 'C') {
+        calcStr = '';
+        document.getElementById('calcExpr').textContent = '0';
+        document.getElementById('calcRes').textContent = '0';
+      } else if (key === '=') {
+        try {
+          const formatted = calcStr.replace(/×/g, '*').replace(/÷/g, '/').replace(/√\(/g, 'sqrt(');
+          const res = evaluateMathExpr(formatted, 0);
+          document.getElementById('calcRes').textContent = Number.isInteger(res) ? res : parseFloat(res.toFixed(6));
+        } catch {
+          document.getElementById('calcRes').textContent = 'Error';
+        }
+      } else {
+        calcStr += key;
+        document.getElementById('calcExpr').textContent = calcStr;
+      }
+    });
+    calcKeysContainer.appendChild(b);
+  });
+
+  document.getElementById('btnStampCalc').addEventListener('click', () => {
+    const expr = document.getElementById('calcExpr').textContent;
+    const res = document.getElementById('calcRes').textContent;
+    if (res === 'Error') return;
+    const layer = getActiveLayer();
+    const cx = (-state.panX + stage.clientWidth / 2) / state.zoom - 60;
+    const cy = (-state.panY + stage.clientHeight * 0.4) / state.zoom;
+    pushLayerItem(layer, {
+      kind: 'text',
+      text: `${expr} = ${res}`,
+      color: state.color,
+      opacity: 1,
+      fontSize: 20,
+      fontFamily: 'Consolas, monospace',
+      x: cx,
+      y: cy
+    });
+    renderLayersUI();
+    if (isMobileView()) sidebarRight.classList.add('collapsed');
+  });
+
+  // === SIMBOL MATEMATIKA ===
+  const symGrid = document.getElementById('symbolGrid');
+  SYMBOLS.forEach(sym => {
+    const b = document.createElement('button');
+    b.className = 'sym-btn';
+    b.textContent = sym;
+    b.addEventListener('click', () => {
+      if (textEditor.style.display === 'block') {
+        textEditor.value += sym;
+        textEditor.focus();
+      } else {
+        const layer = getActiveLayer();
+        const cx = (-state.panX + stage.clientWidth / 2) / state.zoom;
+        const cy = (-state.panY + stage.clientHeight * 0.4) / state.zoom;
+        pushLayerItem(layer, {
+          kind: 'text',
+          text: sym,
+          color: state.color,
+          opacity: 1,
+          fontSize: 28,
+          x: cx,
+          y: cy
+        });
+        renderLayersUI();
+        if (isMobileView()) sidebarRight.classList.add('collapsed');
+      }
+    });
+    symGrid.appendChild(b);
+  });
+
+  // === PALET WARNA & KONTROL UI ===
+  const paletteContainer = document.getElementById('paletteContainer');
+  COLORS.forEach(col => {
+    const s = document.createElement('div');
+    s.className = 'color-swatch' + (col === state.color ? ' active' : '');
+    s.style.background = col;
+    s.addEventListener('click', () => {
+      document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('active'));
+      s.classList.add('active');
+      state.color = col;
+      document.getElementById('customColorPicker').value = col;
+      const selObj = state.geoObjects.find(o => o.id === state.selectedGeoId);
+      if (selObj) {
+        selObj.color = col;
+        requestRender();
+        triggerAutoSave();
+      }
+    });
+    paletteContainer.appendChild(s);
+  });
+
+  document.getElementById('customColorPicker').addEventListener('input', (e) => {
+    state.color = e.target.value;
+    document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('active'));
+    const selObj = state.geoObjects.find(o => o.id === state.selectedGeoId);
+    if (selObj) {
+      selObj.color = state.color;
+      requestRender();
+      triggerAutoSave();
+    }
+  });
+
+  document.getElementById('brushSize').addEventListener('input', (e) => {
+    state.size = parseInt(e.target.value);
+    document.getElementById('brushSizeVal').textContent = state.size + 'px';
+  });
+
+  document.getElementById('brushOpacity').addEventListener('input', (e) => {
+    state.opacity = parseInt(e.target.value) / 100;
+    document.getElementById('brushOpacityVal').textContent = e.target.value + '%';
+  });
+
+  document.getElementById('fillShapeCheck').addEventListener('change', (e) => {
+    state.fillShape = e.target.checked;
+  });
+
+  const toolNames = {
+    select: 'Pilih & Geser Geometri',
+    pen: 'Pena Kaligrafi ∞', pencil: 'Pensil Sketsa ∞', highlighter: 'Stabilo ∞',
+    eraser: 'Penghapus ∞', line: 'Garis Lurus', arrow: 'Panah Vektor',
+    rect: 'Persegi', circle: 'Lingkaran', triangle: 'Segitiga',
+    text: 'Teks & Rumus', laser: 'Laser Pointer', pan: 'Geser Kanvas ∞'
+  };
+
+  function getCursorForTool(tool) {
+    if (tool === 'pan' || state.spacePressed) return 'grab';
+    if (tool === 'select') return 'default';
+    if (tool === 'text') return 'text';
+    return 'crosshair';
+  }
+
+  function setTool(tool) {
+    state.tool = tool;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+    document.getElementById('statusTool').textContent = 'Alat: ' + (toolNames[tool] || tool);
+    stage.style.cursor = getCursorForTool(tool);
+  }
+
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => setTool(btn.dataset.tool));
+  });
+
+  // Top Bar & Mobile Drawer Controls
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
+  document.getElementById('btnAddLayer').addEventListener('click', () => createLayer());
+
+  document.getElementById('gridTypeSelect').addEventListener('change', (e) => {
+    state.gridType = e.target.value;
+    requestRender();
+    triggerAutoSave();
+  });
+
+  document.getElementById('btnSmartShape').addEventListener('click', (e) => {
+    state.smartShape = !state.smartShape;
+    e.target.textContent = `✨ Smart: ${state.smartShape ? 'ON' : 'OFF'}`;
+  });
+
+  document.getElementById('btnRuler').addEventListener('click', (e) => {
+    state.ruler.visible = !state.ruler.visible;
+    if (state.ruler.visible) {
+      state.ruler.x = (-state.panX + stage.clientWidth / 2) / state.zoom - 150;
+      state.ruler.y = (-state.panY + stage.clientHeight * 0.35) / state.zoom;
+    }
+    e.target.classList.toggle('active', state.ruler.visible);
+    requestRender();
+  });
+
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    state.darkTheme = !state.darkTheme;
+    document.body.classList.toggle('dark-theme', state.darkTheme);
+    requestRender();
+    triggerAutoSave();
+  });
+
+  document.getElementById('btnClearLayer').addEventListener('click', () => {
+    const layer = getActiveLayer();
+    if (!layer) return;
+    layer.items = [];
+    layer.redoStack = [];
+    updateHistoryButtons();
+    renderLayersUI();
+    requestRender();
+    triggerAutoSave();
+  });
+
+  document.getElementById('btnClearCache').addEventListener('click', () => {
+    clearTimeout(saveTimer);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('mathcanvas_')) localStorage.removeItem(k);
+      });
+    } catch (err) {
+      console.warn('Gagal membersihkan localStorage:', err);
+    }
+
+    state.layers = [];
+    state.geoObjects = [];
+    state.selectedGeoId = null;
+    renderGeoInspector();
+    document.getElementById('plottedList').innerHTML = '';
+
+    createLayer('Lapisan Utama');
+    createLayer('Coretan & Perhitungan');
+    updateHistoryButtons();
+    requestRender();
+
+    const statusEl = document.getElementById('autoSaveStatus');
+    if (statusEl) {
+      statusEl.textContent = '🧹 Cache dibersihkan';
+      statusEl.style.color = 'var(--warning)';
+      setTimeout(() => {
+        statusEl.textContent = '💾 Siap menyimpan otomatis';
+        statusEl.style.color = '';
+      }, 2500);
+    }
+  });
+
+  document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+    sidebarRight.classList.toggle('collapsed');
+  });
+
+  document.getElementById('btnMobileOpenLab').addEventListener('click', () => {
+    sidebarRight.classList.remove('collapsed');
+  });
+
+  document.getElementById('btnCloseMobileDrawer').addEventListener('click', () => {
+    sidebarRight.classList.add('collapsed');
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Zoom & Pan Wheel
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.9;
+    const newZoom = Math.min(5, Math.max(0.15, state.zoom * factor));
+    const rect = stage.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    state.panX = mx - (mx - state.panX) * (newZoom / state.zoom);
+    state.panY = my - (my - state.panY) * (newZoom / state.zoom);
+    state.zoom = newZoom;
+    requestRender();
+  }, { passive: false });
+
+  document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(5, state.zoom + 0.15); requestRender(); });
+  document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.15, state.zoom - 0.15); requestRender(); });
+  document.getElementById('btnResetView').addEventListener('click', () => {
+    state.zoom = 1;
+    state.panX = stage.clientWidth / 2;
+    state.panY = stage.clientHeight / 2;
+    requestRender();
+  });
+
+  // Keyboard Shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') { state.spacePressed = true; stage.style.cursor = 'grab'; }
+    if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+    if (e.key === 'Delete' && state.selectedGeoId) {
+      document.getElementById('btnDeleteGeoObj').click();
+    }
+    const map = { v: 'select', p: 'pen', b: 'pencil', h: 'highlighter', e: 'eraser', l: 'line', a: 'arrow', r: 'rect', c: 'circle', t: 'triangle', x: 'text', z: 'laser' };
+    if (!e.ctrlKey && map[e.key.toLowerCase()]) setTool(map[e.key.toLowerCase()]);
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      state.spacePressed = false;
+      stage.style.cursor = getCursorForTool(state.tool);
+    }
+  });
+
+  // === EKSPOR PNG DINAMIS (MENGHITUNG BOUNDING BOX SELURUH AREA TERGAMBAR) ===
+  function computeWorldBounds() {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let hasContent = false;
+
+    state.layers.forEach(layer => {
+      if (!layer.visible) return;
+      layer.items.forEach(item => {
+        if (item.kind === 'stroke' && item.tool !== 'eraser') {
+          item.points.forEach(p => {
+            hasContent = true;
+            minX = Math.min(minX, p.x - item.size);
+            minY = Math.min(minY, p.y - item.size);
+            maxX = Math.max(maxX, p.x + item.size);
+            maxY = Math.max(maxY, p.y + item.size);
+          });
+        } else if (item.kind === 'shape') {
+          hasContent = true;
+          minX = Math.min(minX, item.x1, item.x2) - item.size;
+          minY = Math.min(minY, item.y1, item.y2) - item.size;
+          maxX = Math.max(maxX, item.x1, item.x2) + item.size;
+          maxY = Math.max(maxY, item.y1, item.y2) + item.size;
+        } else if (item.kind === 'text') {
+          hasContent = true;
+          minX = Math.min(minX, item.x);
+          minY = Math.min(minY, item.y);
+          maxX = Math.max(maxX, item.x + item.text.length * item.fontSize * 0.6);
+          maxY = Math.max(maxY, item.y + item.fontSize * 1.5);
+        } else if (item.kind === 'funcPlot') {
+          item.points.forEach(p => {
+            if (!p) return;
+            hasContent = true;
+            minX = Math.min(minX, p.x);
+            minY = Math.min(minY, p.y);
+            maxX = Math.max(maxX, p.x);
+            maxY = Math.max(maxY, p.y);
+          });
+        }
+      });
+    });
+
+    state.geoObjects.forEach(obj => {
+      hasContent = true;
+      const box = getGeoBoundingBox(obj);
+      minX = Math.min(minX, obj.x - box.w / 2 - 20);
+      minY = Math.min(minY, obj.y - box.h / 2 - 20);
+      maxX = Math.max(maxX, obj.x + box.w / 2 + 40);
+      maxY = Math.max(maxY, obj.y + box.h / 2 + 95);
+    });
+
+    if (!hasContent) {
+      return {
+        minX: -state.panX / state.zoom,
+        minY: -state.panY / state.zoom,
+        maxX: (stage.clientWidth - state.panX) / state.zoom,
+        maxY: (stage.clientHeight - state.panY) / state.zoom
+      };
+    }
+
+    const pad = 60;
+    return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
+  }
+
+  document.getElementById('btnExportPng').addEventListener('click', () => {
+    const b = computeWorldBounds();
+    const outW = Math.min(4096, Math.max(600, Math.round(b.maxX - b.minX)));
+    const outH = Math.min(4096, Math.max(400, Math.round(b.maxY - b.minY)));
+
+    const out = document.createElement('canvas');
+    out.width = outW;
+    out.height = outH;
+    const oCtx = out.getContext('2d');
+
+    oCtx.fillStyle = state.darkTheme ? '#0b1120' : '#ffffff';
+    oCtx.fillRect(0, 0, outW, outH);
+
+    // Render seluruh isi dunia pada bounding box ekspor
+    const tempPanX = -b.minX;
+    const tempPanY = -b.minY;
+
+    const buf = document.createElement('canvas');
+    buf.width = outW;
+    buf.height = outH;
+    const bCtx = buf.getContext('2d');
+
+    state.layers.forEach(layer => {
+      if (!layer.visible || layer.items.length === 0) return;
+      bCtx.clearRect(0, 0, outW, outH);
+      bCtx.save();
+      bCtx.translate(tempPanX, tempPanY);
+      layer.items.forEach(item => drawVectorItem(bCtx, item));
+      bCtx.restore();
+      oCtx.drawImage(buf, 0, 0);
+    });
+
+    const prevSel = state.selectedGeoId;
+    state.selectedGeoId = null;
+    oCtx.save();
+    oCtx.translate(tempPanX, tempPanY);
+    renderGeoObjects(oCtx);
+    oCtx.restore();
+    state.selectedGeoId = prevSel;
+    requestRender();
+
+    const link = document.createElement('a');
+    link.download = `MathCanvas_Infinite_${new Date().toISOString().slice(0,10)}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
+  });
+
+  // === JSON SERIALIZATION & AUTO-SAVE ===
+  function serializeProject() {
+    return JSON.stringify({
+      version: 4,
+      infinite: true,
+      gridType: state.gridType,
+      darkTheme: state.darkTheme,
+      panX: state.panX,
+      panY: state.panY,
+      zoom: state.zoom,
+      geoObjects: state.geoObjects,
+      layers: state.layers.map(l => ({
+        name: l.name,
+        visible: l.visible,
+        items: l.items
+      }))
+    });
+  }
+
+  document.getElementById('btnSaveJson').addEventListener('click', () => {
+    const blob = new Blob([serializeProject()], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.download = `MathCanvas_Infinite_${Date.now()}.json`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+  });
+
+  document.getElementById('btnLoadJson').addEventListener('click', () => document.getElementById('fileJsonInput').click());
+  document.getElementById('fileJsonInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => loadProjectFromJSON(ev.target.result);
+    reader.readAsText(file);
+  });
+
+  function loadProjectFromJSON(jsonStr) {
+    try {
+      const data = JSON.parse(jsonStr);
+      if (!data.layers || !data.layers.length) return;
+      state.layers = [];
+      state.gridType = data.gridType || 'grid';
+      document.getElementById('gridTypeSelect').value = state.gridType;
+
+      if (typeof data.darkTheme === 'boolean') {
+        state.darkTheme = data.darkTheme;
+        document.body.classList.toggle('dark-theme', state.darkTheme);
+      }
+      if (typeof data.panX === 'number') state.panX = data.panX;
+      if (typeof data.panY === 'number') state.panY = data.panY;
+      if (typeof data.zoom === 'number') state.zoom = data.zoom;
+
+      state.geoObjects = Array.isArray(data.geoObjects) ? data.geoObjects : [];
+      state.selectedGeoId = state.geoObjects.length ? state.geoObjects[0].id : null;
+      renderGeoInspector();
+
+      data.layers.forEach(lData => {
+        const layer = createLayer(lData.name);
+        layer.visible = lData.visible !== false;
+        layer.items = Array.isArray(lData.items) ? lData.items : [];
+      });
+
+      renderLayersUI();
+      updateHistoryButtons();
+      requestRender();
+    } catch (err) {
+      console.error('Gagal memuat JSON', err);
+    }
+  }
+
+  let saveTimer = null;
+  function triggerAutoSave() {
+    const statusEl = document.getElementById('autoSaveStatus');
+    if (statusEl) statusEl.textContent = '⏳ Menyimpan...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, serializeProject());
+        if (statusEl) statusEl.textContent = '💾 Tersimpan otomatis';
+      } catch (e) {
+        if (statusEl) statusEl.textContent = '⚠️ Cache penuh (Klik Cache)';
+      }
+    }, 600);
+  }
+
+  // === STARTUP ===
+  initViewport();
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    loadProjectFromJSON(saved);
+  } else {
+    createLayer('Lapisan Utama');
+    createLayer('Coretan & Perhitungan');
+  }
+})();
+</script>
+</body>
+</html>
