@@ -225,9 +225,11 @@
 
   canvas.viewport-canvas {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
+    display: block;
     pointer-events: none;
   }
 
@@ -299,13 +301,10 @@
     display: flex;
     flex-direction: column;
     z-index: 30;
-    transition: transform 0.25s ease, width 0.2s ease;
   }
 
   .sidebar-right.collapsed {
-    width: 0;
-    overflow: hidden;
-    border: none;
+    display: none;
   }
 
   .mobile-drawer-header {
@@ -632,14 +631,11 @@
       border-top: 2px solid var(--accent);
       border-radius: 18px 18px 0 0;
       box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.25);
-      transform: translateY(0);
       padding-bottom: var(--safe-bottom);
     }
 
     .sidebar-right.collapsed {
-      width: 100%;
-      transform: translateY(105%);
-      pointer-events: none;
+      display: none;
     }
 
     .mobile-drawer-header {
@@ -867,13 +863,12 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'mathcanvas_infinite_v4';
+  const STORAGE_KEY = 'mathcanvas_infinite_v5';
   const COLORS = ['#000000', '#dc2626', '#0284c7', '#16a34a', '#d97706', '#7c3aed', '#db2777', '#ffffff'];
   const SYMBOLS = ['π','θ','α','β','γ','Δ','∑','∫','√','∞','≈','≠','≤','≥','±','×','÷','°','⊥','∥','∠','∈','⊂','∪'];
 
   const isMobileView = () => window.innerWidth <= 768;
 
-  // === STATE INFINITE VECTOR SCENE ===
   const state = {
     tool: 'pen',
     color: '#000000',
@@ -884,9 +879,11 @@
     gridType: 'grid',
     darkTheme: false,
     zoom: 1,
-    // panX, panY menyatakan posisi titik asal dunia (0,0) di layar dalam piksel
     panX: 0,
     panY: 0,
+    viewW: 0,
+    viewH: 0,
+    dpr: 1,
     isDrawing: false,
     isPanning: false,
     spacePressed: false,
@@ -896,7 +893,6 @@
     startY: 0,
     lastTime: 0,
     lastWidth: 3,
-    // Setiap layer menyimpan array vektor `items` dan `redoStack` untuk Undo/Redo tak terbatas
     layers: [],
     activeLayerId: null,
     geoObjects: [],
@@ -1123,34 +1119,53 @@
   const textEditor = document.getElementById('canvasTextEditor');
   const sidebarRight = document.getElementById('sidebarRight');
 
-  // Offscreen buffer untuk isolasi operasi penghapus (eraser) per lapisan agar tidak menghapus grid
   const layerBufferCanvas = document.createElement('canvas');
   const layerBufferCtx = layerBufferCanvas.getContext('2d');
 
-  function resizeViewportCanvases() {
+  // Sinkronisasi ukuran internal kanvas dengan ukuran visual aktual di layar
+  function syncCanvasResolution() {
+    const rect = stage.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
+
+    if (state.viewW === w && state.viewH === h && state.dpr === dpr) return;
+
+    state.viewW = w;
+    state.viewH = h;
+    state.dpr = dpr;
+
     [mainCanvas, overlayCanvas, layerBufferCanvas].forEach(c => {
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
     });
+
     mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     layerBufferCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     requestRender();
   }
 
+  // Pantau setiap perubahan ukuran stage (saat panel ditutup/dibuka, rotasi HP, keyboard muncul)
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      syncCanvasResolution();
+    });
+    ro.observe(stage);
+  }
+  window.addEventListener('resize', syncCanvasResolution);
+
   function initViewport() {
-    state.panX = stage.clientWidth / 2;
-    state.panY = stage.clientHeight / 2;
+    syncCanvasResolution();
+    state.panX = state.viewW / 2;
+    state.panY = state.viewH / 2;
     if (isMobileView()) {
       sidebarRight.classList.add('collapsed');
+      // Pastikan resolusi kanvas tersinkron tepat setelah panel tertutup
+      requestAnimationFrame(syncCanvasResolution);
     }
-    resizeViewportCanvases();
+    requestRender();
   }
-
-  window.addEventListener('resize', resizeViewportCanvases);
 
   // === RENDER LOOP ENGINE (INFINITE VIEWPORT) ===
   let renderScheduled = false;
@@ -1159,20 +1174,25 @@
     renderScheduled = true;
     requestAnimationFrame(() => {
       renderScheduled = false;
+      // Pastikan dimensi internal kanvas selalu cocok 1:1 dengan DOM sebelum menggambar
+      const rect = stage.getBoundingClientRect();
+      if (Math.round(rect.width) !== state.viewW || Math.round(rect.height) !== state.viewH) {
+        syncCanvasResolution();
+      }
       renderScene();
       renderOverlay();
     });
   }
 
   function renderScene() {
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
+    const w = state.viewW || stage.clientWidth;
+    const h = state.viewH || stage.clientHeight;
     mainCtx.clearRect(0, 0, w, h);
 
-    // 1. Gambar Grid Infinite sesuai area pandang saat ini
+    // 1. Gambar Grid Infinite
     drawInfiniteGrid(mainCtx, w, h);
 
-    // 2. Render tiap lapisan vektor ke buffer terisolasi lalu komposit ke mainCanvas
+    // 2. Render tiap lapisan vektor
     state.layers.forEach(layer => {
       if (!layer.visible) return;
       const itemsToRender = [...layer.items];
@@ -1191,15 +1211,14 @@
       }
       layerBufferCtx.restore();
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       mainCtx.save();
       mainCtx.setTransform(1, 0, 0, 1, 0, 0);
       mainCtx.drawImage(layerBufferCanvas, 0, 0);
-      mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mainCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
       mainCtx.restore();
     });
 
-    // 3. Render Preview Bentuk (saat drag garis/kotak/lingkaran)
+    // 3. Render Preview Bentuk
     if (state.previewShape) {
       mainCtx.save();
       mainCtx.translate(state.panX, state.panY);
@@ -1226,13 +1245,11 @@
     const minorColor = style.getPropertyValue('--grid-color').trim();
     const majorColor = style.getPropertyValue('--grid-major').trim();
 
-    // Hitung batas koordinat dunia yang tampak di layar saat ini
     const worldLeft = -state.panX / state.zoom;
     const worldTop = -state.panY / state.zoom;
     const worldRight = (viewW - state.panX) / state.zoom;
     const worldBottom = (viewH - state.panY) / state.zoom;
 
-    // Adaptasi kerapatan grid saat zoom sangat kecil
     let step = 40;
     while (step * state.zoom < 14) step *= 2;
     while (step * state.zoom > 120) step /= 2;
@@ -1286,7 +1303,6 @@
         ctx.lineTo(worldRight, y);
         ctx.stroke();
       }
-      // Garis margin vertikal merah pada x = -320
       if (worldLeft <= -320 && worldRight >= -320) {
         ctx.beginPath();
         ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
@@ -1326,14 +1342,12 @@
     ctx.lineWidth = 2 / state.zoom;
     ctx.font = `${11 / state.zoom}px Consolas, monospace`;
 
-    // Sumbu X (y = 0)
     if (wTop <= 0 && wBottom >= 0) {
       ctx.beginPath();
       ctx.moveTo(wLeft, 0);
       ctx.lineTo(wRight, 0);
       ctx.stroke();
     }
-    // Sumbu Y (x = 0)
     if (wLeft <= 0 && wRight >= 0) {
       ctx.beginPath();
       ctx.moveTo(0, wTop);
@@ -1365,7 +1379,7 @@
     ctx.restore();
   }
 
-  // === RENDER ITEM VEKTOR (FREEHAND, SHAPE, TEXT, GRAPH, AXES) ===
+  // === RENDER ITEM VEKTOR ===
   function drawVectorItem(ctx, item) {
     ctx.save();
     ctx.lineCap = 'round';
@@ -1398,7 +1412,6 @@
         ctx.arc(pts[0].x, pts[0].y, (pts[0].w || item.size) / 2, 0, Math.PI * 2);
         ctx.fill();
       } else if (item.tool === 'pen') {
-        // Segmen kaligrafi dengan lebar dinamis
         for (let i = 1; i < pts.length; i++) {
           ctx.beginPath();
           ctx.lineWidth = pts[i].w || item.size;
@@ -1587,8 +1600,9 @@
   function addGeoObject(type) {
     const schema = GEO_SCHEMAS[type];
     if (!schema) return;
-    const visibleHeight = isMobileView() ? stage.clientHeight * 0.42 : stage.clientHeight * 0.5;
-    const cx = (-state.panX + stage.clientWidth / 2) / state.zoom;
+    const rect = stage.getBoundingClientRect();
+    const visibleHeight = isMobileView() ? rect.height * 0.42 : rect.height * 0.5;
+    const cx = (-state.panX + rect.width / 2) / state.zoom;
     const cy = (-state.panY + visibleHeight) / state.zoom;
 
     const paramsObj = {};
@@ -2013,11 +2027,16 @@
     return null;
   }
 
-  // === KONVERSI KOORDINAT LAYAR <-> DUNIA TAK TERBATAS ===
+  // === KONVERSI KOORDINAT LAYAR <-> DUNIA TAK TERBATAS (100% PRESISI) ===
   function getWorldPosFromClient(clientX, clientY) {
     const rect = stage.getBoundingClientRect();
-    const x = (clientX - rect.left - state.panX) / state.zoom;
-    const y = (clientY - rect.top - state.panY) / state.zoom;
+    // Gunakan rasio skala jika CSS rect berbeda dengan state.viewW
+    const scaleX = rect.width > 0 ? (state.viewW / rect.width) : 1;
+    const scaleY = rect.height > 0 ? (state.viewH / rect.height) : 1;
+    const localX = (clientX - rect.left) * scaleX;
+    const localY = (clientY - rect.top) * scaleY;
+    const x = (localX - state.panX) / state.zoom;
+    const y = (localY - state.panY) / state.zoom;
     return { x, y };
   }
 
@@ -2029,6 +2048,9 @@
 
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.prop-bar') || e.target.closest('.mobile-fab-lab') || e.target === textEditor) return;
+
+    // Pastikan ukuran internal kanvas sinkron sebelum menghitung titik sentuhan
+    syncCanvasResolution();
 
     stage.setPointerCapture(e.pointerId);
     state.activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
@@ -2049,7 +2071,7 @@
       return;
     }
 
-    // Klik kanan (2), klik tengah (1), mode Pan, atau Space ditahan -> Geser Kanvas Tanpa Batas
+    // Klik kanan (2), klik tengah (1), mode Pan, atau Space ditahan -> Geser Kanvas
     if (e.button === 2 || e.button === 1 || state.tool === 'pan' || state.spacePressed) {
       e.preventDefault();
       state.isPanning = true;
@@ -2363,8 +2385,8 @@
 
   // === OVERLAY: PENGGARIS VIRTUAL & LASER POINTER ===
   function renderOverlay() {
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
+    const w = state.viewW || stage.clientWidth;
+    const h = state.viewH || stage.clientHeight;
     overlayCtx.clearRect(0, 0, w, h);
 
     overlayCtx.save();
@@ -2433,8 +2455,9 @@
   let pendingTextPos = { x: 0, y: 0 };
   function openTextEditor(worldX, worldY, screenX, screenY) {
     pendingTextPos = { x: worldX, y: worldY };
-    const safeX = Math.min(screenX, stage.clientWidth - 190);
-    const safeY = Math.min(screenY, stage.clientHeight - 90);
+    const rect = stage.getBoundingClientRect();
+    const safeX = Math.min(screenX, rect.width - 190);
+    const safeY = Math.min(screenY, rect.height - 90);
     textEditor.style.left = Math.max(10, safeX) + 'px';
     textEditor.style.top = Math.max(52, safeY) + 'px';
     textEditor.style.color = state.color;
@@ -2490,6 +2513,16 @@
     return fn(xVal);
   }
 
+  function closeMobileDrawer() {
+    sidebarRight.classList.add('collapsed');
+    requestAnimationFrame(syncCanvasResolution);
+  }
+
+  function toggleSidebar() {
+    sidebarRight.classList.toggle('collapsed');
+    requestAnimationFrame(syncCanvasResolution);
+  }
+
   document.getElementById('btnPlotFunc').addEventListener('click', () => {
     const expr = document.getElementById('funcInput').value.trim();
     const color = document.getElementById('funcColor').value;
@@ -2525,7 +2558,7 @@
       item.style.borderLeftColor = color;
       item.innerHTML = `<span>f(x) = ${expr}</span><span style="color:var(--text-muted); font-size:10px;">Terplot ∞</span>`;
       document.getElementById('plottedList').prepend(item);
-      if (isMobileView()) sidebarRight.classList.add('collapsed');
+      if (isMobileView()) closeMobileDrawer();
     } catch (err) {
       alert('Format fungsi tidak valid. Gunakan variabel x, contoh: x^2 - 4 atau sin(x)*3');
     }
@@ -2536,7 +2569,7 @@
     const layer = getActiveLayer();
     pushLayerItem(layer, { kind: 'axesStamp', scale });
     renderLayersUI();
-    if (isMobileView()) sidebarRight.classList.add('collapsed');
+    if (isMobileView()) closeMobileDrawer();
   });
 
   // === KALKULATOR ILMIAH ===
@@ -2579,8 +2612,9 @@
     const res = document.getElementById('calcRes').textContent;
     if (res === 'Error') return;
     const layer = getActiveLayer();
-    const cx = (-state.panX + stage.clientWidth / 2) / state.zoom - 60;
-    const cy = (-state.panY + stage.clientHeight * 0.4) / state.zoom;
+    const rect = stage.getBoundingClientRect();
+    const cx = (-state.panX + rect.width / 2) / state.zoom - 60;
+    const cy = (-state.panY + rect.height * 0.4) / state.zoom;
     pushLayerItem(layer, {
       kind: 'text',
       text: `${expr} = ${res}`,
@@ -2592,7 +2626,7 @@
       y: cy
     });
     renderLayersUI();
-    if (isMobileView()) sidebarRight.classList.add('collapsed');
+    if (isMobileView()) closeMobileDrawer();
   });
 
   // === SIMBOL MATEMATIKA ===
@@ -2607,8 +2641,9 @@
         textEditor.focus();
       } else {
         const layer = getActiveLayer();
-        const cx = (-state.panX + stage.clientWidth / 2) / state.zoom;
-        const cy = (-state.panY + stage.clientHeight * 0.4) / state.zoom;
+        const rect = stage.getBoundingClientRect();
+        const cx = (-state.panX + rect.width / 2) / state.zoom;
+        const cy = (-state.panY + rect.height * 0.4) / state.zoom;
         pushLayerItem(layer, {
           kind: 'text',
           text: sym,
@@ -2619,7 +2654,7 @@
           y: cy
         });
         renderLayersUI();
-        if (isMobileView()) sidebarRight.classList.add('collapsed');
+        if (isMobileView()) closeMobileDrawer();
       }
     });
     symGrid.appendChild(b);
@@ -2716,8 +2751,9 @@
   document.getElementById('btnRuler').addEventListener('click', (e) => {
     state.ruler.visible = !state.ruler.visible;
     if (state.ruler.visible) {
-      state.ruler.x = (-state.panX + stage.clientWidth / 2) / state.zoom - 150;
-      state.ruler.y = (-state.panY + stage.clientHeight * 0.35) / state.zoom;
+      const rect = stage.getBoundingClientRect();
+      state.ruler.x = (-state.panX + rect.width / 2) / state.zoom - 150;
+      state.ruler.y = (-state.panY + rect.height * 0.35) / state.zoom;
     }
     e.target.classList.toggle('active', state.ruler.visible);
     requestRender();
@@ -2774,17 +2810,14 @@
     }
   });
 
-  document.getElementById('btnToggleSidebar').addEventListener('click', () => {
-    sidebarRight.classList.toggle('collapsed');
-  });
+  document.getElementById('btnToggleSidebar').addEventListener('click', toggleSidebar);
 
   document.getElementById('btnMobileOpenLab').addEventListener('click', () => {
     sidebarRight.classList.remove('collapsed');
+    requestAnimationFrame(syncCanvasResolution);
   });
 
-  document.getElementById('btnCloseMobileDrawer').addEventListener('click', () => {
-    sidebarRight.classList.add('collapsed');
-  });
+  document.getElementById('btnCloseMobileDrawer').addEventListener('click', closeMobileDrawer);
 
   document.querySelectorAll('.tab-btn').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -2812,9 +2845,10 @@
   document.getElementById('btnZoomIn').addEventListener('click', () => { state.zoom = Math.min(5, state.zoom + 0.15); requestRender(); });
   document.getElementById('btnZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.15, state.zoom - 0.15); requestRender(); });
   document.getElementById('btnResetView').addEventListener('click', () => {
+    syncCanvasResolution();
     state.zoom = 1;
-    state.panX = stage.clientWidth / 2;
-    state.panY = stage.clientHeight / 2;
+    state.panX = state.viewW / 2;
+    state.panY = state.viewH / 2;
     requestRender();
   });
 
@@ -2838,7 +2872,7 @@
     }
   });
 
-  // === EKSPOR PNG DINAMIS (MENGHITUNG BOUNDING BOX SELURUH AREA TERGAMBAR) ===
+  // === EKSPOR PNG DINAMIS ===
   function computeWorldBounds() {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     let hasContent = false;
@@ -2892,8 +2926,8 @@
       return {
         minX: -state.panX / state.zoom,
         minY: -state.panY / state.zoom,
-        maxX: (stage.clientWidth - state.panX) / state.zoom,
-        maxY: (stage.clientHeight - state.panY) / state.zoom
+        maxX: (state.viewW - state.panX) / state.zoom,
+        maxY: (state.viewH - state.panY) / state.zoom
       };
     }
 
@@ -2914,7 +2948,6 @@
     oCtx.fillStyle = state.darkTheme ? '#0b1120' : '#ffffff';
     oCtx.fillRect(0, 0, outW, outH);
 
-    // Render seluruh isi dunia pada bounding box ekspor
     const tempPanX = -b.minX;
     const tempPanY = -b.minY;
 
@@ -2951,7 +2984,7 @@
   // === JSON SERIALIZATION & AUTO-SAVE ===
   function serializeProject() {
     return JSON.stringify({
-      version: 4,
+      version: 5,
       infinite: true,
       gridType: state.gridType,
       darkTheme: state.darkTheme,
@@ -3012,6 +3045,7 @@
 
       renderLayersUI();
       updateHistoryButtons();
+      syncCanvasResolution();
       requestRender();
     } catch (err) {
       console.error('Gagal memuat JSON', err);
