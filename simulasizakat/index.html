@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Zakat Maal - PAI & Fikih Kelas XI SMA IT</title>
+    <style>
+        /* ==========================================================================
+           1. VARIABEL WARNA & RESET DASAR (100% OFFLINE SYSTEM FONTS)
+           ========================================================================== */
+        :root {
+            --primary-color: #065f46;       /* Hijau Zamrud Tua (Islami & Elegan) */
+            --primary-light: #10b981;       /* Hijau Zamrud Cerah */
+            --primary-soft: #ecfdf5;        /* Latar Hijau Lembut */
+            --accent-gold: #b45309;         /* Emas Kecokelatan */
+            --accent-gold-bg: #fffbeb;      /* Latar Emas Lembut */
+            --bg-body: #f3f4f6;             /* Latar Belakang Halaman */
+            --bg-card: #ffffff;             /* Latar Belakang Kartu */
+            --text-main: #1f2937;           /* Teks Utama */
+            --text-muted: #6b7280;          /* Teks Sekunder */
+            --border-color: #e5e7eb;        /* Garis Pembatas */
+            --danger-bg: #fef2f2;           /* Latar Status Belum Wajib */
+            --danger-text: #991b1b;         /* Teks Status Belum Wajib */
+            --success-bg: #ecfdf5;          /* Latar Status Wajib Zakat */
+            --success-text: #065f46;        /* Teks Status Wajib Zakat */
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 40px;
+        }
+
+        /* ==========================================================================
+           2. HEADER EDUKATIF
+           ========================================================================== */
+        .header-banner {
+            background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+            color: #ffffff;
+            padding: 32px 20px 44px;
+            text-align: center;
+            border-bottom: 4px solid #d97706;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        .badge-mapel {
+            display: inline-block;
+            background-color: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            margin-bottom: 12px;
+        }
+
+        .header-banner h1 {
+            font-size: 1.85rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.3px;
+        }
+
+        .header-banner p {
+            max-width: 720px;
+            margin: 0 auto;
+            font-size: 0.98rem;
+            color: #d1fae5;
+        }
+
+        /* ==========================================================================
+           3. KARTU TUJUAN PEMBELAJARAN & REFERENSI NISHAB GLOBAL
+           ========================================================================== */
+        .top-overview {
+            margin-top: -26px;
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 22px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .learning-objectives ul {
+            padding-left: 20px;
+            font-size: 0.92rem;
+            color: var(--text-main);
+        }
+
+        .learning-objectives li {
+            margin-bottom: 6px;
+        }
+
+        /* Pengaturan Harga Emas Global */
+        .gold-setting-card {
+            background-color: var(--accent-gold-bg);
+            border-color: #fde68a;
+        }
+
+        .gold-setting-card .card-title {
+            color: var(--accent-gold);
+        }
+
+        .gold-info-box {
+            background: #ffffff;
+            border: 1px solid #fcd34d;
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            margin-top: 10px;
+            font-size: 0.88rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* ==========================================================================
+           4. TAB NAVIGASI JENIS ZAKAT MAAL
+           ========================================================================== */
+        .tabs-wrapper {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            background-color: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--primary-light);
+            background-color: var(--primary-soft);
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #ffffff;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab-btn .tab-title {
+            display: block;
+            font-weight: 700;
+            font-size: 0.98rem;
+            margin-bottom: 2px;
+        }
+
+        .tab-btn .tab-sub {
+            display: block;
+            font-size: 0.78rem;
+            opacity: 0.85;
+        }
+
+        /* ==========================================================================
+           5. PANEL SIMULASI UTAMA (INPUT & HASIL)
+           ========================================================================== */
+        .simulation-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .tab-description {
+            background-color: var(--primary-soft);
+            border-left: 4px solid var(--primary-color);
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            margin-bottom: 18px;
+            color: #064e3b;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.92rem;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .form-hint {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            border: 1.5px solid #d1d5db;
+            border-radius: 10px;
+            background-color: #ffffff;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(6, 95, 70, 0.12);
+        }
+
+        .input-prefix,
+        .input-suffix {
+            background-color: #f9fafb;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 11px 13px;
+            border-right: 1px solid #e5e7eb;
+            user-select: none;
+        }
+
+        .input-suffix {
+            border-right: none;
+            border-left: 1px solid #e5e7eb;
+        }
+
+        .input-group input {
+            width: 100%;
+            border: none;
+            outline: none;
+            padding: 11px 13px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+            font-family: inherit;
+        }
+
+        .select-control {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1.5px solid #d1d5db;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background-color: #ffffff;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .select-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        /* Tombol Aksi */
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .btn {
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            font-family: inherit;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: #ffffff;
+            flex: 1 1 160px;
+        }
+
+        .btn-primary:hover {
+            background-color: #047857;
+        }
+
+        .btn-sample {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+            flex: 1 1 150px;
+        }
+
+        .btn-sample:hover {
+            background-color: #fde68a;
+        }
+
+        .btn-reset {
+            background-color: #f3f4f6;
+            color: #4b5563;
+            border: 1px solid #d1d5db;
+        }
+
+        .btn-reset:hover {
+            background-color: #e5e7eb;
+        }
+
+        /* ==========================================================================
+           6. PANEL HASIL PERHITUNGAN INSTAN
+           ========================================================================== */
+        .result-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-color: #fafafa;
+        }
+
+        .status-banner {
+            padding: 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 18px;
+            border: 1.5px solid transparent;
+        }
+
+        .status-neutral {
+            background-color: #f3f4f6;
+            border-color: #d1d5db;
+            color: #374151;
+        }
+
+        .status-wajib {
+            background-color: var(--success-bg);
+            border-color: #6ee7b7;
+            color: var(--success-text);
+        }
+
+        .status-tidak-wajib {
+            background-color: var(--danger-bg);
+            border-color: #fca5a5;
+            color: var(--danger-text);
+        }
+
+        .status-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            font-weight: 700;
+            opacity: 0.85;
+            margin-bottom: 4px;
+        }
+
+        .status-title {
+            font-size: 1.18rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .status-desc {
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
+        .breakdown-list {
+            list-style: none;
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            margin-bottom: 16px;
+        }
+
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 8px 0;
+            border-bottom: 1px dashed #e5e7eb;
+            font-size: 0.9rem;
+        }
+
+        .breakdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .breakdown-item span:first-child {
+            color: var(--text-muted);
+        }
+
+        .breakdown-item span:last-child {
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: right;
+        }
+
+        .zakat-total-box {
+            background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+            color: #ffffff;
+            padding: 18px;
+            border-radius: var(--radius-md);
+            text-align: center;
+        }
+
+        .zakat-total-box .label {
+            font-size: 0.85rem;
+            color: #a7f3d0;
+            margin-bottom: 4px;
+        }
+
+        .zakat-total-box .amount {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .zakat-total-box .formula-note {
+            font-size: 0.8rem;
+            color: #d1fae5;
+            margin-top: 6px;
+            background-color: rgba(0, 0, 0, 0.16);
+            padding: 4px 10px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        /* ==========================================================================
+           7. KOTAK HIKMAH & DALIL PENGUAT
+           ========================================================================== */
+        .hikmah-section {
+            background-color: #ffffff;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+
+        .hikmah-header {
+            background-color: #064e3b;
+            color: #ffffff;
+            padding: 16px 22px;
+            font-size: 1.08rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hikmah-body {
+            padding: 22px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .dalil-box {
+            background-color: var(--accent-gold-bg);
+            border: 1px solid #fde68a;
+            border-radius: var(--radius-md);
+            padding: 18px;
+        }
+
+        .dalil-box h3 {
+            color: var(--accent-gold);
+            font-size: 0.98rem;
+            margin-bottom: 10px;
+        }
+
+        .dalil-item {
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed #fcd34d;
+            font-size: 0.9rem;
+        }
+
+        .dalil-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .dalil-source {
+            font-weight: 700;
+            color: #78350f;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .hikmah-list-box {
+            background-color: var(--primary-soft);
+            border: 1px solid #a7f3d0;
+            border-radius: var(--radius-md);
+            padding: 18px;
+        }
+
+        .hikmah-list-box h3 {
+            color: var(--primary-color);
+            font-size: 0.98rem;
+            margin-bottom: 10px;
+        }
+
+        .hikmah-list-box ul {
+            padding-left: 18px;
+            font-size: 0.9rem;
+            color: #064e3b;
+        }
+
+        .hikmah-list-box li {
+            margin-bottom: 8px;
+        }
+
+        /* Notifikasi Pesan Singkat (Pengganti alert) */
+        .toast-notice {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #1f2937;
+            color: #ffffff;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(15px);
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 999;
+        }
+
+        .toast-notice.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ==========================================================================
+           8. RESPONSIVITAS LAYAR (TABLET & PONSEL)
+           ========================================================================== */
+        @media (max-width: 768px) {
+            .top-overview,
+            .simulation-grid,
+            .hikmah-body {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .header-banner h1 {
+                font-size: 1.5rem;
+            }
+
+            .zakat-total-box .amount {
+                font-size: 1.45rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER EDUKATIF -->
+    <header class="header-banner">
+        <div class="container">
+            <span class="badge-mapel">Pendidikan Agama Islam &amp; Budi Pekerti • Fikih Kelas XI SMA IT</span>
+            <h1>Simulasi Interaktif Zakat Maal (Zakat Harta)</h1>
+            <p>
+                Media pembelajaran digital untuk memahami ketentuan <strong>Nishab</strong>, <strong>Haul</strong>, 
+                dan tata cara penghitungan Zakat Maal secara tepat sesuai prinsip syariah.
+            </p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- RINGKASAN TUJUAN & PENGATURAN HARGA EMAS -->
+        <section class="top-overview">
+            <div class="card learning-objectives">
+                <h2 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                    Tujuan Pembelajaran
+                </h2>
+                <ul>
+                    <li>Memahami syarat wajib zakat harta, yaitu kepemilikan penuh, mencapai <strong>nishab</strong> (batas minimal harta), dan terpenuhinya <strong>haul</strong> (masa kepemilikan 1 tahun hijriah/qamariah).</li>
+                    <li>Mampu membedakan komponen harta yang dihitung dalam Zakat Emas, Zakat Penghasilan, dan Zakat Perniagaan.</li>
+                    <li>Terampil menghitung besaran zakat sebesar <strong>2,5%</strong> secara akurat dan transparan.</li>
+                </ul>
+            </div>
+
+            <div class="card gold-setting-card">
+                <h2 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 6v12M8 10h8M8 14h8"></path>
+                    </svg>
+                    Acuan Harga Emas &amp; Nishab
+                </h2>
+                <div class="form-group" style="margin-bottom: 6px;">
+                    <label for="goldPriceInput" style="font-size: 0.86rem;">Harga Emas Murni per Gram (Dapat Disesuaikan):</label>
+                    <div class="input-group">
+                        <span class="input-prefix">Rp</span>
+                        <input type="text" id="goldPriceInput" value="1.500.000" inputmode="numeric" aria-label="Harga emas per gram">
+                        <span class="input-suffix">/ gram</span>
+                    </div>
+                </div>
+                <div class="gold-info-box">
+                    <span>Standar Nishab (85 gr emas):</span>
+                    <strong id="nishabValueDisplay" style="color: #92400e;">Rp127.500.000</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- PEMILIH JENIS ZAKAT MAAL (TAB) -->
+        <nav class="tabs-wrapper" aria-label="Pilihan Jenis Zakat Maal">
+            <button type="button" class="tab-btn active" data-tab="emas" onclick="switchTab('emas')">
+                <span class="tab-title">1. Zakat Emas</span>
+                <span class="tab-sub">Simpanan Logam Mulia (Nishab 85 gr)</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="penghasilan" onclick="switchTab('penghasilan')">
+                <span class="tab-title">2. Zakat Penghasilan</span>
+                <span class="tab-sub">Gaji / Profesi (Setara 85 gr emas/tahun)</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="perniagaan" onclick="switchTab('perniagaan')">
+                <span class="tab-title">3. Zakat Perniagaan</span>
+                <span class="tab-sub">Aset Usaha &amp; Laba Perdagangan</span>
+            </button>
+        </nav>
+
+        <!-- PANEL SIMULASI UTAMA -->
+        <section class="simulation-grid">
+            <!-- KOLOM KIRI: PANEL KONTROL INPUT -->
+            <div class="card">
+                <h2 class="card-title" id="formCardTitle">Panel Input: Simulasi Zakat Emas</h2>
+                <div class="tab-description" id="tabDescription">
+                    Zakat emas wajib ditunaikan apabila seseorang memiliki emas simpanan (bukan perhiasan yang dipakai wajar sehari-hari) minimal <strong>85 gram</strong> dan telah tersimpan selama <strong>1 tahun (haul)</strong>.
+                </div>
+
+                <!-- FORM 1: ZAKAT EMAS -->
+                <div id="form-emas" class="zakat-form-section">
+                    <div class="form-group">
+                        <label for="beratEmasInput">Total Berat Emas Simpanan</label>
+                        <div class="input-group">
+                            <input type="text" id="beratEmasInput" placeholder="Contoh: 100" inputmode="decimal">
+                            <span class="input-suffix">gram</span>
+                        </div>
+                        <span class="form-hint">Gunakan tanda koma (,) jika terdapat angka desimal, misalnya 92,5 gram.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="haulEmasSelect">Status Haul (Masa Kepemilikan)</label>
+                        <select id="haulEmasSelect" class="select-control">
+                            <option value="ya">Sudah mencapai 1 tahun (Haul terpenuhi)</option>
+                            <option value="tidak">Belum mencapai 1 tahun</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- FORM 2: ZAKAT PENGHASILAN / PROFESI -->
+                <div id="form-penghasilan" class="zakat-form-section" style="display: none;">
+                    <div class="form-group">
+                        <label for="gajiBulananInput">Penghasilan Rutin per Bulan</label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input type="text" id="gajiBulananInput" placeholder="Contoh: 12.000.000" inputmode="numeric">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bonusTahunanInput">Bonus / Pendapatan Halal Lainnya (per Tahun)</label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input type="text" id="bonusTahunanInput" placeholder="Contoh: 15.000.000" inputmode="numeric">
+                        </div>
+                        <span class="form-hint">Isi 0 jika tidak ada pendapatan tambahan di luar gaji bulanan.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="kebutuhanPokokInput">Pengeluaran Kebutuhan Pokok &amp; Utang Jatuh Tempo (per Tahun)</label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input type="text" id="kebutuhanPokokInput" placeholder="Contoh: 48.000.000" inputmode="numeric">
+                        </div>
+                        <span class="form-hint">Mengacu pada prinsip penghasilan bersih (<em>nett</em>) setelah kebutuhan dasar terpenuhi.</span>
+                    </div>
+                </div>
+
+                <!-- FORM 3: ZAKAT PERNIAGAAN / PERDAGANGAN -->
+                <div id="form-perniagaan" class="zakat-form-section" style="display: none;">
+                    <div class="form-group">
+                        <label for="modalLancarInput">Modal Diputar / Uang Tunai &amp; Tabungan Usaha</label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input type="text" id="modalLancarInput" placeholder="Contoh: 85.000.000" inputmode="numeric">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nilaiStokInput">Nilai Barang Dagangan (Stok Siap Jual) &amp; Keuntungan</label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input type="text" id="nilaiStokInput" placeholder="Contoh: 70.000.000" inputmode="numeric">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="piutangLancarInput">Piutang Dagang yang Dapat Dicairkan</label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input type="text" id="piutangLancarInput" placeholder="Contoh: 15.000.000" inputmode="numeric">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="utangUsahaInput">Utang Usaha Jatuh Tempo (Pengurang)</label>
+                        <div class="input-group">
+                            <span class="input-prefix">Rp</span>
+                            <input type="text" id="utangUsahaInput" placeholder="Contoh: 20.000.000" inputmode="numeric">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="haulNiagaSelect">Status Haul Usaha (1 Tahun Perdagangan)</label>
+                        <select id="haulNiagaSelect" class="select-control">
+                            <option value="ya">Sudah berjalan 1 tahun (Haul terpenuhi)</option>
+                            <option value="tidak">Belum mencapai 1 tahun</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- TOMBOL AKSI -->
+                <div class="button-group">
+                    <button type="button" class="btn btn-primary" onclick="hitungZakat()">
+                        Hitung Zakat
+                    </button>
+                    <button type="button" class="btn btn-sample" onclick="isiContohKasus()">
+                        Isi Contoh Kasus
+                    </button>
+                    <button type="button" class="btn btn-reset" onclick="resetForm()">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: TAMPILAN HASIL INSTAN -->
+            <div class="card result-panel" aria-live="polite">
+                <div>
+                    <h2 class="card-title">Hasil Analisis &amp; Perhitungan</h2>
+
+                    <!-- Banner Status Wajib Zakat -->
+                    <div id="statusBanner" class="status-banner status-neutral">
+                        <div class="status-label">Status Kewajiban Zakat</div>
+                        <div id="statusTitle" class="status-title">Menunggu Data Simulasi</div>
+                        <div id="statusDesc" class="status-desc">
+                            Silakan masukkan data harta pada panel di samping atau klik tombol <strong>"Isi Contoh Kasus"</strong> untuk melihat simulasi.
+                        </div>
+                    </div>
+
+                    <!-- Rincian Perhitungan -->
+                    <ul class="breakdown-list">
+                        <li class="breakdown-item">
+                            <span>Jenis Zakat Maal</span>
+                            <span id="resJenisZakat">Zakat Emas</span>
+                        </li>
+                        <li class="breakdown-item">
+                            <span>Total Harta Bersih Objek Zakat</span>
+                            <span id="resTotalHarta">Rp0</span>
+                        </li>
+                        <li class="breakdown-item">
+                            <span>Batas Nishab (85 gr Emas)</span>
+                            <span id="resNishab">Rp127.500.000</span>
+                        </li>
+                        <li class="breakdown-item">
+                            <span>Selisih terhadap Nishab</span>
+                            <span id="resSelisih">Rp0</span>
+                        </li>
+                        <li class="breakdown-item">
+                            <span>Status Haul (1 Tahun)</span>
+                            <span id="resHaul">-</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Kotak Nominal Zakat Wajib -->
+                <div class="zakat-total-box">
+                    <div class="label">Nominal Zakat Maal yang Wajib Dikeluarkan</div>
+                    <div class="amount" id="resNominalZakat">Rp0</div>
+                    <div class="formula-note" id="resFormulaNote">Rumus: 2,5% × Total Harta Bersih (jika memenuhi syarat)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KOTAK HIKMAH & DALIL PENGUAT -->
+        <section class="hikmah-section">
+            <div class="hikmah-header">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                Landasan Dalil &amp; Hikmah Menunaikan Zakat Maal
+            </div>
+
+            <div class="hikmah-body">
+                <!-- Kolom Dalil Penguat -->
+                <div class="dalil-box">
+                    <h3>Dalil Penguat &amp; Ketentuan Syariah</h3>
+                    <div class="dalil-item">
+                        <span class="dalil-source">1. Intisari QS. At-Taubah Ayat 103</span>
+                        <p>
+                            Allah Swt. memerintahkan agar zakat diambil dari sebagian harta orang-orang beriman untuk <strong>membersihkan</strong> (dari sifat kikir dan hak orang lain) serta <strong>menyucikan</strong> jiwa mereka, sekaligus mendatangkan ketenteraman bagi muzakki (penunai zakat).
+                        </p>
+                    </div>
+                    <div class="dalil-item">
+                        <span class="dalil-source">2. Ketentuan Hadis tentang Nishab &amp; Haul</span>
+                        <p>
+                            Dalam tuntunan Rasulullah saw. (diriwayatkan oleh Abu Dawud dan Tirmidzi), harta simpanan seperti emas tidak dikenai kewajiban zakat hingga mencapai batas minimal (<strong>nishab</strong>, yaitu 20 dinar atau setara <strong>85 gram emas</strong>) dan telah berlalu masa kepemilikan selama satu tahun penuh (<strong>haul</strong>), dengan kadar zakat sebesar seperempat puluh (<strong>2,5%</strong>).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Kolom Hikmah bagi Pelajar Muslim -->
+                <div class="hikmah-list-box">
+                    <h3>Hikmah Spiritual &amp; Sosial bagi Pelajar Muslim</h3>
+                    <ul>
+                        <li>
+                            <strong>Menumbuhkan Jiwa Dermawan &amp; Empati Sosial:</strong> Melatih kesadaran bahwa dalam setiap rezeki yang dimiliki terdapat hak delapan golongan penerima zakat (<em>ashnaf</em>), seperti fakir dan miskin.
+                        </li>
+                        <li>
+                            <strong>Menyucikan Harta &amp; Mendatangkan Keberkahan:</strong> Secara lahiriah harta tampak berkurang 2,5%, namun secara hakiki Allah Swt. menjaga dan melipatgandakan keberkahannya.
+                        </li>
+                        <li>
+                            <strong>Membangun Keadilan Ekonomi Umat:</strong> Zakat mencegah penumpukan kekayaan pada segelintir pihak serta membantu menggerakkan kesejahteraan masyarakat di sekitar kita.
+                        </li>
+                        <li>
+                            <strong>Melatih Kejujuran &amp; Tanggung Jawab (Amanah):</strong> Menghitung aset sendiri secara jujur melatih integritas diri seorang muslim di hadapan Allah Swt.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Notifikasi Kecil (Toast) -->
+    <div id="toastNotice" class="toast-notice" role="status"></div>
+
+    <script>
+        /* ==========================================================================
+           LOGIKA SIMULASI ZAKAT MAAL (100% VANILLA JAVASCRIPT)
+           ========================================================================== */
+
+        // State tab yang sedang aktif ('emas', 'penghasilan', atau 'perniagaan')
+        let activeTab = 'emas';
+
+        // Konstanta standar fikih zakat maal
+        const NISHAB_GRAM_EMAS = 85;
+        const KADAR_ZAKAT = 0.025; // 2,5%
+
+        // Deskripsi dan judul tiap tab
+        const TAB_META = {
+            emas: {
+                title: 'Panel Input: Simulasi Zakat Emas',
+                desc: 'Zakat emas wajib ditunaikan apabila seseorang memiliki emas simpanan (bukan perhiasan yang dipakai wajar sehari-hari) minimal <strong>85 gram</strong> dan telah tersimpan selama <strong>1 tahun (haul)</strong>.',
+                label: 'Zakat Emas'
+            },
+            penghasilan: {
+                title: 'Panel Input: Simulasi Zakat Penghasilan (Profesi)',
+                desc: 'Dianalogikan (<em>qiyas</em>) dengan zakat emas/perak dalam hal kadar <strong>2,5%</strong> dan batas nishab setara <strong>85 gram emas per tahun</strong>. Dihitung dari akumulasi penghasilan bersih tahunan.',
+                label: 'Zakat Penghasilan'
+            },
+            perniagaan: {
+                title: 'Panel Input: Simulasi Zakat Perniagaan (Perdagangan)',
+                desc: 'Dikenakan pada aset usaha yang diperjualbelikan (modal lancar + stok barang + keuntungan + piutang lancar − utang jatuh tempo) yang mencapai nishab <strong>85 gram emas</strong> dan telah berjalan <strong>1 tahun (haul)</strong>.',
+                label: 'Zakat Perniagaan'
+            }
+        };
+
+        /**
+         * Memformat angka menjadi string pemisah ribuan gaya Indonesia (contoh: 1500000 -> 1.500.000)
+         */
+        function formatRibuan(angka) {
+            const bulat = Math.round(angka);
+            return bulat.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        /**
+         * Memformat angka ke mata uang Rupiah lengkap
+         */
+        function formatRupiah(angka) {
+            const isNegative = angka < 0;
+            const nilaiAbsolut = Math.abs(Math.round(angka));
+            const formatted = nilaiAbsolut.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return (isNegative ? '-Rp' : 'Rp') + formatted;
+        }
+
+        /**
+         * Mengubah string berformat ribuan (misal "1.500.000") menjadi angka murni (1500000)
+         */
+        function parseAngkaRupiah(str) {
+            if (!str) return 0;
+            const bersih = str.toString().replace(/[^0-9]/g, '');
+            return bersih ? parseInt(bersih, 10) : 0;
+        }
+
+        /**
+         * Mengubah string desimal (misal "92,5" atau "92.5") menjadi angka float
+         */
+        function parseAngkaDesimal(str) {
+            if (!str) return 0;
+            const bersih = str.toString().replace(/[^0-9.,]/g, '').replace(',', '.');
+            const nilai = parseFloat(bersih);
+            return isNaN(nilai) ? 0 : nilai;
+        }
+
+        /**
+         * Mengambil nilai nishab dalam Rupiah berdasarkan input harga emas per gram saat ini
+         */
+        function getNishabRupiah() {
+            const goldInput = document.getElementById('goldPriceInput');
+            let hargaEmas = parseAngkaRupiah(goldInput.value);
+            if (hargaEmas <= 0) {
+                hargaEmas = 1500000;
+            }
+            return hargaEmas * NISHAB_GRAM_EMAS;
+        }
+
+        /**
+         * Memperbarui tampilan nilai nishab saat harga emas diubah
+         */
+        function updateNishabDisplay() {
+            const nishabRp = getNishabRupiah();
+            document.getElementById('nishabValueDisplay').textContent = formatRupiah(nishabRp);
+            document.getElementById('resNishab').textContent = formatRupiah(nishabRp);
+        }
+
+        /**
+         * Menampilkan notifikasi pesan singkat di pojok kanan bawah
+         */
+        let toastTimer = null;
+        function showToast(pesan) {
+            const toast = document.getElementById('toastNotice');
+            toast.textContent = pesan;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2600);
+        }
+
+        /**
+         * Memasang pemformat ribuan otomatis pada input Rupiah
+         */
+        function bindRupiahFormatting(elementId, onChangeCallback) {
+            const el = document.getElementById(elementId);
+            el.addEventListener('input', function () {
+                const angka = parseAngkaRupiah(this.value);
+                this.value = angka > 0 ? formatRibuan(angka) : '';
+                if (typeof onChangeCallback === 'function') {
+                    onChangeCallback();
+                }
+            });
+        }
+
+        /**
+         * Berpindah antar jenis Zakat Maal
+         */
+        function switchTab(tabName) {
+            activeTab = tabName;
+
+            // Perbarui status tombol tab
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+
+            // Tampilkan form yang sesuai
+            document.querySelectorAll('.zakat-form-section').forEach(sec => {
+                sec.style.display = 'none';
+            });
+            document.getElementById('form-' + tabName).style.display = 'block';
+
+            // Perbarui judul, deskripsi, dan label hasil
+            document.getElementById('formCardTitle').textContent = TAB_META[tabName].title;
+            document.getElementById('tabDescription').innerHTML = TAB_META[tabName].desc;
+            document.getElementById('resJenisZakat').textContent = TAB_META[tabName].label;
+
+            // Reset tampilan hasil agar siswa siap menghitung tab baru
+            resetResultDisplay();
+        }
+
+        /**
+         * Mengembalikan panel hasil ke kondisi awal sebelum perhitungan
+         */
+        function resetResultDisplay() {
+            const nishabRp = getNishabRupiah();
+            const statusBanner = document.getElementById('statusBanner');
+            statusBanner.className = 'status-banner status-neutral';
+
+            document.getElementById('statusTitle').textContent = 'Menunggu Data Simulasi';
+            document.getElementById('statusDesc').innerHTML =
+                'Silakan masukkan data harta pada panel di samping atau klik tombol <strong>"Isi Contoh Kasus"</strong> untuk melihat simulasi.';
+
+            document.getElementById('resJenisZakat').textContent = TAB_META[activeTab].label;
+            document.getElementById('resTotalHarta').textContent = 'Rp0';
+            document.getElementById('resNishab').textContent = formatRupiah(nishabRp);
+            document.getElementById('resSelisih').textContent = 'Rp0';
+            document.getElementById('resHaul').textContent = '-';
+            document.getElementById('resNominalZakat').textContent = 'Rp0';
+            document.getElementById('resFormulaNote').textContent = 'Rumus: 2,5% × Total Harta Bersih (jika memenuhi syarat)';
+        }
+
+        /**
+         * Mereset seluruh kolom input pada tab yang sedang aktif
+         */
+        function resetForm() {
+            if (activeTab === 'emas') {
+                document.getElementById('beratEmasInput').value = '';
+                document.getElementById('haulEmasSelect').value = 'ya';
+            } else if (activeTab === 'penghasilan') {
+                document.getElementById('gajiBulananInput').value = '';
+                document.getElementById('bonusTahunanInput').value = '';
+                document.getElementById('kebutuhanPokokInput').value = '';
+            } else if (activeTab === 'perniagaan') {
+                document.getElementById('modalLancarInput').value = '';
+                document.getElementById('nilaiStokInput').value = '';
+                document.getElementById('piutangLancarInput').value = '';
+                document.getElementById('utangUsahaInput').value = '';
+                document.getElementById('haulNiagaSelect').value = 'ya';
+            }
+
+            resetResultDisplay();
+            showToast('Kolom simulasi telah dibersihkan.');
+        }
+
+        /**
+         * Mengisi contoh kasus nyata untuk latihan pembelajaran siswa SMA IT
+         */
+        function isiContohKasus() {
+            if (activeTab === 'emas') {
+                // Contoh: Memiliki 110 gram emas simpanan selama 1 tahun
+                document.getElementById('beratEmasInput').value = '110';
+                document.getElementById('haulEmasSelect').value = 'ya';
+                showToast('Contoh kasus Zakat Emas (110 gram) dimuat.');
+            } else if (activeTab === 'penghasilan') {
+                // Contoh: Gaji Rp14.000.000/bln, bonus Rp18.000.000/thn, kebutuhan pokok Rp42.000.000/thn
+                document.getElementById('gajiBulananInput').value = formatRibuan(14000000);
+                document.getElementById('bonusTahunanInput').value = formatRibuan(18000000);
+                document.getElementById('kebutuhanPokokInput').value = formatRibuan(42000000);
+                showToast('Contoh kasus Zakat Penghasilan dimuat.');
+            } else if (activeTab === 'perniagaan') {
+                // Contoh: Modal lancar Rp90jt + stok Rp80jt + piutang Rp20jt - utang Rp25jt = Rp165jt
+                document.getElementById('modalLancarInput').value = formatRibuan(90000000);
+                document.getElementById('nilaiStokInput').value = formatRibuan(80000000);
+                document.getElementById('piutangLancarInput').value = formatRibuan(20000000);
+                document.getElementById('utangUsahaInput').value = formatRibuan(25000000);
+                document.getElementById('haulNiagaSelect').value = 'ya';
+                showToast('Contoh kasus Zakat Perniagaan dimuat.');
+            }
+
+            // Langsung jalankan perhitungan agar instan terlihat
+            hitungZakat();
+        }
+
+        /**
+         * Fungsi utama perhitungan Zakat Maal dan pembaruan UI hasil
+         */
+        function hitungZakat() {
+            const goldInput = document.getElementById('goldPriceInput');
+            let hargaEmas = parseAngkaRupiah(goldInput.value);
+            if (hargaEmas <= 0) {
+                hargaEmas = 1500000;
+                goldInput.value = formatRibuan(hargaEmas);
+                updateNishabDisplay();
+            }
+
+            const nishabRp = hargaEmas * NISHAB_GRAM_EMAS;
+            let totalHartaBersih = 0;
+            let haulTerpenuhi = true;
+            let keteranganHaul = 'Terpenuhi (1 Tahun)';
+            let detailTambahan = '';
+
+            if (activeTab === 'emas') {
+                const beratEmas = parseAngkaDesimal(document.getElementById('beratEmasInput').value);
+                const statusHaul = document.getElementById('haulEmasSelect').value;
+
+                if (beratEmas <= 0) {
+                    showToast('Mohon masukkan berat emas lebih dari 0 gram.');
+                    return;
+                }
+
+                totalHartaBersih = beratEmas * hargaEmas;
+                haulTerpenuhi = (statusHaul === 'ya');
+                keteranganHaul = haulTerpenuhi ? 'Terpenuhi (≥ 1 Tahun)' : 'Belum Terpenuhi (< 1 Tahun)';
+                detailTambahan = ` (${beratEmas.toString().replace('.', ',')} gr × ${formatRupiah(hargaEmas)})`;
+
+            } else if (activeTab === 'penghasilan') {
+                const gajiBulanan = parseAngkaRupiah(document.getElementById('gajiBulananInput').value);
+                const bonusTahunan = parseAngkaRupiah(document.getElementById('bonusTahunanInput').value);
+                const kebutuhanPokok = parseAngkaRupiah(document.getElementById('kebutuhanPokokInput').value);
+
+                const totalPendapatanTahun = (gajiBulanan * 12) + bonusTahunan;
+                if (totalPendapatanTahun <= 0) {
+                    showToast('Mohon masukkan nominal penghasilan terlebih dahulu.');
+                    return;
+                }
+
+                totalHartaBersih = Math.max(0, totalPendapatanTahun - kebutuhanPokok);
+                haulTerpenuhi = true; // Akumulasi 1 tahun penghasilan
+                keteranganHaul = 'Akumulasi 1 Tahun (Qiyas Nishab)';
+
+            } else if (activeTab === 'perniagaan') {
+                const modalLancar = parseAngkaRupiah(document.getElementById('modalLancarInput').value);
+                const nilaiStok = parseAngkaRupiah(document.getElementById('nilaiStokInput').value);
+                const piutangLancar = parseAngkaRupiah(document.getElementById('piutangLancarInput').value);
+                const utangUsaha = parseAngkaRupiah(document.getElementById('utangUsahaInput').value);
+                const statusHaul = document.getElementById('haulNiagaSelect').value;
+
+                const totalAsetKotor = modalLancar + nilaiStok + piutangLancar;
+                if (totalAsetKotor <= 0) {
+                    showToast('Mohon masukkan nilai aset perniagaan terlebih dahulu.');
+                    return;
+                }
+
+                totalHartaBersih = Math.max(0, totalAsetKotor - utangUsaha);
+                haulTerpenuhi = (statusHaul === 'ya');
+                keteranganHaul = haulTerpenuhi ? 'Terpenuhi (≥ 1 Tahun)' : 'Belum Terpenuhi (< 1 Tahun)';
+            }
+
+            // Evaluasi Nishab & Haul
+            const mencapaiNishab = totalHartaBersih >= nishabRp;
+            const wajibZakat = mencapaiNishab && haulTerpenuhi;
+            const selisihNishab = totalHartaBersih - nishabRp;
+            const nominalZakat = wajibZakat ? Math.round(totalHartaBersih * KADAR_ZAKAT) : 0;
+
+            // Render hasil ke antarmuka
+            const statusBanner = document.getElementById('statusBanner');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusDesc = document.getElementById('statusDesc');
+
+            if (wajibZakat) {
+                statusBanner.className = 'status-banner status-wajib';
+                statusTitle.textContent = '✓ Sudah Mencapai Nishab & Wajib Zakat';
+                statusDesc.textContent =
+                    'Alhamdulillah, harta bersih telah mencapai atau melampaui batas nishab (85 gr emas) serta memenuhi syarat haul. Wajib dikeluarkan zakat sebesar 2,5%.';
+            } else if (mencapaiNishab && !haulTerpenuhi) {
+                statusBanner.className = 'status-banner status-tidak-wajib';
+                statusTitle.textContent = '✕ Mencapai Nishab, Namun Belum Mencapai Haul';
+                statusDesc.textContent =
+                    'Harta sudah melampaui nishab 85 gram emas, tetapi belum genap dimiliki selama 1 tahun hijriah (haul), sehingga belum wajib zakat saat ini.';
+            } else {
+                statusBanner.className = 'status-banner status-tidak-wajib';
+                statusTitle.textContent = '✕ Belum Mencapai Nishab (Tidak Wajib Zakat)';
+                statusDesc.textContent =
+                    'Total harta bersih masih berada di bawah batas nishab (85 gram emas). Anda tidak diwajibkan membayar zakat maal, namun sangat dianjurkan berinfak atau bersedekah.';
+            }
+
+            document.getElementById('resJenisZakat').textContent = TAB_META[activeTab].label;
+            document.getElementById('resTotalHarta').textContent = formatRupiah(totalHartaBersih) + detailTambahan;
+            document.getElementById('resNishab').textContent = formatRupiah(nishabRp);
+
+            const selisihEl = document.getElementById('resSelisih');
+            if (selisihNishab >= 0) {
+                selisihEl.textContent = '+' + formatRupiah(selisihNishab) + ' (Di atas nishab)';
+                selisihEl.style.color = '#065f46';
+            } else {
+                selisihEl.textContent = formatRupiah(selisihNishab) + ' (Kurang dari nishab)';
+                selisihEl.style.color = '#991b1b';
+            }
+
+            document.getElementById('resHaul').textContent = keteranganHaul;
+            document.getElementById('resNominalZakat').textContent = formatRupiah(nominalZakat);
+
+            if (wajibZakat) {
+                document.getElementById('resFormulaNote').textContent =
+                    `Rumus: 2,5% × ${formatRupiah(totalHartaBersih)} = ${formatRupiah(nominalZakat)}`;
+            } else {
+                document.getElementById('resFormulaNote').textContent =
+                    'Kewajiban Zakat = Rp0 (Syarat nishab dan/atau haul belum terpenuhi)';
+            }
+        }
+
+        // Inisialisasi event listener saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', function () {
+            // Pasang format ribuan otomatis untuk semua input Rupiah
+            bindRupiahFormatting('goldPriceInput', updateNishabDisplay);
+            bindRupiahFormatting('gajiBulananInput');
+            bindRupiahFormatting('bonusTahunanInput');
+            bindRupiahFormatting('kebutuhanPokokInput');
+            bindRupiahFormatting('modalLancarInput');
+            bindRupiahFormatting('nilaiStokInput');
+            bindRupiahFormatting('piutangLancarInput');
+            bindRupiahFormatting('utangUsahaInput');
+
+            // Validasi input desimal untuk berat emas
+            const beratInput = document.getElementById('beratEmasInput');
+            beratInput.addEventListener('input', function () {
+                this.value = this.value.replace(/[^0-9.,]/g, '');
+            });
+
+            updateNishabDisplay();
+        });
+    </script>
+</body>
+</html>
