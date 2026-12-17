@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorium Virtual Kimia SMA IT Kelas XI</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --primary: #0f766e;
+      --primary-light: #e6f4f1;
+      --primary-dark: #115e59;
+      --accent: #d97706;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 24px 28px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      opacity: 0.92;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+
+    .panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Layout Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+
+    /* Form Controls */
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .badge-val {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.88rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    /* Visual & Result Boxes */
+    canvas {
+      width: 100%;
+      height: 230px;
+      background: #0f172a;
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .insight-note {
+      background: var(--primary-light);
+      color: #134e4a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      border-left: 4px solid var(--primary);
+    }
+
+    /* Equilibrium Bars */
+    .bar-wrap {
+      margin-bottom: 12px;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 18px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .balance-beam {
+      margin: 18px 0 12px;
+      text-align: center;
+    }
+
+    .beam-visual {
+      display: inline-block;
+      width: 240px;
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      position: relative;
+      transition: transform 0.5s ease;
+    }
+
+    .beam-visual::before,
+    .beam-visual::after {
+      content: "";
+      position: absolute;
+      top: -18px;
+      width: 36px;
+      height: 16px;
+      border-radius: 4px;
+    }
+
+    .beam-visual::before {
+      left: 8px;
+      background: #3b82f6;
+    }
+
+    .beam-visual::after {
+      right: 8px;
+      background: #10b981;
+    }
+
+    .beam-pivot {
+      width: 0;
+      height: 0;
+      margin: 2px auto 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-bottom: 18px solid #64748b;
+    }
+
+    /* pH Visual Beaker */
+    .ph-visual-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .beaker {
+      width: 140px;
+      height: 150px;
+      border: 4px solid #64748b;
+      border-top: none;
+      border-radius: 0 0 18px 18px;
+      position: relative;
+      overflow: hidden;
+      background: #f8fafc;
+      margin-bottom: 12px;
+    }
+
+    .liquid {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 75%;
+      background: #22c55e;
+      transition: background-color 0.4s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.25rem;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .ph-scale {
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        #dc2626 0%,
+        #f97316 20%,
+        #facc15 35%,
+        #22c55e 50%,
+        #06b6d4 65%,
+        #3b82f6 80%,
+        #7e22ce 100%
+      );
+      position: relative;
+      margin-bottom: 6px;
+    }
+
+    .ph-marker {
+      position: absolute;
+      top: -5px;
+      width: 10px;
+      height: 26px;
+      background: #0f172a;
+      border: 2px solid #fff;
+      border-radius: 4px;
+      transform: translateX(-50%);
+      transition: left 0.4s ease;
+    }
+
+    .ph-labels {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Dalil / Hikmah Box */
+    .hikmah-box {
+      background: linear-gradient(to right, #fffbeb, #fef3c7);
+      border: 1px solid #fcd34d;
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .hikmah-box h3 {
+      font-size: 1rem;
+      color: #92400e;
+      margin-bottom: 6px;
+    }
+
+    .hikmah-arab {
+      font-size: 1.25rem;
+      text-align: right;
+      direction: rtl;
+      color: #78350f;
+      margin: 8px 0;
+      line-height: 1.9;
+    }
+
+    .hikmah-box p {
+      font-size: 0.92rem;
+      color: #78350f;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 20px;
+      padding-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Laboratorium Virtual Kimia — Kelas XI SMA IT</h1>
+      <p>Simulasi Interaktif Laju Reaksi, Kesetimbangan Kimia, dan pH Asam–Basa</p>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="switchTab('laju', this)">1. Laju Reaksi</button>
+      <button class="tab-btn" onclick="switchTab('setimbang', this)">2. Kesetimbangan Kimia</button>
+      <button class="tab-btn" onclick="switchTab('ph', this)">3. pH Asam–Basa</button>
+    </div>
+
+    <!-- PANEL 1: LAJU REAKSI -->
+    <section id="panel-laju" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <h2>Panel Kontrol Reaksi</h2>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+            Atur faktor-faktor yang memengaruhi tumbukan efektif antarpartikel reaktan (A + B &rarr; Produk C).
+          </p>
+
+          <div class="control-group">
+            <label for="lr-temp">Suhu (T) <span class="badge-val" id="lr-temp-val">25 &deg;C</span></label>
+            <input type="range" id="lr-temp" min="10" max="100" value="25" />
+          </div>
+
+          <div class="control-group">
+            <label for="lr-conc">Konsentrasi Reaktan <span class="badge-val" id="lr-conc-val">1.0 M</span></label>
+            <input type="range" id="lr-conc" min="0.5" max="3.0" step="0.5" value="1.0" />
+          </div>
+
+          <div class="control-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="lr-catalyst" />
+              Tambahkan Katalis (Menurunkan Energi Aktivasi)
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="startReactionSim()">Jalankan Simulasi</button>
+            <button class="btn btn-secondary" onclick="resetReactionSim()">Reset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Visualisasi Tumbukan Partikel</h2>
+          <canvas id="lr-canvas" width="480" height="230"></canvas>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">Waktu</div>
+              <div class="stat-value" id="lr-time">0.0 s</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Produk (C)</div>
+              <div class="stat-value" id="lr-products">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Laju Relatif</div>
+              <div class="stat-value" id="lr-rate">1.0x</div>
+            </div>
+          </div>
+          <div class="insight-note" id="lr-note">
+            Tekan <strong>Jalankan Simulasi</strong> untuk mengamati bagaimana suhu, konsentrasi, dan katalis mempercepat pembentukan produk.
+          </div>
+        </div>
+      </div>
+
+      <div class="hikmah-box">
+        <h3>Hikmah &amp; Dalil Penguat — Ketelitian Hukum Allah</h3>
+        <div class="hikmah-arab">إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ</div>
+        <p>
+          <em>&ldquo;Sesungguhnya Kami menciptakan segala sesuatu menurut ukuran.&rdquo;</em> (QS. Al-Qamar: 49).
+          Sebagaimana laju reaksi kimia berlangsung terukur mengikuti suhu, konsentrasi, dan energi aktivasi,
+          seluruh fenomena alam semesta pun tunduk pada hukum (<em>sunnatullah</em>) yang pasti dan presisi.
+        </p>
+      </div>
+    </section>
+
+    <!-- PANEL 2: KESETIMBANGAN KIMIA -->
+    <section id="panel-setimbang" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Panel Kontrol Asas Le Chatelier</h2>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+            Reaksi sintesis amonia (eksoterm):<br />
+            <strong>N<sub>2</sub>(g) + 3H<sub>2</sub>(g) &#8652; 2NH<sub>3</sub>(g)</strong> (&Delta;H = &minus;92 kJ)
+          </p>
+
+          <div class="control-group">
+            <label for="eq-temp">Suhu Sistem <span class="badge-val" id="eq-temp-val">400 &deg;C</span></label>
+            <input type="range" id="eq-temp" min="200" max="600" step="50" value="400" />
+          </div>
+
+          <div class="control-group">
+            <label for="eq-press">Tekanan Sistem <span class="badge-val" id="eq-press-val">200 atm</span></label>
+            <input type="range" id="eq-press" min="50" max="350" step="50" value="200" />
+          </div>
+
+          <div class="control-group">
+            <label for="eq-n2">Konsentrasi Awal N<sub>2</sub> <span class="badge-val" id="eq-n2-val">1.0 M</span></label>
+            <input type="range" id="eq-n2" min="0.5" max="2.5" step="0.5" value="1.0" />
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calculateEquilibrium()">Hitung Kesetimbangan</button>
+            <button class="btn btn-secondary" onclick="resetEquilibrium()">Reset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Visualisasi Neraca &amp; Komposisi</h2>
+          <div class="balance-beam">
+            <div class="beam-visual" id="eq-beam"></div>
+            <div class="beam-pivot"></div>
+            <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px;">
+              <span style="color: #2563eb; font-weight: 700;">&#9632; Reaktan (N<sub>2</sub>, H<sub>2</sub>)</span>
+              &nbsp;&nbsp;|&nbsp;&nbsp;
+              <span style="color: #059669; font-weight: 700;">&#9632; Produk (NH<sub>3</sub>)</span>
+            </div>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="bar-label"><span>N<sub>2</sub> (Reaktan)</span><span id="eq-bar-n2-txt">40%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="eq-bar-n2" style="width: 40%; background: #3b82f6;"></div></div>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="bar-label"><span>H<sub>2</sub> (Reaktan)</span><span id="eq-bar-h2-txt">35%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="eq-bar-h2" style="width: 35%; background: #60a5fa;"></div></div>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="bar-label"><span>NH<sub>3</sub> (Produk)</span><span id="eq-bar-nh3-txt">25%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="eq-bar-nh3" style="width: 25%; background: #10b981;"></div></div>
+          </div>
+
+          <div class="insight-note" id="eq-note">
+            Sesuaikan suhu, tekanan, atau konsentrasi lalu tekan <strong>Hitung Kesetimbangan</strong> untuk melihat arah pergeseran reaksi.
+          </div>
+        </div>
+      </div>
+
+      <div class="hikmah-box">
+        <h3>Hikmah &amp; Dalil Penguat — Keseimbangan Alam (Al-Mizan)</h3>
+        <div class="hikmah-arab">وَالسَّمَاءَ رَفَعَهَا وَوَضَعَ الْمِيزَانَ</div>
+        <p>
+          <em>&ldquo;Dan Allah telah meninggikan langit dan Dia meletakkan neraca (keseimbangan).&rdquo;</em> (QS. Ar-Rahman: 7).
+          Prinsip Le Chatelier mengajarkan bahwa ketika suatu sistem mendapat gangguan, ia akan beradaptasi mencari keseimbangan baru.
+          Ini mengingatkan kita agar senantiasa menjaga keseimbangan antara ilmu, ibadah, dan kepedulian terhadap lingkungan.
+        </p>
+      </div>
+    </section>
+
+    <!-- PANEL 3: pH ASAM-BASA -->
+    <section id="panel-ph" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Panel Kontrol Larutan</h2>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+            Pilih jenis zat, masukkan konsentrasi molaritas (M), dan amati perubahan pH serta warna indikator universal.
+          </p>
+
+          <div class="control-group">
+            <label for="ph-type">Jenis Larutan</label>
+            <select id="ph-type" onchange="toggleWeakInputs()">
+              <option value="strong-acid">Asam Kuat (contoh: HCl, valensi 1)</option>
+              <option value="weak-acid">Asam Lemah (contoh: CH3COOH)</option>
+              <option value="strong-base">Basa Kuat (contoh: NaOH, valensi 1)</option>
+              <option value="weak-base">Basa Lemah (contoh: NH3)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="ph-molar">Konsentrasi Larutan (M)</label>
+            <input type="number" id="ph-molar" min="0.0001" max="10" step="0.01" value="0.01" />
+          </div>
+
+          <div class="control-group" id="ph-k-group" style="display: none;">
+            <label for="ph-k">Tetapan Ionisasi (<span id="ph-k-label">Ka</span>)</label>
+            <input type="number" id="ph-k" min="1e-12" max="1" step="0.00001" value="0.000018" />
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="calculatePH()">Hitung pH</button>
+            <button class="btn btn-secondary" onclick="resetPH()">Reset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Hasil Perhitungan &amp; Indikator</h2>
+          <div class="ph-visual-wrap">
+            <div class="beaker">
+              <div class="liquid" id="ph-liquid">pH 2.00</div>
+            </div>
+            <div class="ph-scale">
+              <div class="ph-marker" id="ph-marker" style="left: 14.3%;"></div>
+            </div>
+            <div class="ph-labels">
+              <span>0 (Asam)</span>
+              <span>7 (Netral)</span>
+              <span>14 (Basa)</span>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">Nilai pH</div>
+              <div class="stat-value" id="ph-val">2.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Nilai pOH</div>
+              <div class="stat-value" id="poh-val">12.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Sifat</div>
+              <div class="stat-value" id="ph-nature">Asam</div>
+            </div>
+          </div>
+
+          <div class="insight-note" id="ph-note">
+            Larutan bersifat <strong>Asam</strong>. Contoh dalam kehidupan sehari-hari: air jeruk nipis dan asam lambung (HCl) yang membantu pencernaan.
+          </div>
+        </div>
+      </div>
+
+      <div class="hikmah-box">
+        <h3>Hikmah &amp; Dalil Penguat — Kerapian dan Proporsi Penciptaan</h3>
+        <div class="hikmah-arab">الَّذِي أَحْسَنَ كُلَّ شَيْءٍ خَلَقَهُ</div>
+        <p>
+          <em>&ldquo;Yang memperindah segala sesuatu yang Dia ciptakan.&rdquo;</em> (QS. As-Sajdah: 7).
+          Allah menjaga pH darah manusia pada rentang yang sangat sempit (sekitar 7,35–7,45) melalui sistem larutan penyangga.
+          Sedikit saja perubahan dapat memengaruhi kehidupan—sebuah bukti nyata kesempurnaan rancangan Sang Pencipta.
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      Media Pembelajaran Mandiri &bull; Tanpa Pustaka Eksternal (Offline-Ready) &bull; Kimia SMA IT Kelas XI
+    </footer>
+  </div>
+
+  <script>
+    // --- Navigasi Tab ---
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // --- 1. SIMULASI LAJU REAKSI (CANVAS 2D) ---
+    const lrTemp = document.getElementById('lr-temp');
+    const lrConc = document.getElementById('lr-conc');
+    const lrCatalyst = document.getElementById('lr-catalyst');
+    const lrCanvas = document.getElementById('lr-canvas');
+    const ctx = lrCanvas.getContext('2d');
+
+    let particles = [];
+    let animId = null;
+    let simTime = 0;
+    let productCount = 0;
+    let lastTimestamp = 0;
+
+    function updateLRLabels() {
+      document.getElementById('lr-temp-val').innerHTML = lrTemp.value + ' &deg;C';
+      document.getElementById('lr-conc-val').textContent = parseFloat(lrConc.value).toFixed(1) + ' M';
+      const relRate = calcRelativeRate();
+      document.getElementById('lr-rate').textContent = relRate.toFixed(1) + 'x';
+    }
+
+    lrTemp.addEventListener('input', updateLRLabels);
+    lrConc.addEventListener('input', updateLRLabels);
+    lrCatalyst.addEventListener('change', updateLRLabels);
+
+    function calcRelativeRate() {
+      const T = parseFloat(lrTemp.value);
+      const C = parseFloat(lrConc.value);
+      const cat = lrCatalyst.checked ? 2.0 : 1.0;
+      const tempFactor = Math.pow(2, (T - 25) / 25);
+      return tempFactor * C * cat;
+    }
+
+    function initParticles() {
+      particles = [];
+      const count = Math.round(parseFloat(lrConc.value) * 14);
+      const speedBase = 0.6 + (parseFloat(lrTemp.value) - 10) / 30;
+      for (let i = 0; i < count; i++) {
+        const type = i % 2 === 0 ? 'A' : 'B';
+        const angle = Math.random() * Math.PI * 2;
+        particles.push({
+          x: 15 + Math.random() * (lrCanvas.width - 30),
+          y: 15 + Math.random() * (lrCanvas.height - 30),
+          vx: Math.cos(angle) * speedBase,
+          vy: Math.sin(angle) * speedBase,
+          r: 7,
+          type: type
+        });
+      }
+      simTime = 0;
+      productCount = 0;
+      document.getElementById('lr-time').textContent = '0.0 s';
+      document.getElementById('lr-products').textContent = '0';
+      drawParticles();
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, lrCanvas.width, lrCanvas.height);
+      for (const p of particles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        if (p.type === 'A') ctx.fillStyle = '#38bdf8';
+        else if (p.type === 'B') ctx.fillStyle = '#fb923c';
+        else ctx.fillStyle = '#4ade80';
+        ctx.fill();
+      }
+    }
+
+    function stepSimulation(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+      simTime += dt;
+
+      const reactChance = lrCatalyst.checked ? 0.65 : 0.25;
+      const tempBonus = parseFloat(lrTemp.value) >= 50 ? 0.2 : 0;
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x - p.r < 0 || p.x + p.r > lrCanvas.width) p.vx *= -1;
+        if (p.y - p.r < 0 || p.y + p.r > lrCanvas.height) p.vy *= -1;
+      }
+
+      // Cek tumbukan A + B -> C
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const p1 = particles[i];
+          const p2 = particles[j];
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < p1.r + p2.r) {
+            if ((p1.type === 'A' && p2.type === 'B') || (p1.type === 'B' && p2.type === 'A')) {
+              if (Math.random() < reactChance + tempBonus) {
+                p1.type = 'C';
+                p2.type = 'C';
+                productCount += 1;
+              }
+            }
+            const tvx = p1.vx; p1.vx = p2.vx; p2.vx = tvx;
+            const tvy = p1.vy; p1.vy = p2.vy; p2.vy = tvy;
+          }
+        }
+      }
+
+      drawParticles();
+      document.getElementById('lr-time').textContent = simTime.toFixed(1) + ' s';
+      document.getElementById('lr-products').textContent = productCount;
+
+      const remainingReactants = particles.some(p => p.type === 'A') && particles.some(p => p.type === 'B');
+      if (remainingReactants) {
+        animId = requestAnimationFrame(stepSimulation);
+      } else {
+        document.getElementById('lr-note').innerHTML =
+          'Reaksi selesai dalam <strong>' + simTime.toFixed(1) + ' detik</strong>! Semua pasangan reaktan (biru &amp; jingga) telah berubah menjadi produk (hijau).';
+        animId = null;
+      }
+    }
+
+    function startReactionSim() {
+      if (animId) cancelAnimationFrame(animId);
+      lastTimestamp = 0;
+      initParticles();
+      updateLRLabels();
+      document.getElementById('lr-note').textContent =
+        'Simulasi berjalan... Amati tumbukan partikel biru (A) dan jingga (B) yang menghasilkan produk hijau (C).';
+      animId = requestAnimationFrame(stepSimulation);
+    }
+
+    function resetReactionSim() {
+      if (animId) cancelAnimationFrame(animId);
+      animId = null;
+      lrTemp.value = 25;
+      lrConc.value = 1.0;
+      lrCatalyst.checked = false;
+      updateLRLabels();
+      initParticles();
+      document.getElementById('lr-note').innerHTML =
+        'Tekan <strong>Jalankan Simulasi</strong> untuk mengamati bagaimana suhu, konsentrasi, dan katalis mempercepat pembentukan produk.';
+    }
+
+    // --- 2. KESETIMBANGAN KIMIA ---
+    const eqTemp = document.getElementById('eq-temp');
+    const eqPress = document.getElementById('eq-press');
+    const eqN2 = document.getElementById('eq-n2');
+
+    function updateEQLabels() {
+      document.getElementById('eq-temp-val').innerHTML = eqTemp.value + ' &deg;C';
+      document.getElementById('eq-press-val').textContent = eqPress.value + ' atm';
+      document.getElementById('eq-n2-val').textContent = parseFloat(eqN2.value).toFixed(1) + ' M';
+    }
+
+    eqTemp.addEventListener('input', updateEQLabels);
+    eqPress.addEventListener('input', updateEQLabels);
+    eqN2.addEventListener('input', updateEQLabels);
+
+    function calculateEquilibrium() {
+      const T = parseFloat(eqTemp.value);
+      const P = parseFloat(eqPress.value);
+      const N2 = parseFloat(eqN2.value);
+
+      // Model kualitatif-kuantitatif sederhana Asas Le Chatelier untuk N2 + 3H2 <=> 2NH3 (eksoterm)
+      let nh3Score = 25 + (P - 200) * 0.12 - (T - 400) * 0.08 + (N2 - 1.0) * 14;
+      nh3Score = Math.max(8, Math.min(72, nh3Score));
+      const rem = 100 - nh3Score;
+      const n2Score = Math.round(rem * 0.48);
+      const h2Score = Math.round(rem - n2Score);
+      const nh3Round = Math.round(nh3Score);
+
+      document.getElementById('eq-bar-n2').style.width = n2Score + '%';
+      document.getElementById('eq-bar-h2').style.width = h2Score + '%';
+      document.getElementById('eq-bar-nh3').style.width = nh3Round + '%';
+      document.getElementById('eq-bar-n2-txt').textContent = n2Score + '%';
+      document.getElementById('eq-bar-h2-txt').textContent = h2Score + '%';
+      document.getElementById('eq-bar-nh3-txt').textContent = nh3Round + '%';
+
+      // Kemiringan neraca
+      const tilt = ((nh3Round - 35) / 35) * 14;
+      document.getElementById('eq-beam').style.transform = `rotate(${tilt.toFixed(1)}deg)`;
+
+      let arah = 'seimbang di tengah';
+      if (nh3Round >= 40) arah = 'bergeser ke <strong>kanan (produk NH<sub>3</sub>)</strong>';
+      else if (nh3Round <= 22) arah = 'bergeser ke <strong>kiri (reaktan N<sub>2</sub> &amp; H<sub>2</sub>)</strong>';
+
+      document.getElementById('eq-note').innerHTML =
+        `Kesetimbangan ${arah}. Karena reaksi eksoterm (4 mol gas &rarr; 2 mol gas), suhu rendah dan tekanan tinggi mendukung pembentukan NH<sub>3</sub>.`;
+    }
+
+    function resetEquilibrium() {
+      eqTemp.value = 400;
+      eqPress.value = 200;
+      eqN2.value = 1.0;
+      updateEQLabels();
+      calculateEquilibrium();
+    }
+
+    // --- 3. pH ASAM-BASA ---
+    function toggleWeakInputs() {
+      const type = document.getElementById('ph-type').value;
+      const kGroup = document.getElementById('ph-k-group');
+      const kLabel = document.getElementById('ph-k-label');
+      if (type === 'weak-acid') {
+        kGroup.style.display = 'block';
+        kLabel.textContent = 'Ka';
+        document.getElementById('ph-k').value = '0.000018';
+      } else if (type === 'weak-base') {
+        kGroup.style.display = 'block';
+        kLabel.textContent = 'Kb';
+        document.getElementById('ph-k').value = '0.000018';
+      } else {
+        kGroup.style.display = 'none';
+      }
+    }
+
+    function getPHColor(ph) {
+      if (ph < 2) return '#dc2626';
+      if (ph < 4) return '#f97316';
+      if (ph < 6) return '#eab308';
+      if (ph <= 8) return '#22c55e';
+      if (ph < 10) return '#06b6d4';
+      if (ph < 12) return '#3b82f6';
+      return '#7e22ce';
+    }
+
+    function calculatePH() {
+      const type = document.getElementById('ph-type').value;
+      const M = Math.max(1e-7, parseFloat(document.getElementById('ph-molar').value) || 0.01);
+      const K = Math.max(1e-14, parseFloat(document.getElementById('ph-k').value) || 1.8e-5);
+      let ph = 7;
+
+      if (type === 'strong-acid') {
+        ph = -Math.log10(M);
+      } else if (type === 'weak-acid') {
+        const h = Math.sqrt(K * M);
+        ph = -Math.log10(h);
+      } else if (type === 'strong-base') {
+        const poh = -Math.log10(M);
+        ph = 14 - poh;
+      } else if (type === 'weak-base') {
+        const oh = Math.sqrt(K * M);
+        const poh = -Math.log10(oh);
+        ph = 14 - poh;
+      }
+
+      ph = Math.max(0, Math.min(14, ph));
+      const poh = 14 - ph;
+
+      let nature = 'Netral';
+      let contoh = 'Air murni.';
+      if (ph < 6.8) {
+        nature = 'Asam';
+        contoh = 'air jeruk, cuka, atau asam lambung.';
+      } else if (ph > 7.2) {
+        nature = 'Basa';
+        contoh = 'air sabun, antasida, atau pembersih kaca.';
+      }
+
+      document.getElementById('ph-val').textContent = ph.toFixed(2);
+      document.getElementById('poh-val').textContent = poh.toFixed(2);
+      document.getElementById('ph-nature').textContent = nature;
+
+      const liquid = document.getElementById('ph-liquid');
+      liquid.style.backgroundColor = getPHColor(ph);
+      liquid.textContent = 'pH ' + ph.toFixed(2);
+
+      document.getElementById('ph-marker').style.left = ((ph / 14) * 100) + '%';
+      document.getElementById('ph-note').innerHTML =
+        `Larutan bersifat <strong>${nature}</strong>. Contoh dalam kehidupan sehari-hari: ${contoh}`;
+    }
+
+    function resetPH() {
+      document.getElementById('ph-type').value = 'strong-acid';
+      document.getElementById('ph-molar').value = '0.01';
+      toggleWeakInputs();
+      calculatePH();
+    }
+
+    // Inisialisasi awal
+    updateLRLabels();
+    initParticles();
+    calculateEquilibrium();
+    calculatePH();
+  </script>
+</body>
+</html>
