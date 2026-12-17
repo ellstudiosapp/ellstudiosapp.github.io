@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorium Virtual Fisika Kelas XI — SMA IT</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --primary: #0f4c5c;
+      --primary-hover: #0b3a46;
+      --accent: #1d7874;
+      --accent-soft: #e6f4f1;
+      --warning: #d97706;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #dbe3ec;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(15, 76, 92, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 14px 40px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f4c5c, #1d7874);
+      color: #ffffff;
+      padding: 22px 26px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    header p {
+      font-size: 0.92rem;
+      opacity: 0.92;
+      margin-top: 3px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 170px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 600;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(15, 76, 92, 0.2);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 1.08rem;
+      color: var(--primary);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .control-group {
+      margin-bottom: 14px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .control-label span.val {
+      color: var(--accent);
+      font-weight: 700;
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    input[type="number"],
+    select {
+      width: 84px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.86rem;
+      color: var(--text);
+      background: #f8fafc;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: #f8fbfd;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 360px;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .result-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .result-box .lbl {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .result-box .num {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .status-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: #0b4f4a;
+      font-size: 0.87rem;
+      font-weight: 500;
+    }
+
+    .formula-bar {
+      margin-top: 10px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    /* Kotak Hikmah */
+    .hikmah-box {
+      margin-top: 22px;
+      background: linear-gradient(180deg, #fffdf5 0%, #fef9e7 100%);
+      border: 1px solid #f2dca2;
+      border-left: 5px solid #c9971c;
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: 0 4px 14px rgba(201, 151, 28, 0.08);
+    }
+
+    .hikmah-box h3 {
+      color: #8a6100;
+      font-size: 1.02rem;
+      margin-bottom: 8px;
+    }
+
+    .ayat {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #5c4308;
+      margin-bottom: 6px;
+      direction: rtl;
+      text-align: right;
+      line-height: 1.9;
+    }
+
+    .terjemah {
+      font-style: italic;
+      color: #4b5563;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .refleksi {
+      font-size: 0.89rem;
+      color: #374151;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Laboratorium Virtual Fisika — Kelas XI SMA IT</h1>
+        <p>Eksplorasi interaktif hukum-hukum alam (Sunnatullah) secara visual dan kuantitatif</p>
+      </div>
+      <div class="badge">Offline • Single-File HTML</div>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="switchTab('parabola', this)">1. Gerak Parabola</button>
+      <button class="tab-btn" onclick="switchTab('newton', this)">2. Hukum II Newton</button>
+      <button class="tab-btn" onclick="switchTab('fluida', this)">3. Fluida Statis</button>
+    </div>
+
+    <!-- PANEL 1: GERAK PARABOLA -->
+    <section id="panel-parabola" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <h2>Kontrol Gerak Parabola</h2>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Kecepatan Awal (v₀)</span>
+              <span class="val" id="p-v0-lbl">25 m/s</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="p-v0-r" min="5" max="50" step="1" value="25" />
+              <input type="number" id="p-v0-n" min="5" max="50" step="1" value="25" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Sudut Elevasi (θ)</span>
+              <span class="val" id="p-ang-lbl">45°</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="p-ang-r" min="5" max="85" step="1" value="45" />
+              <input type="number" id="p-ang-n" min="5" max="85" step="1" value="45" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Percepatan Gravitasi (g)</span>
+              <span class="val" id="p-g-lbl">9.8 m/s²</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="p-g-r" min="1.6" max="20" step="0.1" value="9.8" />
+              <input type="number" id="p-g-n" min="1.6" max="20" step="0.1" value="9.8" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runParabola()">Jalankan Simulasi</button>
+            <button class="btn btn-secondary" onclick="resetParabola()">Reset</button>
+          </div>
+
+          <div class="formula-bar">
+            <strong>Rumus Utama:</strong><br />
+            H<sub>maks</sub> = (v₀² sin²θ) / (2g) &nbsp;|&nbsp;
+            X<sub>maks</sub> = (v₀² sin 2θ) / g<br />
+            t<sub>total</sub> = (2 v₀ sin θ) / g
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Visualisasi Lintasan &amp; Hasil Perhitungan</h2>
+          <div class="canvas-wrap">
+            <canvas id="canvas-parabola"></canvas>
+          </div>
+          <div class="results-grid">
+            <div class="result-box">
+              <span class="lbl">Tinggi Maksimum (H<sub>maks</sub>)</span>
+              <span class="num" id="p-res-h">0.00 m</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Jangkauan Maksimum (X<sub>maks</sub>)</span>
+              <span class="num" id="p-res-x">0.00 m</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Waktu Tempuh (t<sub>total</sub>)</span>
+              <span class="num" id="p-res-t">0.00 s</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Komponen (v₀x , v₀y)</span>
+              <span class="num" id="p-res-v">0.0 , 0.0 m/s</span>
+            </div>
+          </div>
+          <div class="status-note" id="p-status">
+            Silakan atur kecepatan awal, sudut elevasi, dan gravitasi, lalu tekan <strong>Jalankan Simulasi</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: HUKUM II NEWTON -->
+    <section id="panel-newton" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Kontrol Hukum II Newton</h2>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Massa Benda (m)</span>
+              <span class="val" id="n-m-lbl">10 kg</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="n-m-r" min="1" max="50" step="1" value="10" />
+              <input type="number" id="n-m-n" min="1" max="50" step="1" value="10" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Gaya Dorong (F)</span>
+              <span class="val" id="n-f-lbl">60 N</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="n-f-r" min="0" max="200" step="5" value="60" />
+              <input type="number" id="n-f-n" min="0" max="200" step="5" value="60" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Koefisien Gesek Kinetis (μ<sub>k</sub>)</span>
+              <span class="val" id="n-mu-lbl">0.20</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="n-mu-r" min="0" max="0.8" step="0.05" value="0.2" />
+              <input type="number" id="n-mu-n" min="0" max="0.8" step="0.05" value="0.2" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runNewton()">Jalankan Simulasi</button>
+            <button class="btn btn-secondary" onclick="resetNewton()">Reset</button>
+          </div>
+
+          <div class="formula-bar">
+            <strong>Rumus Utama (g = 10 m/s²):</strong><br />
+            N = m · g &nbsp;|&nbsp; f<sub>g</sub> = μ<sub>k</sub> · N<br />
+            ΣF = F − f<sub>g</sub> &nbsp;|&nbsp; a = ΣF / m
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Diagram Gaya &amp; Gerak Balok</h2>
+          <div class="canvas-wrap">
+            <canvas id="canvas-newton"></canvas>
+          </div>
+          <div class="results-grid">
+            <div class="result-box">
+              <span class="lbl">Gaya Gesek (f<sub>g</sub>)</span>
+              <span class="num" id="n-res-fg">0.00 N</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Resultan Gaya (ΣF)</span>
+              <span class="num" id="n-res-sf">0.00 N</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Percepatan (a)</span>
+              <span class="num" id="n-res-a">0.00 m/s²</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Kecepatan Saat Ini (v)</span>
+              <span class="num" id="n-res-v">0.00 m/s</span>
+            </div>
+          </div>
+          <div class="status-note" id="n-status">
+            Atur massa, gaya dorong, dan koefisien gesek untuk mengamati percepatan balok.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: FLUIDA STATIS -->
+    <section id="panel-fluida" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Kontrol Fluida Statis</h2>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Jenis Zat Cair (ρ<sub>fluida</sub>)</span>
+            </div>
+            <select id="f-fluid">
+              <option value="1000">Air Tawar (1000 kg/m³)</option>
+              <option value="1030">Air Laut (1030 kg/m³)</option>
+              <option value="800">Minyak (800 kg/m³)</option>
+              <option value="1260">Gliserin (1260 kg/m³)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Massa Jenis Benda (ρ<sub>benda</sub>)</span>
+              <span class="val" id="f-rhob-lbl">700 kg/m³</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="f-rhob-r" min="200" max="2500" step="50" value="700" />
+              <input type="number" id="f-rhob-n" min="200" max="2500" step="50" value="700" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Volume Benda (V)</span>
+              <span class="val" id="f-vol-lbl">0.05 m³</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="f-vol-r" min="0.01" max="0.2" step="0.01" value="0.05" />
+              <input type="number" id="f-vol-n" min="0.01" max="0.2" step="0.01" value="0.05" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Kedalaman Titik Ukur (h)</span>
+              <span class="val" id="f-h-lbl">2.0 m</span>
+            </div>
+            <div class="input-row">
+              <input type="range" id="f-h-r" min="0.5" max="10" step="0.5" value="2" />
+              <input type="number" id="f-h-n" min="0.5" max="10" step="0.5" value="2" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="updateFluida()">Hitung &amp; Visualisasi</button>
+            <button class="btn btn-secondary" onclick="resetFluida()">Reset</button>
+          </div>
+
+          <div class="formula-bar">
+            <strong>Rumus Utama (g = 10 m/s²):</strong><br />
+            P<sub>h</sub> = ρ<sub>f</sub> · g · h &nbsp;|&nbsp;
+            F<sub>A</sub> = ρ<sub>f</sub> · g · V<sub>tercelup</sub><br />
+            W = ρ<sub>b</sub> · V · g
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Visualisasi Bejana &amp; Hasil Perhitungan</h2>
+          <div class="canvas-wrap">
+            <canvas id="canvas-fluida"></canvas>
+          </div>
+          <div class="results-grid">
+            <div class="result-box">
+              <span class="lbl">Tekanan Hidrostatis (P<sub>h</sub>)</span>
+              <span class="num" id="f-res-p">0 kPa</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Berat Benda (W)</span>
+              <span class="num" id="f-res-w">0.0 N</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Gaya Archimedes (F<sub>A</sub>)</span>
+              <span class="num" id="f-res-fa">0.0 N</span>
+            </div>
+            <div class="result-box">
+              <span class="lbl">Status Benda</span>
+              <span class="num" id="f-res-st">-</span>
+            </div>
+          </div>
+          <div class="status-note" id="f-status">
+            Ubah jenis zat cair atau massa jenis benda untuk melihat kondisi terapung, melayang, atau tenggelam.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KOTAK HIKMAH -->
+    <div class="hikmah-box">
+      <h3>Kotak Hikmah &amp; Refleksi Sunnatullah</h3>
+      <div class="ayat">إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ</div>
+      <div class="terjemah">
+        “Sesungguhnya Kami menciptakan segala sesuatu menurut ukuran (kadar dan ketetapan yang pasti).” (QS. Al-Qamar [54]: 49)
+      </div>
+      <p class="refleksi">
+        Keteraturan lintasan gerak parabola, keseimbangan gaya pada Hukum Newton, serta prinsip tekanan dan gaya apung pada fluida menunjukkan bahwa alam semesta berjalan dengan hukum yang terukur dan konsisten (<em>sunnatullah</em>). Semoga setiap persamaan yang kita pelajari menambah rasa syukur, ketelitian dalam berikhtiar, serta kekaguman kita atas kebijaksanaan Allah SWT sebagai Pencipta alam semesta.
+      </p>
+    </div>
+
+    <footer>
+      Media Pembelajaran Interaktif Fisika SMA IT Kelas XI • Dibuat mandiri dalam satu file HTML tanpa library eksternal.
+    </footer>
+  </div>
+
+  <script>
+    // ---------- Helper sinkronisasi slider & input angka ----------
+    function bindPair(rangeId, numId, labelId, suffix, decimals, onChange) {
+      const r = document.getElementById(rangeId);
+      const n = document.getElementById(numId);
+      const l = document.getElementById(labelId);
+
+      function update(val) {
+        const min = parseFloat(r.min);
+        const max = parseFloat(r.max);
+        let v = parseFloat(val);
+        if (isNaN(v)) v = min;
+        v = Math.max(min, Math.min(max, v));
+        r.value = v;
+        n.value = v;
+        l.textContent = v.toFixed(decimals) + suffix;
+        if (onChange) onChange(v);
+      }
+
+      r.addEventListener("input", () => update(r.value));
+      n.addEventListener("change", () => update(n.value));
+    }
+
+    // ---------- Canvas DPR helper ----------
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = rect.width || 640;
+      const h = rect.height || 360;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    // ---------- Tab switching ----------
+    let activeTab = "parabola";
+    function switchTab(name, btn) {
+      activeTab = name;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("panel-" + name).classList.add("active");
+
+      if (name === "parabola") drawParabolaFrame(pState.t);
+      if (name === "newton") drawNewtonFrame();
+      if (name === "fluida") updateFluida();
+    }
+
+    // =========================================================
+    // 1. SIMULASI GERAK PARABOLA
+    // =========================================================
+    let pAnim = null;
+    const pState = { v0: 25, angle: 45, g: 9.8, t: 0, running: false };
+
+    function calcParabola() {
+      const rad = (pState.angle * Math.PI) / 180;
+      const vx = pState.v0 * Math.cos(rad);
+      const vy = pState.v0 * Math.sin(rad);
+      const tTotal = (2 * vy) / pState.g;
+      const hMax = (vy * vy) / (2 * pState.g);
+      const xMax = vx * tTotal;
+      return { rad, vx, vy, tTotal, hMax, xMax };
+    }
+
+    function updateParabolaUI() {
+      const c = calcParabola();
+      document.getElementById("p-res-h").textContent = c.hMax.toFixed(2) + " m";
+      document.getElementById("p-res-x").textContent = c.xMax.toFixed(2) + " m";
+      document.getElementById("p-res-t").textContent = c.tTotal.toFixed(2) + " s";
+      document.getElementById("p-res-v").textContent = c.vx.toFixed(1) + " , " + c.vy.toFixed(1) + " m/s";
+    }
+
+    function drawParabolaFrame(tNow) {
+      const canvas = document.getElementById("canvas-parabola");
+      const { ctx, w, h } = setupCanvas(canvas);
+      const c = calcParabola();
+
+      const padL = 48, padR = 28, padT = 28, padB = 42;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const scaleMaxX = Math.max(c.xMax * 1.12, 10);
+      const scaleMaxY = Math.max(c.hMax * 1.25, 10);
+
+      const toX = (x) => padL + (x / scaleMaxX) * plotW;
+      const toY = (y) => h - padB - (y / scaleMaxY) * plotH;
+
+      // Latar & grid
+      ctx.fillStyle = "#f8fbfd";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const gx = padL + (plotW / 5) * i;
+        const gy = padT + (plotH / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(gx, padT);
+        ctx.lineTo(gx, h - padB);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(w - padR, gy);
+        ctx.stroke();
+      }
+
+      // Sumbu
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, h - padB);
+      ctx.lineTo(w - padR, h - padB);
+      ctx.stroke();
+
+      // Label sumbu
+      ctx.fillStyle = "#475569";
+      ctx.font = "11px Segoe UI, sans-serif";
+      ctx.fillText("Jarak X (m)", w - padR - 60, h - 12);
+      ctx.fillText("Tinggi Y (m)", padL + 8, padT + 6);
+
+      // Lintasan putus-putus penuh
+      ctx.strokeStyle = "#94a3b8";
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const steps = 80;
+      for (let i = 0; i <= steps; i++) {
+        const tt = (c.tTotal * i) / steps;
+        const xx = c.vx * tt;
+        const yy = c.vy * tt - 0.5 * pState.g * tt * tt;
+        if (i === 0) ctx.moveTo(toX(xx), toY(yy));
+        else ctx.lineTo(toX(xx), toY(yy));
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Lintasan aktif
+      const clampedT = Math.min(tNow, c.tTotal);
+      ctx.strokeStyle = "#0f4c5c";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const aSteps = Math.max(2, Math.round((clampedT / Math.max(c.tTotal, 0.01)) * 80));
+      for (let i = 0; i <= aSteps; i++) {
+        const tt = (clampedT * i) / aSteps;
+        const xx = c.vx * tt;
+        const yy = c.vy * tt - 0.5 * pState.g * tt * tt;
+        if (i === 0) ctx.moveTo(toX(xx), toY(yy));
+        else ctx.lineTo(toX(xx), toY(yy));
+      }
+      ctx.stroke();
+
+      // Titik puncak
+      const px = toX(c.xMax / 2);
+      const py = toY(c.hMax);
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#92400e";
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.fillText("H_maks: " + c.hMax.toFixed(1) + " m", px - 36, py - 10);
+
+      // Posisi proyektil
+      const curX = c.vx * clampedT;
+      const curY = Math.max(0, c.vy * clampedT - 0.5 * pState.g * clampedT * clampedT);
+      ctx.fillStyle = "#1d7874";
+      ctx.beginPath();
+      ctx.arc(toX(curX), toY(curY), 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Info waktu
+      ctx.fillStyle = "#0f4c5c";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.fillText(
+        `t = ${clampedT.toFixed(2)} s | x = ${curX.toFixed(1)} m | y = ${curY.toFixed(1)} m`,
+        padL + 10,
+        h - 12
+      );
+    }
+
+    function runParabola() {
+      cancelAnimationFrame(pAnim);
+      pState.t = 0;
+      pState.running = true;
+      updateParabolaUI();
+      const c = calcParabola();
+      let last = performance.now();
+      document.getElementById("p-status").innerHTML = "Simulasi sedang berjalan...";
+
+      function tick(now) {
+        const dt = (now - last) / 1000;
+        last = now;
+        pState.t += dt;
+        drawParabolaFrame(pState.t);
+        if (pState.t < c.tTotal) {
+          pAnim = requestAnimationFrame(tick);
+        } else {
+          pState.running = false;
+          document.getElementById("p-status").innerHTML =
+            `Proyektil mencapai tanah pada jarak <strong>${c.xMax.toFixed(2)} m</strong> dalam waktu <strong>${c.tTotal.toFixed(2)} s</strong>.`;
+        }
+      }
+      pAnim = requestAnimationFrame(tick);
+    }
+
+    function resetParabola() {
+      cancelAnimationFrame(pAnim);
+      pState.v0 = 25; pState.angle = 45; pState.g = 9.8; pState.t = 0;
+      document.getElementById("p-v0-r").value = document.getElementById("p-v0-n").value = 25;
+      document.getElementById("p-v0-lbl").textContent = "25 m/s";
+      document.getElementById("p-ang-r").value = document.getElementById("p-ang-n").value = 45;
+      document.getElementById("p-ang-lbl").textContent = "45°";
+      document.getElementById("p-g-r").value = document.getElementById("p-g-n").value = 9.8;
+      document.getElementById("p-g-lbl").textContent = "9.8 m/s²";
+      updateParabolaUI();
+      drawParabolaFrame(0);
+      document.getElementById("p-status").innerHTML = "Simulasi direset ke nilai awal.";
+    }
+
+    // =========================================================
+    // 2. SIMULASI HUKUM II NEWTON
+    // =========================================================
+    let nAnim = null;
+    const nState = { m: 10, f: 60, mu: 0.2, x: 0, v: 0, g: 10 };
+
+    function calcNewton() {
+      const N = nState.m * nState.g;
+      const fg = nState.mu * N;
+      const sf = Math.max(0, nState.f - fg);
+      const a = nState.f > fg ? sf / nState.m : 0;
+      return { N, fg, sf: nState.f > fg ? sf : 0, a };
+    }
+
+    function updateNewtonUI() {
+      const c = calcNewton();
+      document.getElementById("n-res-fg").textContent = c.fg.toFixed(2) + " N";
+      document.getElementById("n-res-sf").textContent = c.sf.toFixed(2) + " N";
+      document.getElementById("n-res-a").textContent = c.a.toFixed(2) + " m/s²";
+      document.getElementById("n-res-v").textContent = nState.v.toFixed(2) + " m/s";
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+      const head = 8;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.fillText(label, (x1 + x2) / 2 - 14, y1 - 8);
+    }
+
+    function drawNewtonFrame() {
+      const canvas = document.getElementById("canvas-newton");
+      const { ctx, w, h } = setupCanvas(canvas);
+      const c = calcNewton();
+      const groundY = h - 75;
+
+      ctx.fillStyle = "#f8fbfd";
+      ctx.fillRect(0, 0, w, h);
+
+      // Lantai
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(0, groundY, w, 75);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(w, groundY);
+      ctx.stroke();
+
+      // Garis jarak
+      ctx.fillStyle = "#475569";
+      ctx.font = "11px Segoe UI, sans-serif";
+      for (let i = 0; i <= 10; i++) {
+        const mx = 40 + (i * (w - 80)) / 10;
+        ctx.beginPath();
+        ctx.moveTo(mx, groundY);
+        ctx.lineTo(mx, groundY + 8);
+        ctx.stroke();
+        ctx.fillText(i * 5 + "m", mx - 10, groundY + 22);
+      }
+
+      // Balok
+      const boxW = 76;
+      const boxH = 54;
+      const maxTrack = w - 160;
+      const bx = 40 + Math.min(nState.x * 8, maxTrack);
+      const by = groundY - boxH;
+
+      ctx.fillStyle = "#0f4c5c";
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeStyle = "#082f3a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, boxW, boxH);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.fillText(nState.m + " kg", bx + 18, by + 32);
+
+      // Panah gaya dorong (F)
+      if (nState.f > 0) {
+        const len = Math.min(110, Math.max(30, nState.f * 0.55));
+        drawArrow(ctx, bx + boxW, by + boxH / 2, bx + boxW + len, by + boxH / 2, "#1d7874", "F = " + nState.f + " N");
+      }
+
+      // Panah gaya gesek (fg)
+      if (c.fg > 0) {
+        const len = Math.min(90, Math.max(25, c.fg * 0.55));
+        drawArrow(ctx, bx, by + boxH - 12, bx - len, by + boxH - 12, "#d97706", "f_g = " + c.fg.toFixed(1) + " N");
+      }
+
+      // Info percepatan
+      ctx.fillStyle = "#0f4c5c";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.fillText(`a = ${c.a.toFixed(2)} m/s²   |   v = ${nState.v.toFixed(2)} m/s   |   x = ${nState.x.toFixed(1)} m`, 22, 30);
+    }
+
+    function runNewton() {
+      cancelAnimationFrame(nAnim);
+      nState.x = 0;
+      nState.v = 0;
+      const c = calcNewton();
+      updateNewtonUI();
+
+      if (c.a === 0) {
+        drawNewtonFrame();
+        document.getElementById("n-status").innerHTML =
+          `Gaya dorong (${nState.f} N) belum melampaui gaya gesek (${c.fg.toFixed(1)} N), sehingga benda tetap <strong>diam</strong>.`;
+        return;
+      }
+
+      let last = performance.now();
+      document.getElementById("n-status").innerHTML = "Balok bergerak dipercepat beraturan...";
+
+      function tick(now) {
+        const dt = (now - last) / 1000;
+        last = now;
+        nState.v += c.a * dt;
+        nState.x += nState.v * dt;
+        updateNewtonUI();
+        drawNewtonFrame();
+        if (nState.x < 50) {
+          nAnim = requestAnimationFrame(tick);
+        } else {
+          document.getElementById("n-status").innerHTML =
+            `Simulasi selesai. Dengan percepatan <strong>${c.a.toFixed(2)} m/s²</strong>, benda menempuh jarak 50 m.`;
+        }
+      }
+      nAnim = requestAnimationFrame(tick);
+    }
+
+    function resetNewton() {
+      cancelAnimationFrame(nAnim);
+      nState.m = 10; nState.f = 60; nState.mu = 0.2; nState.x = 0; nState.v = 0;
+      document.getElementById("n-m-r").value = document.getElementById("n-m-n").value = 10;
+      document.getElementById("n-m-lbl").textContent = "10 kg";
+      document.getElementById("n-f-r").value = document.getElementById("n-f-n").value = 60;
+      document.getElementById("n-f-lbl").textContent = "60 N";
+      document.getElementById("n-mu-r").value = document.getElementById("n-mu-n").value = 0.2;
+      document.getElementById("n-mu-lbl").textContent = "0.20";
+      updateNewtonUI();
+      drawNewtonFrame();
+      document.getElementById("n-status").innerHTML = "Simulasi direset ke nilai awal.";
+    }
+
+    // =========================================================
+    // 3. SIMULASI FLUIDA STATIS
+    // =========================================================
+    const fState = { rhoF: 1000, rhoB: 700, vol: 0.05, h: 2.0, g: 10 };
+
+    function updateFluida() {
+      fState.rhoF = parseFloat(document.getElementById("f-fluid").value);
+      const P = fState.rhoF * fState.g * fState.h; // Pa
+      const W = fState.rhoB * fState.vol * fState.g; // N
+
+      let frac = fState.rhoB / fState.rhoF;
+      let status = "Melayang";
+      if (fState.rhoB < fState.rhoF) {
+        status = "Terapung";
+      } else if (fState.rhoB > fState.rhoF) {
+        status = "Tenggelam";
+        frac = 1;
+      } else {
+        frac = 1;
+      }
+
+      const vTercelup = fState.vol * frac;
+      const Fa = fState.rhoF * fState.g * vTercelup;
+
+      document.getElementById("f-res-p").textContent = (P / 1000).toFixed(2) + " kPa";
+      document.getElementById("f-res-w").textContent = W.toFixed(1) + " N";
+      document.getElementById("f-res-fa").textContent = Fa.toFixed(1) + " N";
+      document.getElementById("f-res-st").textContent = status;
+
+      document.getElementById("f-status").innerHTML =
+        `Status benda: <strong>${status}</strong> (${(frac * 100).toFixed(0)}% volume tercelup). Tekanan hidrostatis pada kedalaman ${fState.h.toFixed(1)} m adalah <strong>${(P / 1000).toFixed(2)} kPa</strong>.`;
+
+      drawFluidaFrame(frac, status);
+    }
+
+    function drawFluidaFrame(frac, status) {
+      const canvas = document.getElementById("canvas-fluida");
+      const { ctx, w, h } = setupCanvas(canvas);
+
+      ctx.fillStyle = "#f8fbfd";
+      ctx.fillRect(0, 0, w, h);
+
+      // Dimensi bejana
+      const tankW = Math.min(340, w - 120);
+      const tankH = 240;
+      const tx = (w - tankW) / 2;
+      const ty = 65;
+      const waterLevel = ty + 36;
+      const waterH = tankH - 36;
+
+      // Isi zat cair
+      let liquidColor = "rgba(56, 189, 248, 0.35)";
+      if (fState.rhoF === 800) liquidColor = "rgba(250, 204, 21, 0.35)";
+      if (fState.rhoF === 1030) liquidColor = "rgba(14, 165, 233, 0.45)";
+      if (fState.rhoF === 1260) liquidColor = "rgba(45, 212, 191, 0.4)";
+
+      ctx.fillStyle = liquidColor;
+      ctx.fillRect(tx, waterLevel, tankW, waterH);
+
+      // Posisi balok
+      const bx = w / 2 - 42;
+      const bW = 84;
+      const bH = 68;
+      let by;
+      if (status === "Terapung") {
+        by = waterLevel - bH * (1 - frac);
+      } else if (status === "Melayang") {
+        by = waterLevel + (waterH - bH) / 2;
+      } else {
+        by = ty + tankH - bH;
+      }
+
+      ctx.fillStyle = "#0f4c5c";
+      ctx.fillRect(bx, by, bW, bH);
+      ctx.strokeStyle = "#082f3a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, bW, bH);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.fillText(fState.rhoB + " kg/m³", bx + 8, by + bH / 2 + 4);
+
+      // Dinding bejana
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx, ty + tankH);
+      ctx.lineTo(tx + tankW, ty + tankH);
+      ctx.lineTo(tx + tankW, ty);
+      ctx.stroke();
+
+      // Titik ukur kedalaman h
+      const hY = Math.min(waterLevel + (fState.h / 10) * waterH, ty + tankH - 8);
+      ctx.strokeStyle = "#d97706";
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tx - 18, waterLevel);
+      ctx.lineTo(tx - 18, hY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.arc(tx + 24, hY, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.fillText(`h = ${fState.h.toFixed(1)} m`, tx - 72, (waterLevel + hY) / 2 + 4);
+
+      // Label permukaan & status
+      ctx.fillStyle = "#0f4c5c";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.fillText(`Status: ${status} | ρ_fluida = ${fState.rhoF} kg/m³`, tx, ty - 16);
+    }
+
+    function resetFluida() {
+      document.getElementById("f-fluid").value = "1000";
+      fState.rhoB = 700; fState.vol = 0.05; fState.h = 2.0;
+      document.getElementById("f-rhob-r").value = document.getElementById("f-rhob-n").value = 700;
+      document.getElementById("f-rhob-lbl").textContent = "700 kg/m³";
+      document.getElementById("f-vol-r").value = document.getElementById("f-vol-n").value = 0.05;
+      document.getElementById("f-vol-lbl").textContent = "0.05 m³";
+      document.getElementById("f-h-r").value = document.getElementById("f-h-n").value = 2.0;
+      document.getElementById("f-h-lbl").textContent = "2.0 m";
+      updateFluida();
+    }
+
+    // ---------- Inisialisasi ----------
+    bindPair("p-v0-r", "p-v0-n", "p-v0-lbl", " m/s", 0, (v) => { pState.v0 = v; updateParabolaUI(); drawParabolaFrame(0); });
+    bindPair("p-ang-r", "p-ang-n", "p-ang-lbl", "°", 0, (v) => { pState.angle = v; updateParabolaUI(); drawParabolaFrame(0); });
+    bindPair("p-g-r", "p-g-n", "p-g-lbl", " m/s²", 1, (v) => { pState.g = v; updateParabolaUI(); drawParabolaFrame(0); });
+
+    bindPair("n-m-r", "n-m-n", "n-m-lbl", " kg", 0, (v) => { nState.m = v; updateNewtonUI(); drawNewtonFrame(); });
+    bindPair("n-f-r", "n-f-n", "n-f-lbl", " N", 0, (v) => { nState.f = v; updateNewtonUI(); drawNewtonFrame(); });
+    bindPair("n-mu-r", "n-mu-n", "n-mu-lbl", "", 2, (v) => { nState.mu = v; updateNewtonUI(); drawNewtonFrame(); });
+
+    bindPair("f-rhob-r", "f-rhob-n", "f-rhob-lbl", " kg/m³", 0, (v) => { fState.rhoB = v; updateFluida(); });
+    bindPair("f-vol-r", "f-vol-n", "f-vol-lbl", " m³", 2, (v) => { fState.vol = v; updateFluida(); });
+    bindPair("f-h-r", "f-h-n", "f-h-lbl", " m", 1, (v) => { fState.h = v; updateFluida(); });
+    document.getElementById("f-fluid").addEventListener("change", updateFluida);
+
+    window.addEventListener("resize", () => {
+      if (activeTab === "parabola") drawParabolaFrame(pState.t);
+      if (activeTab === "newton") drawNewtonFrame();
+      if (activeTab === "fluida") updateFluida();
+    });
+
+    // Render awal
+    updateParabolaUI();
+    drawParabolaFrame(0);
+    updateNewtonUI();
+    updateFluida();
+  </script>
+</body>
+</html>
