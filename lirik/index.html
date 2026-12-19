@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Generator Pro - Kampung Lirik & Musik AI</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES (100% Offline, Modern Studio UI)
+       ========================================================================== */
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-tertiary: #0b1120;
+      --bg-input: #162032;
+      --border-color: #334155;
+      --border-focus: #38bdf8;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-primary: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      --success-bg: #059669;
+      --success-text: #ecfdf5;
+      --danger-bg: #dc2626;
+      --danger-hover: #b91c1c;
+      --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.25);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e2e8f0;
+      --bg-input: #f8fafc;
+      --border-color: #cbd5e1;
+      --border-focus: #0284c7;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-primary: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-gradient: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+      --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+
+    /* ==========================================================================
+       RESET & BASE STYLES
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       HEADER & TOP BAR
+       ========================================================================== */
+    header {
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+    }
+
+    .header-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-text p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .cache-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.4rem 0.75rem;
+      border-radius: 9999px;
+      background-color: rgba(16, 185, 129, 0.12);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* ==========================================================================
+       BUTTONS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: var(--transition);
+      user-select: none;
+    }
+
+    .btn:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.94;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+    }
+
+    .btn-copy-large {
+      width: 100%;
+      padding: 0.9rem 1.25rem;
+      font-size: 1rem;
+      border-radius: var(--radius-md);
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 8px 20px -4px rgba(56, 189, 248, 0.45);
+    }
+
+    .btn-copy-large.copied {
+      background: var(--success-bg);
+      box-shadow: 0 8px 20px -4px rgba(5, 150, 105, 0.45);
+    }
+
+    .btn-danger-outline {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-danger-outline:hover {
+      background-color: rgba(239, 68, 68, 0.1);
+      border-color: #ef4444;
+    }
+
+    /* ==========================================================================
+       MAIN LAYOUT (2-COLUMN RESPONSIVE STUDIO)
+       ========================================================================== */
+    .main-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 1024px) {
+      .main-container {
+        grid-template-columns: 1.35fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+      box-shadow: var(--card-shadow);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.15rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-title svg {
+      color: var(--accent-primary);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ==========================================================================
+       FORM GRID & CONTROLS
+       ========================================================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label span.tag-hint {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    select,
+    input[type="text"],
+    textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+      transition: var(--transition);
+      outline: none;
+    }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 16px;
+      padding-right: 2.25rem;
+      cursor: pointer;
+    }
+
+    select:focus,
+    input[type="text"]:focus,
+    textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 84px;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       CHECKBOX PILLS (EXTRA OPTIONS)
+       ========================================================================== */
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+      margin-top: 0.25rem;
+    }
+
+    @media (min-width: 640px) {
+      .checkbox-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .checkbox-card {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.6rem 0.8rem;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 0.83rem;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    .checkbox-card:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .checkbox-card input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       PREVIEW PANEL (STICKY ON DESKTOP)
+       ========================================================================== */
+    .preview-sticky {
+      position: static;
+    }
+
+    @media (min-width: 1024px) {
+      .preview-sticky {
+        position: sticky;
+        top: 86px;
+      }
+    }
+
+    .preview-box {
+      background-color: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.65;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 480px;
+      overflow-y: auto;
+      margin-bottom: 1rem;
+    }
+
+    .preview-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.9rem;
+      padding: 0.5rem 0.75rem;
+      background-color: var(--bg-input);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    .quick-tips {
+      margin-top: 1rem;
+      padding: 0.85rem;
+      border-radius: var(--radius-sm);
+      background-color: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .quick-tips strong {
+      color: var(--accent-primary);
+    }
+
+    /* ==========================================================================
+       CUSTOM MODAL & TOAST NOTIFICATION (NO ALERT/CONFIRM)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      max-width: 440px;
+      width: 100%;
+      padding: 1.5rem;
+      box-shadow: var(--card-shadow);
+      animation: modalIn 0.2s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.25rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-primary);
+      padding: 0.75rem 1.1rem;
+      border-radius: var(--radius-md);
+      box-shadow: var(--card-shadow);
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      z-index: 120;
+      transform: translateY(120%);
+      opacity: 0;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Hidden file input for JSON import */
+    #importFileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER / NAVIGATION BAR
+       ======================================================================== -->
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Prompt Generator Pro</h1>
+          <p>Kampung Lirik & Musik AI Studio (Gemini & Suno Ready)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="cache-badge" id="cacheStatusBadge" title="Seluruh isian tersimpan otomatis di cache browser Anda">
+          <span class="dot-pulse"></span>
+          <span id="cacheStatusText">Tersimpan di Cache</span>
+        </div>
+
+        <button type="button" class="btn" id="btnExportJson" title="Unduh konfigurasi ke file JSON">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export
+        </button>
+
+        <button type="button" class="btn" id="btnImportJson" title="Muat konfigurasi dari file JSON">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import
+        </button>
+        <input type="file" id="importFileInput" accept=".json,application/json">
+
+        <button type="button" class="btn btn-danger-outline" id="btnResetPrompt" title="Kembalikan semua pengaturan ke awal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          Reset
+        </button>
+
+        <button type="button" class="btn" id="btnToggleTheme" aria-label="Ganti Tema Terang/Gelap" title="Ganti Tema">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN WORKSPACE
+       ======================================================================== -->
+  <main class="main-container">
+
+    <!-- LEFT COLUMN: CONFIGURATION FORM -->
+    <div class="form-stack">
+
+      <!-- SECTION 1: IDENTITAS & KONSEP LAGU -->
+      <section class="card">
+        <div class="section-header">
+          <div class="section-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            1. Konsep & Identitas Lagu
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label for="targetOutput">Target Output Gemini</label>
+            <select id="targetOutput" data-persist>
+              <option value="Lirik Lagu Lengkap + Metatags Suno ([Verse], [Chorus], [Drop])">Lirik Lengkap + Metatags Suno ([Verse], [Chorus], [Drop])</option>
+              <option value="Paket Lengkap (Lirik + Style Prompt Suno + Ide Visual/Thumbnail YouTube)">Paket Lengkap (Lirik + Style Prompt + Ide Visual)</option>
+              <option value="Hanya Lirik Lagu">Hanya Lirik Lagu</option>
+              <option value="Analisis & Revisi Lirik">Analisis & Revisi Lirik</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="bahasaLirik">Bahasa Lirik</label>
+            <select id="bahasaLirik" data-persist>
+              <option value="Indonesia">Indonesia</option>
+              <option value="Inggris">Inggris (English)</option>
+              <option value="Campuran (Indo-Inggris)">Campuran (Indo - Inggris)</option>
+              <option value="Jawa">Bahasa Jawa</option>
+              <option value="Sunda">Bahasa Sunda</option>
+              <option value="Minang">Bahasa Minang</option>
+              <option value="Lampung">Bahasa Lampung</option>
+              <option value="Instrumental (Tanpa Lirik)">Instrumental (Tanpa Lirik)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label for="judulLagu">Judul Lagu <span class="tag-hint">(Opsional)</span></label>
+            <input type="text" id="judulLagu" data-persist placeholder="Kosongkan agar Gemini membuatkan judul terbaik...">
+          </div>
+
+          <div class="form-group">
+            <label for="kataKunci">Kata Kunci Wajib Ada <span class="tag-hint">(Pisahkan koma)</span></label>
+            <input type="text" id="kataKunci" data-persist placeholder="Contoh: senja, pulang, kenangan, hujan...">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="temaLagu">Tema / Cerita Utama Lagu</label>
+          <textarea id="temaLagu" data-persist placeholder="Ceritakan alur emosi, kisah, atau pesan utama lagu yang ingin dibuat..."></textarea>
+        </div>
+      </section>
+
+      <!-- SECTION 2: ARANSEMEN & GENRE MUSIK -->
+      <section class="card">
+        <div class="section-header">
+          <div class="section-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            2. Genre, Nuansa & Aransemen Musik
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label for="genreUtama">Genre Utama</label>
+            <select id="genreUtama" data-persist>
+              <option value="Progressive House">Progressive House</option>
+              <option value="Melodic EDM">Melodic EDM</option>
+              <option value="Pop Melayu">Pop Melayu</option>
+              <option value="Pop Akustik">Pop Akustik</option>
+              <option value="Lo-Fi Chill">Lo-Fi Chill</option>
+              <option value="Synthwave">Synthwave</option>
+              <option value="Rock Alternatif">Rock Alternatif</option>
+              <option value="Dangdut Koplo Modern">Dangdut Koplo Modern</option>
+              <option value="Jazz Lounge">Jazz Lounge</option>
+              <option value="Cinematic Orchestral">Cinematic Orchestral</option>
+              <option value="Hip-Hop / Rap">Hip-Hop / Rap</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="subGenre">Sub-Genre / Nuansa Musik</label>
+            <select id="subGenre" data-persist>
+              <option value="Euphoric Festival">Euphoric Festival</option>
+              <option value="Deep Atmospheric">Deep Atmospheric</option>
+              <option value="Emotional Piano-Driven">Emotional Piano-Driven</option>
+              <option value="Upbeat Radio Edit">Upbeat Radio Edit</option>
+              <option value="Dark Techno Bass">Dark Techno Bass</option>
+              <option value="Tropical Sunset">Tropical Sunset</option>
+              <option value="Acoustic Stripped">Acoustic Stripped</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label for="moodEmosi">Mood / Suasana Emosi</label>
+            <select id="moodEmosi" data-persist>
+              <option value="Nostalgia & Rindu">Nostalgia & Rindu</option>
+              <option value="Semangat & Optimis">Semangat & Optimis</option>
+              <option value="Melankolis & Galau">Melankolis & Galau</option>
+              <option value="Romantis & Hangat">Romantis & Hangat</option>
+              <option value="Epik & Megah">Epik & Megah</option>
+              <option value="Santai & Damai">Santai & Damai</option>
+              <option value="Misterius & Gelap">Misterius & Gelap</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="tempoBpm">Tempo (BPM)</label>
+            <select id="tempoBpm" data-persist>
+              <option value="Lambat (60–80 BPM)">Lambat (60–80 BPM)</option>
+              <option value="Sedang / Groovy (90–115 BPM)">Sedang / Groovy (90–115 BPM)</option>
+              <option value="Upbeat / Dance (120–128 BPM)" selected>Upbeat / Dance (120–128 BPM)</option>
+              <option value="Cepat / Energetic (130–150 BPM)">Cepat / Energetic (130–150 BPM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="instrumenDominan">Instrumen Dominan</label>
+          <select id="instrumenDominan" data-persist>
+            <option value="Piano & Strings">Piano & Strings</option>
+            <option value="Synthesizers & Plucks">Synthesizers & Plucks</option>
+            <option value="Gitar Akustik">Gitar Akustik</option>
+            <option value="Gitar Elektrik Distorsi">Gitar Elektrik Distorsi</option>
+            <option value="Bassline Tebal (Sub-bass)">Bassline Tebal (Sub-bass)</option>
+            <option value="Perkusi Tradisional & Modern">Perkusi Tradisional & Modern</option>
+            <option value="Saxophone / Brass">Saxophone / Brass</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- SECTION 3: KARAKTER VOKAL & STRUKTUR LIRIK -->
+      <section class="card">
+        <div class="section-header">
+          <div class="section-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            3. Vokal, Struktur & Gaya Penulisan Lirik
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label for="jenisVokal">Jenis Vokal</label>
+            <select id="jenisVokal" data-persist>
+              <option value="Vokal Wanita (Lembut & Emosional)">Vokal Wanita (Lembut & Emosional)</option>
+              <option value="Vokal Wanita (Power & Tinggi)">Vokal Wanita (Power & Tinggi)</option>
+              <option value="Vokal Pria (Hangat & Bariton)">Vokal Pria (Hangat & Bariton)</option>
+              <option value="Vokal Pria (Pop Modern)">Vokal Pria (Pop Modern)</option>
+              <option value="Duet Pria & Wanita">Duet Pria & Wanita</option>
+              <option value="Paduan Suara (Choir)">Paduan Suara (Choir)</option>
+              <option value="Tanpa Vokal (Instrumental)">Tanpa Vokal (Instrumental)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="gayaVokal">Gaya Penyampaian Vokal</label>
+            <select id="gayaVokal" data-persist>
+              <option value="Breathy & Intimate">Breathy & Intimate</option>
+              <option value="Belting / Penuh Tenaga">Belting / Penuh Tenaga</option>
+              <option value="Rap / Melodic Flow">Rap / Melodic Flow</option>
+              <option value="Whisper / Bisikan Lembut">Whisper / Bisikan Lembut</option>
+              <option value="Falsetto">Falsetto</option>
+              <option value="Auto-Tune Modern">Auto-Tune Modern</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label for="strukturLagu">Struktur Lagu (Song Structure)</label>
+            <select id="strukturLagu" data-persist>
+              <option value="Standar (Intro - Verse - Chorus - Verse - Chorus - Bridge - Chorus - Outro)">Standar (Intro - Verse - Chorus - Bridge - Outro)</option>
+              <option value="EDM / Club (Intro - Verse - Build-up - Drop - Breakdown - Build-up - Drop - Outro)">EDM / Club (Intro - Verse - Build-up - Drop - Outro)</option>
+              <option value="Pendek / TikTok Hook (Chorus Hook - Verse - Chorus - Outro)">Pendek / TikTok Hook (Chorus Hook - Verse - Chorus)</option>
+              <option value="Ballad (Intro - Verse 1 - Pre-Chorus - Chorus - Verse 2 - Chorus - Outro)">Ballad (Intro - Verse 1 - Pre-Chorus - Chorus - Outro)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="gayaLirik">Gaya Penulisan Lirik</label>
+            <select id="gayaLirik" data-persist>
+              <option value="Puitis & Metaforis">Puitis & Metaforis</option>
+              <option value="Sederhana & Relatable (Sehari-hari)">Sederhana & Relatable (Sehari-hari)</option>
+              <option value="Storytelling (Bercerita)">Storytelling (Bercerita)</option>
+              <option value="Afirmasi & Motivasi">Afirmasi & Motivasi</option>
+              <option value="Singkat & Catchy (Hook-oriented)">Singkat & Catchy (Hook-oriented)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label for="sudutPandang">Sudut Pandang (POV)</label>
+            <select id="sudutPandang" data-persist>
+              <option value="Orang Pertama ('Aku / Saya')">Orang Pertama ("Aku / Saya")</option>
+              <option value="Orang Kedua ('Kamu / Kau')">Orang Kedua ("Kamu / Kau")</option>
+              <option value="Orang Ketiga ('Dia / Mereka')">Orang Ketiga ("Dia / Mereka")</option>
+              <option value="Kolektif ('Kita')">Kolektif ("Kita")</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="catatanTambahan">Catatan / Instruksi Tambahan</label>
+            <input type="text" id="catatanTambahan" data-persist placeholder="Contoh: Rima AABB, hindari kata klise, tambahkan ad-libs...">
+          </div>
+        </div>
+
+        <!-- EXTRA TOGGLE CHECKBOXES -->
+        <div class="form-group">
+          <label>Opsi Tambahan Output Gemini</label>
+          <div class="checkbox-grid">
+            <label class="checkbox-card">
+              <input type="checkbox" id="optSunoTags" data-persist checked>
+              <span>Sertakan Style Tags Suno AI (English, max 120 karakter)</span>
+            </label>
+            <label class="checkbox-card">
+              <input type="checkbox" id="optVisualPrompt" data-persist checked>
+              <span>Sertakan Prompt Gambar Cover / Thumbnail (16:9 & 1:1)</span>
+            </label>
+            <label class="checkbox-card">
+              <input type="checkbox" id="optChordProgression" data-persist>
+              <span>Sertakan Saran Progresi Chord & Nada Dasar</span>
+            </label>
+            <label class="checkbox-card">
+              <input type="checkbox" id="optSeoMetadata" data-persist>
+              <span>Sertakan Ide Judul, Deskripsi & Hashtag YouTube/TikTok</span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: LIVE PROMPT PREVIEW & COPY -->
+    <aside class="preview-sticky">
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Pratinjau Prompt Siap Pakai
+          </div>
+          <button type="button" class="btn" id="btnCopySmall" style="padding: 0.35rem 0.65rem; font-size: 0.78rem;">
+            Salin
+          </button>
+        </div>
+
+        <div class="preview-stats">
+          <span>Status: <strong style="color: var(--accent-primary);">Siap Ditempel ke Gemini</strong></span>
+          <span id="counterDisplay">0 kata • 0 karakter</span>
+        </div>
+
+        <div class="preview-box" id="promptPreviewBox" aria-live="polite"></div>
+
+        <button type="button" class="btn btn-copy-large" id="btnCopyLarge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="btnCopyLabel">Salin Prompt (Copy)</span>
+        </button>
+
+        <div class="quick-tips">
+          <strong>Tips Penggunaan:</strong> Setelah klik <em>Salin Prompt</em>, buka aplikasi atau web <strong>Gemini</strong>, lalu tempel (Paste) langsung ke kolom chat. Seluruh pilihan Anda otomatis tersimpan di browser ini.
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ========================================================================
+       CONFIRMATION MODAL FOR RESET
+       ======================================================================== -->
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-box">
+      <h2 class="modal-title" id="resetModalTitle">Reset Semua Pengaturan?</h2>
+      <p class="modal-desc">Seluruh pilihan dropdown, teks tema, dan cache yang tersimpan akan dikembalikan ke pengaturan awal (default).</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btnCancelReset">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmReset" style="background: var(--danger-bg);">Ya, Reset Default</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       TOAST NOTIFICATION
+       ======================================================================== -->
+  <div class="toast" id="toastNotification" role="status" aria-live="polite">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toastMessage">Berhasil disalin ke clipboard!</span>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT LOGIC (LOCALSTORAGE CACHE, LIVE PROMPT ENGINE & CLIPBOARD)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'kampung_lirik_prompt_pro_v1';
+      const THEME_KEY = 'kampung_lirik_theme_v1';
+
+      // Default state configuration
+      const DEFAULT_STATE = {
+        targetOutput: 'Lirik Lagu Lengkap + Metatags Suno ([Verse], [Chorus], [Drop])',
+        bahasaLirik: 'Indonesia',
+        judulLagu: '',
+        kataKunci: '',
+        temaLagu: '',
+        genreUtama: 'Progressive House',
+        subGenre: 'Euphoric Festival',
+        moodEmosi: 'Nostalgia & Rindu',
+        tempoBpm: 'Upbeat / Dance (120–128 BPM)',
+        instrumenDominan: 'Piano & Strings',
+        jenisVokal: 'Vokal Wanita (Lembut & Emosional)',
+        gayaVokal: 'Breathy & Intimate',
+        strukturLagu: 'Standar (Intro - Verse - Chorus - Verse - Chorus - Bridge - Chorus - Outro)',
+        gayaLirik: 'Puitis & Metaforis',
+        sudutPandang: "Orang Pertama ('Aku / Saya')",
+        catatanTambahan: '',
+        optSunoTags: true,
+        optVisualPrompt: true,
+        optChordProgression: false,
+        optSeoMetadata: false
+      };
+
+      // DOM Elements
+      const persistElements = document.querySelectorAll('[data-persist]');
+      const previewBox = document.getElementById('promptPreviewBox');
+      const counterDisplay = document.getElementById('counterDisplay');
+      const cacheStatusText = document.getElementById('cacheStatusText');
+      const btnCopyLarge = document.getElementById('btnCopyLarge');
+      const btnCopySmall = document.getElementById('btnCopySmall');
+      const btnCopyLabel = document.getElementById('btnCopyLabel');
+      const btnResetPrompt = document.getElementById('btnResetPrompt');
+      const resetModal = document.getElementById('resetModal');
+      const btnCancelReset = document.getElementById('btnCancelReset');
+      const btnConfirmReset = document.getElementById('btnConfirmReset');
+      const btnToggleTheme = document.getElementById('btnToggleTheme');
+      const btnExportJson = document.getElementById('btnExportJson');
+      const btnImportJson = document.getElementById('btnImportJson');
+      const importFileInput = document.getElementById('importFileInput');
+      const toastEl = document.getElementById('toastNotification');
+      const toastMsgEl = document.getElementById('toastMessage');
+
+      let toastTimer = null;
+      let cacheBadgeTimer = null;
+
+      /* ----------------------------------------------------------------------
+         1. THEME MANAGEMENT
+         ---------------------------------------------------------------------- */
+      function initTheme() {
+        try {
+          const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      }
+
+      btnToggleTheme.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem(THEME_KEY, next);
+        } catch (e) {}
+        showToast(next === 'dark' ? 'Mode Gelap diaktifkan' : 'Mode Terang diaktifkan');
+      });
+
+      /* ----------------------------------------------------------------------
+         2. CACHE / LOCALSTORAGE PERSISTENCE
+         ---------------------------------------------------------------------- */
+      function getFormState() {
+        const state = {};
+        persistElements.forEach((el) => {
+          if (el.type === 'checkbox') {
+            state[el.id] = el.checked;
+          } else {
+            state[el.id] = el.value;
+          }
+        });
+        return state;
+      }
+
+      function applyFormState(stateObj) {
+        const merged = { ...DEFAULT_STATE, ...stateObj };
+        persistElements.forEach((el) => {
+          if (Object.prototype.hasOwnProperty.call(merged, el.id)) {
+            if (el.type === 'checkbox') {
+              el.checked = Boolean(merged[el.id]);
+            } else {
+              el.value = merged[el.id];
+            }
+          }
+        });
+      }
+
+      function saveToCache() {
+        try {
+          const currentState = getFormState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
+          cacheStatusText.textContent = 'Menyimpan...';
+          clearTimeout(cacheBadgeTimer);
+          cacheBadgeTimer = setTimeout(() => {
+            cacheStatusText.textContent = 'Tersimpan di Cache';
+          }, 650);
+        } catch (err) {
+          cacheStatusText.textContent = 'Cache Terbatas';
+        }
+      }
+
+      function loadFromCache() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            applyFormState(parsed);
+          } else {
+            applyFormState(DEFAULT_STATE);
+          }
+        } catch (err) {
+          applyFormState(DEFAULT_STATE);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         3. PROMPT GENERATOR ENGINE
+         ---------------------------------------------------------------------- */
+      function generatePromptText() {
+        const s = getFormState();
+        const isInstrumental = s.bahasaLirik.includes('Instrumental') || s.jenisVokal.includes('Instrumental');
+
+        const judulText = s.judulLagu.trim()
+          ? `"${s.judulLagu.trim()}"`
+          : '(Buatkan 3 opsi judul lagu yang paling kuat, puitis, dan mudah diingat sesuai tema)';
+
+        const temaText = s.temaLagu.trim()
+          ? s.temaLagu.trim()
+          : 'Kisah emosional yang mendalam dan relatable dengan pendengar, sesuai mood dan genre musik yang dipilih.';
+
+        const keywordText = s.kataKunci.trim()
+          ? s.kataKunci.trim()
+          : 'Tidak ada kata kunci kaku (bebas bereksplorasi secara kreatif)';
+
+        const catatanText = s.catatanTambahan.trim()
+          ? s.catatanTambahan.trim()
+          : 'Pastikan diksi mengalir alami, rima terasa musikal saat dinyanyikan, dan tidak terdengar kaku.';
+
+        // Build checklist deliverables
+        const deliverables = [];
+        deliverables.push(`1. **Target Utama**: ${s.targetOutput}.`);
+
+        if (!isInstrumental) {
+          deliverables.push(`2. **Penulisan Lirik**: Tulis dalam **Bahasa ${s.bahasaLirik}** mengikuti struktur **${s.strukturLagu}** dengan tanda bagian yang jelas seperti \`[Intro]\`, \`[Verse 1]\`, \`[Pre-Chorus]\`, \`[Chorus]\`, \`[Bridge]\`, \`[Drop]\`, dan \`[Outro]\`.`);
+        } else {
+          deliverables.push(`2. **Struktur Komposisi Instrumental**: Susun dinamika aransemen instrumental berdasarkan struktur **${s.strukturLagu}** dengan deskripsi transisi instrumen di setiap bagian.`);
+        }
+
+        if (s.optSunoTags) {
+          deliverables.push(`3. **Style of Music Prompt (Suno AI)**: Buatkan 2 variasi deskripsi gaya musik dalam **Bahasa Inggris** (maksimal 120 karakter per variasi, dipisahkan koma) yang merangkum genre, sub-genre, tempo, instrumen, dan karakter vokal.`);
+        }
+
+        if (s.optVisualPrompt) {
+          deliverables.push(`4. **Prompt Visual & Thumbnail AI**: Buatkan prompt gambar detail (Bahasa Inggris) untuk cover album (rasio 1:1) dan thumbnail video musik YouTube (rasio 16:9) yang selaras dengan atmosfer lagu.`);
+        }
+
+        if (s.optChordProgression) {
+          deliverables.push(`5. **Teori Musik & Aransemen**: Berikan rekomendasi nada dasar (Key), progresi chord utama (Verse & Chorus), serta dinamika produksi.`);
+        }
+
+        if (s.optSeoMetadata) {
+          deliverables.push(`6. **Metadata Publikasi**: Buatkan ide judul video YouTube/TikTok yang menarik klik, deskripsi singkat cerita lagu, serta 10 hashtag relevan.`);
+        }
+
+        const promptLines = [
+          `Bertindaklah sebagai Penulis Lirik Profesional, Produser Musik, dan Prompt Engineer AI (Suno AI & Visual Generator).`,
+          ``,
+          `Tolong buatkan rancangan karya musik lengkap berdasarkan spesifikasi detail berikut:`,
+          ``,
+          `### 1. IDENTITAS & KONSEP LAGU`,
+          `- **Judul Lagu**: ${judulText}`,
+          `- **Bahasa Lirik**: ${s.bahasaLirik}`,
+          `- **Tema / Cerita Utama**: ${temaText}`,
+          `- **Kata Kunci Wajib**: ${keywordText}`,
+          ``,
+          `### 2. PARAMETER MUSIK & ARANSEMEN`,
+          `- **Genre Utama**: ${s.genreUtama}`,
+          `- **Sub-Genre / Nuansa**: ${s.subGenre}`,
+          `- **Mood / Suasana Emosi**: ${s.moodEmosi}`,
+          `- **Tempo**: ${s.tempoBpm}`,
+          `- **Instrumen Dominan**: ${s.instrumenDominan}`,
+          ``,
+          `### 3. KARAKTER VOKAL & GAYA PENULISAN`,
+          `- **Jenis Vokal**: ${s.jenisVokal}`,
+          `- **Gaya Penyampaian Vokal**: ${s.gayaVokal}`,
+          `- **Struktur Lagu**: ${s.strukturLagu}`,
+          `- **Gaya Penulisan Lirik**: ${s.gayaLirik}`,
+          `- **Sudut Pandang (POV)**: ${s.sudutPandang}`,
+          `- **Catatan Tambahan**: ${catatanText}`,
+          ``,
+          `### 4. OUTPUT YANG DIHARAPKAN`,
+          ...deliverables,
+          ``,
+          `Sajikan hasil dengan rapi, terstruktur per bagian, dan siap langsung digunakan.`
+        ];
+
+        const finalPrompt = promptLines.join('\n');
+        previewBox.textContent = finalPrompt;
+
+        // Update counters
+        const charCount = finalPrompt.length;
+        const wordCount = finalPrompt.trim().split(/\s+/).filter(Boolean).length;
+        counterDisplay.textContent = `${wordCount} kata • ${charCount} karakter`;
+      }
+
+      /* ----------------------------------------------------------------------
+         4. CLIPBOARD COPY (WITH IFRAME-SAFE FALLBACK)
+         ---------------------------------------------------------------------- */
+      function copyPromptToClipboard() {
+        const textToCopy = previewBox.textContent;
+        if (!textToCopy) return;
+
+        const onCopySuccess = () => {
+          btnCopyLarge.classList.add('copied');
+          btnCopyLabel.textContent = 'Berhasil Disalin! Siap Tempel di Gemini';
+          showToast('Prompt berhasil disalin ke clipboard!');
+
+          setTimeout(() => {
+            btnCopyLarge.classList.remove('copied');
+            btnCopyLabel.textContent = 'Salin Prompt (Copy)';
+          }, 2400);
+        };
+
+        // Use execCommand fallback reliably inside sandboxed iframes
+        const textarea = document.createElement('textarea');
+        textarea.value = textToCopy;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        try {
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          if (ok) {
+            onCopySuccess();
+            return;
+          }
+        } catch (err) {
+          document.body.removeChild(textarea);
+        }
+
+        // Secondary async clipboard fallback
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textToCopy).then(onCopySuccess).catch(() => {
+            showToast('Gagal menyalin otomatis. Silakan blok teks dan salin manual.');
+          });
+        }
+      }
+
+      btnCopyLarge.addEventListener('click', copyPromptToClipboard);
+      btnCopySmall.addEventListener('click', copyPromptToClipboard);
+
+      /* ----------------------------------------------------------------------
+         5. RESET, EXPORT & IMPORT JSON
+         ---------------------------------------------------------------------- */
+      btnResetPrompt.addEventListener('click', () => {
+        resetModal.classList.add('open');
+      });
+
+      btnCancelReset.addEventListener('click', () => {
+        resetModal.classList.remove('open');
+      });
+
+      resetModal.addEventListener('click', (e) => {
+        if (e.target === resetModal) {
+          resetModal.classList.remove('open');
+        }
+      });
+
+      btnConfirmReset.addEventListener('click', () => {
+        applyFormState(DEFAULT_STATE);
+        saveToCache();
+        generatePromptText();
+        resetModal.classList.remove('open');
+        showToast('Seluruh pengaturan dikembalikan ke default');
+      });
+
+      btnExportJson.addEventListener('click', () => {
+        const dataStr = JSON.stringify(getFormState(), null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `prompt-kampung-lirik-${dateStamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Konfigurasi JSON berhasil diunduh');
+      });
+
+      btnImportJson.addEventListener('click', () => {
+        importFileInput.click();
+      });
+
+      importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const imported = JSON.parse(event.target.result);
+            if (typeof imported !== 'object' || imported === null) {
+              throw new Error('Format JSON tidak valid');
+            }
+            applyFormState(imported);
+            saveToCache();
+            generatePromptText();
+            showToast('Konfigurasi JSON berhasil dimuat!');
+          } catch (err) {
+            showToast('File JSON tidak valid atau rusak');
+          }
+          importFileInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      /* ----------------------------------------------------------------------
+         6. TOAST NOTIFICATION HELPER
+         ---------------------------------------------------------------------- */
+      function showToast(message) {
+        toastMsgEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2800);
+      }
+
+      /* ----------------------------------------------------------------------
+         7. EVENT LISTENERS & INITIALIZATION
+         ---------------------------------------------------------------------- */
+      persistElements.forEach((el) => {
+        const eventName = (el.tagName === 'INPUT' && el.type === 'text') || el.tagName === 'TEXTAREA'
+          ? 'input'
+          : 'change';
+        el.addEventListener(eventName, () => {
+          saveToCache();
+          generatePromptText();
+        });
+      });
+
+      // Boot up
+      initTheme();
+      loadFromCache();
+      generatePromptText();
+    })();
+  </script>
+</body>
+</html>
