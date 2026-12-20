@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Latihan Aritmatika</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --key-bg: #f8fafc;
+      --key-border: #e2e8f0;
+      --key-active: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .container {
+      background: var(--card);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      margin-bottom: 20px;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .badge-normal {
+      background: #e0e7ff;
+      color: var(--primary);
+    }
+
+    .badge-eval {
+      background: #fef3c7;
+      color: var(--warning);
+    }
+
+    .timer-pill {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      background: #f1f5f9;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      padding: 0 2px;
+      font-weight: 500;
+    }
+
+    .question-box {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      margin: 4px 0 12px;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .answer-display {
+      width: 100%;
+      max-width: 220px;
+      height: 58px;
+      margin: 0 auto 8px;
+      font-size: 2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      background: #ffffff;
+      color: var(--text);
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .answer-display.placeholder { color: #cbd5e1; }
+    .answer-display.correct { border-color: var(--success); background: #f0fdf4; color: var(--success); }
+    .answer-display.wrong { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
+
+    .feedback {
+      min-height: 24px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    .feedback.correct { color: var(--success); }
+    .feedback.wrong { color: var(--danger); }
+    .feedback.slow { color: var(--warning); }
+
+    /* Numpad */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .key {
+      background: var(--key-bg);
+      color: var(--text);
+      border: 1px solid var(--key-border);
+      border-radius: 14px;
+      height: 56px;
+      font-size: 1.45rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: manipulation;
+      transition: background 0.1s, transform 0.08s;
+      box-shadow: 0 2px 0 var(--key-border);
+    }
+
+    .key:active {
+      background: var(--key-active);
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .key-delete {
+      background: #fef2f2;
+      color: var(--danger);
+      border-color: #fecaca;
+      box-shadow: 0 2px 0 #fecaca;
+      font-size: 1.25rem;
+    }
+
+    .key-delete:active { background: #fee2e2; }
+
+    .key-submit {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary-hover);
+      box-shadow: 0 2px 0 var(--primary-hover);
+      font-size: 1.1rem;
+    }
+
+    .key-submit:active { background: var(--primary-hover); }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+      background: var(--primary-hover);
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-warning:active {
+      transform: scale(0.98);
+      background: #b45309;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 13px 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+      background: #e2e8f0;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Selector Operasi */
+    .op-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .op-btn {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 4px;
+      cursor: pointer;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .op-btn span {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .op-btn.active {
+      border-color: var(--primary);
+      background: #e0e7ff;
+      color: var(--primary);
+    }
+
+    .op-btn.active span {
+      color: var(--primary);
+    }
+
+    .mode-select {
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .mode-select label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    select {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-size: 0.95rem;
+      outline: none;
+      background: white;
+      color: var(--text);
+      width: 100%;
+    }
+
+    select:focus { border-color: var(--primary); }
+
+    /* Kotak Statistik Ringkasan Akhir */
+    .eval-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 10px;
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .summary-list {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 14px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 10px 0 18px;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+    }
+
+    .summary-item:last-child { border-bottom: none; }
+
+    .tag-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .tag-slow { background: #fef3c7; color: var(--warning); }
+    .tag-wrong { background: #fee2e2; color: var(--danger); }
+
+    @media (max-width: 380px) {
+      .container { padding: 18px 14px; border-radius: 20px; }
+      .question-box { font-size: 2.2rem; }
+      .key { height: 50px; font-size: 1.3rem; }
+      .answer-display { height: 52px; font-size: 1.85rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Layar Awal -->
+    <div id="start-screen">
+      <h1>Latihan Aritmatika</h1>
+      <p class="subtitle">Tidak ada waktu mundur. Setiap soal diukur kecepatannya — soal yang <b>salah</b> atau <b>lebih lambat dari rata-rata</b> akan diulang di sesi evaluasi.</p>
+
+      <div class="mode-select" style="margin-bottom: 10px;">
+        <label>Pilih Operasi:</label>
+      </div>
+      <div class="op-grid" id="op-selector">
+        <button type="button" class="op-btn active" data-op="mul">×<span>Kali</span></button>
+        <button type="button" class="op-btn" data-op="div">÷<span>Bagi</span></button>
+        <button type="button" class="op-btn" data-op="add">+<span>Tambah</span></button>
+        <button type="button" class="op-btn" data-op="sub">−<span>Kurang</span></button>
+      </div>
+
+      <div class="mode-select">
+        <label for="range-filter">Pilih Cakupan Soal:</label>
+        <select id="range-filter"></select>
+      </div>
+
+      <div class="mode-select" id="count-wrapper">
+        <label for="question-count">Jumlah Soal:</label>
+        <select id="question-count">
+          <option value="10">10 soal</option>
+          <option value="20" selected>20 soal</option>
+          <option value="30">30 soal</option>
+          <option value="50">50 soal</option>
+        </select>
+      </div>
+
+      <button id="start-btn" class="btn-primary">Mulai Latihan</button>
+    </div>
+
+    <!-- Layar Kuis -->
+    <div id="quiz-screen" class="hidden">
+      <div class="top-row">
+        <span id="phase-badge" class="badge badge-normal">Sesi Utama</span>
+        <span id="timer-display" class="timer-pill">⏱ 0.0 dtk</span>
+      </div>
+      
+      <div class="progress-bar-bg">
+        <div id="progress-fill" class="progress-bar-fill"></div>
+      </div>
+
+      <div class="stats">
+        <span id="remaining-text">Sisa: 20</span>
+        <span id="avg-text">Rata-rata: -</span>
+      </div>
+
+      <div class="question-box" id="question-text">7 × 8</div>
+
+      <div id="answer-display" class="answer-display placeholder">?</div>
+      <div id="feedback" class="feedback"></div>
+
+      <!-- Keyboard Angka Bawaan -->
+      <div class="numpad" id="numpad">
+        <button class="key" data-val="1">1</button>
+        <button class="key" data-val="2">2</button>
+        <button class="key" data-val="3">3</button>
+        <button class="key" data-val="4">4</button>
+        <button class="key" data-val="5">5</button>
+        <button class="key" data-val="6">6</button>
+        <button class="key" data-val="7">7</button>
+        <button class="key" data-val="8">8</button>
+        <button class="key" data-val="9">9</button>
+        <button class="key key-delete" data-action="delete" aria-label="Hapus">⌫</button>
+        <button class="key" data-val="0">0</button>
+        <button class="key key-submit" data-action="submit">OK</button>
+      </div>
+    </div>
+
+    <!-- Layar Evaluasi Akhir -->
+    <div id="end-screen" class="hidden">
+      <h1>Evaluasi Selesai! 🎉</h1>
+      <p class="subtitle">Semua soal sudah berhasil dijawab dengan benar dan cukup cepat.</p>
+
+      <div class="eval-metrics">
+        <div class="metric-card">
+          <div id="metric-avg" class="metric-value">0.0 dtk</div>
+          <div class="metric-label">Rata-rata Awal</div>
+        </div>
+        <div class="metric-card">
+          <div id="metric-eval-count" class="metric-value">0</div>
+          <div class="metric-label">Soal Dievaluasi</div>
+        </div>
+      </div>
+      
+      <p style="font-weight: 700; font-size: 0.9rem; text-align: left;">Rincian soal paling lambat / sempat salah:</p>
+      <div id="summary-list" class="summary-list"></div>
+
+      <div class="btn-group">
+        <button id="retry-weak-btn" class="btn-warning hidden">Latih Ulang Soal Evaluasi</button>
+        <button id="restart-btn" class="btn-secondary">Kembali ke Menu Awal</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const endScreen = document.getElementById('end-screen');
+    const opSelector = document.getElementById('op-selector');
+    const rangeFilter = document.getElementById('range-filter');
+    const countWrapper = document.getElementById('count-wrapper');
+    const questionCountSelect = document.getElementById('question-count');
+    const startBtn = document.getElementById('start-btn');
+    const retryWeakBtn = document.getElementById('retry-weak-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const questionText = document.getElementById('question-text');
+    const answerDisplay = document.getElementById('answer-display');
+    const feedback = document.getElementById('feedback');
+    const phaseBadge = document.getElementById('phase-badge');
+    const timerDisplay = document.getElementById('timer-display');
+    const progressFill = document.getElementById('progress-fill');
+    const remainingText = document.getElementById('remaining-text');
+    const avgText = document.getElementById('avg-text');
+    const metricAvg = document.getElementById('metric-avg');
+    const metricEvalCount = document.getElementById('metric-eval-count');
+    const summaryList = document.getElementById('summary-list');
+    const numpad = document.getElementById('numpad');
+
+    let selectedOp = 'mul';
+    let queue = [];
+    let wrongQueue = [];
+    let initialRecords = [];
+    let evalHistory = {};
+    let weakQuestionsToRetry = [];
+    let currentQuestion = null;
+    let totalInitialQuestions = 0;
+    let answeredInPhase = 0;
+    let isEvaluationPhase = false;
+    let baselineAvgMs = 0;
+    let isWaiting = false;
+    let currentInput = '';
+
+    let questionStartTime = 0;
+    let timerInterval = null;
+    let totalTimeMs = 0;
+    let totalAnswersCount = 0;
+
+    // Opsi cakupan untuk masing-masing operasi
+    const rangeOptions = {
+      mul: [
+        { value: 'all-10', label: 'Semua Perkalian (1–10) — 100 soal', fixed: true },
+        { value: 'teens-x-1', label: 'Belasan × Satuan (11–19 × 2–9)' },
+        { value: 'teens-x-teens', label: 'Belasan × Belasan (11–19 × 11–19)' },
+        { value: 'tens-x-1', label: 'Puluhan × Satuan (20–99 × 2–9)' },
+        { value: 'tens-x-tens', label: 'Puluhan × Puluhan (10–99 × 10–99)' },
+        { value: '1', label: 'Hanya Perkalian 1 (10 soal)', fixed: true },
+        { value: '2', label: 'Hanya Perkalian 2 (10 soal)', fixed: true },
+        { value: '3', label: 'Hanya Perkalian 3 (10 soal)', fixed: true },
+        { value: '4', label: 'Hanya Perkalian 4 (10 soal)', fixed: true },
+        { value: '5', label: 'Hanya Perkalian 5 (10 soal)', fixed: true },
+        { value: '6', label: 'Hanya Perkalian 6 (10 soal)', fixed: true },
+        { value: '7', label: 'Hanya Perkalian 7 (10 soal)', fixed: true },
+        { value: '8', label: 'Hanya Perkalian 8 (10 soal)', fixed: true },
+        { value: '9', label: 'Hanya Perkalian 9 (10 soal)', fixed: true },
+        { value: '10', label: 'Hanya Perkalian 10 (10 soal)', fixed: true }
+      ],
+      div: [
+        { value: 'div-basic', label: 'Pembagian Dasar (Hasil 1–10, Pembagi 1–10)' },
+        { value: 'div-teens', label: 'Pembagian Belasan (Pembagi/Hasil 11–19)' },
+        { value: 'div-tens', label: 'Pembagian Puluhan (Pembagi/Hasil 10–99)' }
+      ],
+      add: [
+        { value: 'add-tens', label: 'Penjumlahan Puluhan (10–99 + 10–99)' },
+        { value: 'add-hundreds', label: 'Penjumlahan Ratusan (100–999 + 100–999)' },
+        { value: 'add-mix', label: 'Campuran Puluhan & Ratusan' }
+      ],
+      sub: [
+        { value: 'sub-tens', label: 'Pengurangan Puluhan (10–99 − 10–99)' },
+        { value: 'sub-hundreds', label: 'Pengurangan Ratusan (100–999 − 100–999)' },
+        { value: 'sub-mix', label: 'Campuran Puluhan & Ratusan' }
+      ]
+    };
+
+    function populateRangeFilter() {
+      const options = rangeOptions[selectedOp];
+      rangeFilter.innerHTML = '';
+      options.forEach(opt => {
+        const el = document.createElement('option');
+        el.value = opt.value;
+        el.textContent = opt.label;
+        if (opt.fixed) el.dataset.fixed = 'true';
+        rangeFilter.appendChild(el);
+      });
+      toggleCountVisibility();
+    }
+
+    function toggleCountVisibility() {
+      const selectedOption = rangeFilter.options[rangeFilter.selectedIndex];
+      if (selectedOption && selectedOption.dataset.fixed === 'true') {
+        countWrapper.classList.add('hidden');
+      } else {
+        countWrapper.classList.remove('hidden');
+      }
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function generateQuestions(op, filter, count) {
+      const list = [];
+
+      if (op === 'mul') {
+        if (filter === 'all-10') {
+          for (let a = 1; a <= 10; a++) {
+            for (let b = 1; b <= 10; b++) {
+              list.push({ a, b, symbol: '×', answer: a * b, key: `${a} × ${b}` });
+            }
+          }
+          return shuffle(list);
+        }
+        if (/^\d+$/.test(filter)) {
+          const a = parseInt(filter, 10);
+          for (let b = 1; b <= 10; b++) {
+            list.push({ a, b, symbol: '×', answer: a * b, key: `${a} × ${b}` });
+          }
+          return shuffle(list);
+        }
+        // Acak untuk belasan & puluhan
+        for (let i = 0; i < count; i++) {
+          let a, b;
+          if (filter === 'teens-x-1') {
+            a = randInt(11, 19);
+            b = randInt(2, 9);
+          } else if (filter === 'teens-x-teens') {
+            a = randInt(11, 19);
+            b = randInt(11, 19);
+          } else if (filter === 'tens-x-1') {
+            a = randInt(20, 99);
+            b = randInt(2, 9);
+          } else { // tens-x-tens
+            a = randInt(10, 99);
+            b = randInt(10, 99);
+          }
+          list.push({ a, b, symbol: '×', answer: a * b, key: `${a} × ${b}` });
+        }
+        return list;
+      }
+
+      if (op === 'div') {
+        // Selalu menghasilkan bilangan bulat: (hasil * pembagi) ÷ pembagi = hasil
+        for (let i = 0; i < count; i++) {
+          let divisor, quotient;
+          if (filter === 'div-basic') {
+            divisor = randInt(1, 10);
+            quotient = randInt(1, 10);
+          } else if (filter === 'div-teens') {
+            divisor = randInt(2, 19);
+            quotient = randInt(11, 19);
+          } else { // div-tens
+            divisor = randInt(2, 25);
+            quotient = randInt(10, 99);
+          }
+          const dividend = divisor * quotient;
+          list.push({ a: dividend, b: divisor, symbol: '÷', answer: quotient, key: `${dividend} ÷ ${divisor}` });
+        }
+        return list;
+      }
+
+      if (op === 'add') {
+        for (let i = 0; i < count; i++) {
+          let a, b;
+          if (filter === 'add-tens') {
+            a = randInt(10, 99);
+            b = randInt(10, 99);
+          } else if (filter === 'add-hundreds') {
+            a = randInt(100, 999);
+            b = randInt(100, 999);
+          } else { // add-mix
+            a = randInt(10, 999);
+            b = randInt(10, 999);
+          }
+          list.push({ a, b, symbol: '+', answer: a + b, key: `${a} + ${b}` });
+        }
+        return list;
+      }
+
+      if (op === 'sub') {
+        for (let i = 0; i < count; i++) {
+          let a, b;
+          if (filter === 'sub-tens') {
+            a = randInt(10, 99);
+            b = randInt(10, 99);
+          } else if (filter === 'sub-hundreds') {
+            a = randInt(100, 999);
+            b = randInt(100, 999);
+          } else { // sub-mix
+            a = randInt(10, 999);
+            b = randInt(10, 999);
+          }
+          // Pastikan hasil tidak negatif
+          if (b > a) [a, b] = [b, a];
+          list.push({ a, b, symbol: '−', answer: a - b, key: `${a} − ${b}` });
+        }
+        return list;
+      }
+
+      return list;
+    }
+
+    function formatSec(ms) {
+      return `${(ms / 1000).toFixed(1)} dtk`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      questionStartTime = performance.now();
+      timerDisplay.textContent = '⏱ 0.0 dtk';
+      timerInterval = setInterval(() => {
+        const elapsed = performance.now() - questionStartTime;
+        timerDisplay.textContent = `⏱ ${formatSec(elapsed)}`;
+      }, 100);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateAnswerDisplay() {
+      if (currentInput === '') {
+        answerDisplay.textContent = '?';
+        answerDisplay.className = 'answer-display placeholder';
+      } else {
+        answerDisplay.textContent = currentInput;
+        answerDisplay.className = 'answer-display';
+      }
+    }
+
+    function startQuiz(customList = null) {
+      const count = parseInt(questionCountSelect.value, 10) || 20;
+      queue = customList
+        ? shuffle([...customList])
+        : generateQuestions(selectedOp, rangeFilter.value, count);
+      wrongQueue = [];
+      initialRecords = [];
+      evalHistory = {};
+      weakQuestionsToRetry = [];
+      totalInitialQuestions = queue.length;
+      answeredInPhase = 0;
+      isEvaluationPhase = false;
+      baselineAvgMs = 0;
+      totalTimeMs = 0;
+      totalAnswersCount = 0;
+
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+
+      updatePhaseUI(!!customList);
+      nextQuestion();
+    }
+
+    function updatePhaseUI(isCustomRetry = false) {
+      if (isEvaluationPhase) {
+        phaseBadge.textContent = 'Mode Evaluasi (Ulang)';
+        phaseBadge.className = 'badge badge-eval';
+      } else if (isCustomRetry) {
+        phaseBadge.textContent = 'Latihan Ulang Khusus';
+        phaseBadge.className = 'badge badge-eval';
+      } else {
+        phaseBadge.textContent = 'Sesi Utama';
+        phaseBadge.className = 'badge badge-normal';
+      }
+    }
+
+    function updateStats() {
+      remainingText.textContent = `Sisa: ${queue.length + (currentQuestion ? 1 : 0)}`;
+      if (totalAnswersCount > 0) {
+        const avg = isEvaluationPhase ? baselineAvgMs : (totalTimeMs / totalAnswersCount);
+        avgText.textContent = `Target: ≤ ${formatSec(avg)}`;
+      } else {
+        avgText.textContent = `Rata-rata: -`;
+      }
+      const progress = totalInitialQuestions > 0 
+        ? Math.min(100, (answeredInPhase / totalInitialQuestions) * 100) 
+        : 0;
+      progressFill.style.width = `${progress}%`;
+    }
+
+    function prepareNextPhase() {
+      if (!isEvaluationPhase) {
+        const sumMs = initialRecords.reduce((acc, r) => acc + r.timeMs, 0);
+        baselineAvgMs = initialRecords.length > 0 ? sumMs / initialRecords.length : 0;
+
+        const evalMap = new Map();
+        initialRecords.forEach(r => {
+          const isSlow = r.timeMs > baselineAvgMs;
+          if (r.wrong || isSlow) {
+            const qObj = { a: r.a, b: r.b, symbol: r.symbol, answer: r.answer, key: r.key };
+            evalMap.set(r.key, qObj);
+            if (!evalHistory[r.key]) {
+              evalHistory[r.key] = {
+                key: r.key,
+                a: r.a,
+                b: r.b,
+                symbol: r.symbol,
+                answer: r.answer,
+                maxTimeMs: r.timeMs,
+                wrongCount: r.wrong ? 1 : 0,
+                isSlow
+              };
+            } else {
+              evalHistory[r.key].maxTimeMs = Math.max(evalHistory[r.key].maxTimeMs, r.timeMs);
+              if (isSlow) evalHistory[r.key].isSlow = true;
+            }
+          }
+        });
+
+        if (evalMap.size > 0) {
+          isEvaluationPhase = true;
+          queue = shuffle(Array.from(evalMap.values()));
+          wrongQueue = [];
+          totalInitialQuestions = queue.length;
+          answeredInPhase = 0;
+          updatePhaseUI();
+          return true;
+        }
+        return false;
+      } else {
+        if (wrongQueue.length > 0) {
+          queue = shuffle([...wrongQueue]);
+          wrongQueue = [];
+          totalInitialQuestions = queue.length;
+          answeredInPhase = 0;
+          return true;
+        }
+        return false;
+      }
+    }
+
+    function nextQuestion() {
+      isWaiting = false;
+      currentInput = '';
+      feedback.textContent = '';
+      feedback.className = 'feedback';
+      updateAnswerDisplay();
+
+      if (queue.length === 0) {
+        const hasNext = prepareNextPhase();
+        if (!hasNext) {
+          showEndScreen();
+          return;
+        }
+      }
+
+      currentQuestion = queue.shift();
+      questionText.textContent = `${currentQuestion.a} ${currentQuestion.symbol} ${currentQuestion.b}`;
+      updateStats();
+      startTimer();
+    }
+
+    function appendDigit(digit) {
+      if (isWaiting || currentInput.length >= 5) return;
+      currentInput += digit;
+      updateAnswerDisplay();
+    }
+
+    function deleteDigit() {
+      if (isWaiting || currentInput.length === 0) return;
+      currentInput = currentInput.slice(0, -1);
+      updateAnswerDisplay();
+    }
+
+    function checkAnswer() {
+      if (isWaiting || !currentQuestion || currentInput === '') return;
+
+      const elapsedMs = performance.now() - questionStartTime;
+      stopTimer();
+      timerDisplay.textContent = `⏱ ${formatSec(elapsedMs)}`;
+
+      const userAnswer = parseInt(currentInput, 10);
+      const isCorrect = userAnswer === currentQuestion.answer;
+      isWaiting = true;
+
+      if (!isEvaluationPhase) {
+        totalTimeMs += elapsedMs;
+        totalAnswersCount++;
+        initialRecords.push({
+          a: currentQuestion.a,
+          b: currentQuestion.b,
+          symbol: currentQuestion.symbol,
+          answer: currentQuestion.answer,
+          key: currentQuestion.key,
+          timeMs: elapsedMs,
+          wrong: !isCorrect
+        });
+      }
+
+      if (isCorrect) {
+        answerDisplay.classList.add('correct');
+        if (isEvaluationPhase && elapsedMs > baselineAvgMs) {
+          feedback.textContent = `Benar (${formatSec(elapsedMs)}) — masih agak lambat`;
+          feedback.className = 'feedback slow';
+        } else {
+          feedback.textContent = `Benar! (${formatSec(elapsedMs)}) ✓`;
+          feedback.className = 'feedback correct';
+        }
+        answeredInPhase++;
+        updateStats();
+        setTimeout(nextQuestion, 500);
+      } else {
+        answerDisplay.classList.add('wrong');
+        feedback.textContent = `Salah. Jawaban: ${currentQuestion.answer}`;
+        feedback.className = 'feedback wrong';
+
+        const key = currentQuestion.key;
+        if (!evalHistory[key]) {
+          evalHistory[key] = {
+            key,
+            a: currentQuestion.a,
+            b: currentQuestion.b,
+            symbol: currentQuestion.symbol,
+            answer: currentQuestion.answer,
+            maxTimeMs: elapsedMs,
+            wrongCount: 1,
+            isSlow: false
+          };
+        } else {
+          evalHistory[key].wrongCount++;
+          evalHistory[key].maxTimeMs = Math.max(evalHistory[key].maxTimeMs, elapsedMs);
+        }
+
+        if (isEvaluationPhase) {
+          wrongQueue.push(currentQuestion);
+        }
+        answeredInPhase++;
+        updateStats();
+        setTimeout(nextQuestion, 1300);
+      }
+    }
+
+    function showEndScreen() {
+      stopTimer();
+      currentQuestion = null;
+      quizScreen.classList.add('hidden');
+      endScreen.classList.remove('hidden');
+
+      const entries = Object.values(evalHistory).sort((a, b) => {
+        if (b.wrongCount !== a.wrongCount) return b.wrongCount - a.wrongCount;
+        return b.maxTimeMs - a.maxTimeMs;
+      });
+
+      weakQuestionsToRetry = entries.map(item => ({
+        a: item.a,
+        b: item.b,
+        symbol: item.symbol,
+        answer: item.answer,
+        key: item.key
+      }));
+
+      metricAvg.textContent = formatSec(baselineAvgMs);
+      metricEvalCount.textContent = `${entries.length} soal`;
+      summaryList.innerHTML = '';
+
+      if (entries.length === 0) {
+        summaryList.innerHTML = '<div style="color: #16a34a; font-weight: 600; text-align: center; padding: 8px;">Luar biasa! Semua soal dijawab benar dengan kecepatan konsisten!</div>';
+        retryWeakBtn.classList.add('hidden');
+      } else {
+        entries.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'summary-item';
+
+          let tags = '';
+          if (item.wrongCount > 0) {
+            tags += `<span class="tag tag-wrong">Salah ${item.wrongCount}×</span>`;
+          }
+          if (item.isSlow) {
+            tags += `<span class="tag tag-slow">Lambat: ${formatSec(item.maxTimeMs)}</span>`;
+          }
+
+          div.innerHTML = `<span><b>${item.key}</b></span><div class="tag-group">${tags}</div>`;
+          summaryList.appendChild(div);
+        });
+
+        retryWeakBtn.textContent = `Latih Ulang Soal Evaluasi (${entries.length} soal)`;
+        retryWeakBtn.classList.remove('hidden');
+      }
+    }
+
+    // Event Listeners
+    opSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.op-btn');
+      if (!btn) return;
+      document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedOp = btn.dataset.op;
+      populateRangeFilter();
+    });
+
+    rangeFilter.addEventListener('change', toggleCountVisibility);
+
+    startBtn.addEventListener('click', () => startQuiz());
+    retryWeakBtn.addEventListener('click', () => {
+      if (weakQuestionsToRetry.length > 0) {
+        startQuiz(weakQuestionsToRetry);
+      }
+    });
+    restartBtn.addEventListener('click', () => {
+      stopTimer();
+      endScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    });
+
+    numpad.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.val !== undefined) {
+        appendDigit(btn.dataset.val);
+      } else if (btn.dataset.action === 'delete') {
+        deleteDigit();
+      } else if (btn.dataset.action === 'submit') {
+        checkAnswer();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (quizScreen.classList.contains('hidden')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        appendDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        deleteDigit();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        checkAnswer();
+      }
+    });
+
+    // Inisialisasi awal
+    populateRangeFilter();
+  </script>
+</body>
+</html>
