@@ -443,12 +443,6 @@
       border-color: var(--pink-hover);
     }
 
-    .btn-finish-wrap {
-      display: flex;
-      justify-content: center;
-      margin-top: 16px;
-    }
-
     .btn-finish {
       background: var(--navy);
       color: #fff;
@@ -644,9 +638,9 @@
           type="url"
           id="jsonUrlInput"
           placeholder="Masukkan URL JSON soal..."
-          value=""
+          value="https://script.google.com/macros/s/AKfycbwTlF_KX3M0cVwMVe6HRBO68HgSH-iBQ-Ju7oGkyLJsC6wQ588-cBvoOLO_yc3prXtP/exec?action=read"
         />
-        <button class="btn-load" id="btnLoadUrl" onclick="loadQuestions()">Muat Soal</button>
+        <button class="btn-load" id="btnLoadUrl" onclick="loadQuestions({ forceNew: true })">Muat Soal</button>
       </div>
     </div>
 
@@ -723,9 +717,10 @@
   </div>
 
   <script>
-    const DEFAULT_URL = '';
+    const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwTlF_KX3M0cVwMVe6HRBO68HgSH-iBQ-Ju7oGkyLJsC6wQ588-cBvoOLO_yc3prXtP/exec?action=read';
+    const STORAGE_PREFIX = 'tryout_skd_cache_v1_';
+    const DURATION_SECONDS = 100 * 60; // 100 menit
 
-    // Data fallback jika URL gagal diakses / CORS
     const FALLBACK_DATA = {
       records: [
         {
@@ -767,12 +762,68 @@
       ]
     };
 
+    let activeUrl = DEFAULT_URL;
     let records = [];
     let currentIndex = 0;
-    let userAnswers = {}; // { index: 'a' | 'b' | 'c' | 'd' | 'e' }
+    let userAnswers = {}; // { [recordIdOrIndex]: 'a' | 'b' | 'c' | 'd' | 'e' }
     let isReviewMode = false;
-    let totalSeconds = 100 * 60; // 100 menit (standar SKD)
+    let endTimestamp = null; // epoch ms untuk timer berjalan akurat walau di-refresh
+    let remainingSeconds = DURATION_SECONDS;
     let timerInterval = null;
+
+    function hashUrl(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function getCacheKey(url = activeUrl) {
+      return STORAGE_PREFIX + hashUrl(url);
+    }
+
+    function getQuestionKey(q, idx) {
+      return q && q.id !== undefined && q.id !== null ? `id_${q.id}` : `idx_${idx}`;
+    }
+
+    // Simpan cache hanya untuk sesi yang aktif (belum diselesaikan & belum mulai baru)
+    function saveCache() {
+      if (!activeUrl || !records.length) return;
+      if (isReviewMode) return;
+      try {
+        const payload = {
+          url: activeUrl,
+          records,
+          currentIndex,
+          userAnswers,
+          isReviewMode: false,
+          endTimestamp,
+          remainingSeconds,
+          savedAt: Date.now()
+        };
+        localStorage.setItem(getCacheKey(activeUrl), JSON.stringify(payload));
+      } catch (e) {
+        console.warn('Gagal menyimpan cache localStorage:', e);
+      }
+    }
+
+    function readCache(url) {
+      try {
+        const raw = localStorage.getItem(getCacheKey(url));
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearCache(url = activeUrl) {
+      try {
+        localStorage.removeItem(getCacheKey(url));
+      } catch (e) {}
+    }
 
     function showStatus(msg, type = 'info') {
       const el = document.getElementById('statusMsg');
@@ -785,33 +836,68 @@
       el.className = `status-msg ${type}`;
     }
 
-    function startTimer() {
+    function computeRemainingSeconds() {
+      if (isReviewMode) return Math.max(0, remainingSeconds);
+      if (!endTimestamp) return DURATION_SECONDS;
+      return Math.max(0, Math.floor((endTimestamp - Date.now()) / 1000));
+    }
+
+    function updateTimerDisplay() {
+      const sec = computeRemainingSeconds();
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const rem = sec % 60;
+      document.getElementById('timerJam').textContent = hrs;
+      document.getElementById('timerMenit').textContent = String(mins).padStart(2, '0');
+      document.getElementById('timerDetik').textContent = String(rem).padStart(2, '0');
+    }
+
+    function startTimerLoop() {
       if (timerInterval) clearInterval(timerInterval);
-      totalSeconds = 100 * 60;
       updateTimerDisplay();
       timerInterval = setInterval(() => {
         if (isReviewMode) return;
-        if (totalSeconds > 0) {
-          totalSeconds--;
-          updateTimerDisplay();
-        } else {
+        const sec = computeRemainingSeconds();
+        remainingSeconds = sec;
+        updateTimerDisplay();
+        if (sec <= 0) {
           clearInterval(timerInterval);
-          finishTryout();
+          finishTryout({ autoExpired: true });
         }
       }, 1000);
     }
 
-    function updateTimerDisplay() {
-      const hrs = Math.floor(totalSeconds / 3600);
-      const mins = Math.floor((totalSeconds % 3600) / 60);
-      const secs = totalSeconds % 60;
-      document.getElementById('timerJam').textContent = hrs;
-      document.getElementById('timerMenit').textContent = String(mins).padStart(2, '0');
-      document.getElementById('timerDetik').textContent = String(secs).padStart(2, '0');
-    }
-
-    async function loadQuestions() {
+    async function loadQuestions({ forceNew = false } = {}) {
       const url = document.getElementById('jsonUrlInput').value.trim() || DEFAULT_URL;
+      activeUrl = url;
+
+      // Jika bukan klik "Muat Soal" (memulai sesi baru), pulihkan cache yang belum diselesaikan
+      const cached = !forceNew ? readCache(url) : null;
+      if (cached && Array.isArray(cached.records) && cached.records.length > 0 && !cached.isReviewMode) {
+        records = cached.records;
+        userAnswers = cached.userAnswers || {};
+        isReviewMode = false;
+        currentIndex = Math.min(Math.max(0, cached.currentIndex || 0), records.length - 1);
+        endTimestamp = cached.endTimestamp || (Date.now() + DURATION_SECONDS * 1000);
+        remainingSeconds = computeRemainingSeconds();
+
+        document.getElementById('resultBanner').classList.remove('show');
+        document.getElementById('btnFinish').style.display = 'block';
+        showStatus('Cache jawaban & sisa waktu dipulihkan otomatis.', 'info');
+
+        if (remainingSeconds <= 0) {
+          finishTryout({ autoExpired: true });
+        } else {
+          startTimerLoop();
+          renderAll();
+        }
+        return;
+      }
+
+      if (forceNew) {
+        clearCache(url);
+      }
+
       const btn = document.getElementById('btnLoadUrl');
       btn.disabled = true;
       btn.textContent = 'Memuat...';
@@ -828,10 +914,14 @@
         currentIndex = 0;
         userAnswers = {};
         isReviewMode = false;
+        endTimestamp = Date.now() + DURATION_SECONDS * 1000;
+        remainingSeconds = DURATION_SECONDS;
+
         document.getElementById('resultBanner').classList.remove('show');
         document.getElementById('btnFinish').style.display = 'block';
         showStatus('', '');
-        startTimer();
+        saveCache();
+        startTimerLoop();
         renderAll();
       } catch (err) {
         console.warn('Fetch gagal, menggunakan data contoh:', err);
@@ -839,10 +929,14 @@
         currentIndex = 0;
         userAnswers = {};
         isReviewMode = false;
+        endTimestamp = Date.now() + DURATION_SECONDS * 1000;
+        remainingSeconds = DURATION_SECONDS;
+
         document.getElementById('resultBanner').classList.remove('show');
         document.getElementById('btnFinish').style.display = 'block';
         showStatus(`Gagal memuat dari URL (${err.message}). Menampilkan 2 soal contoh sebagai fallback.`, 'error');
-        startTimer();
+        saveCache();
+        startTimerLoop();
         renderAll();
       } finally {
         btn.disabled = false;
@@ -854,6 +948,7 @@
       renderQuestion();
       renderNumberGrid();
       updateProgress();
+      updateTimerDisplay();
     }
 
     function renderQuestion() {
@@ -884,7 +979,8 @@
       optsContainer.innerHTML = '';
 
       const keys = ['a', 'b', 'c', 'd', 'e'];
-      const userChoice = userAnswers[currentIndex];
+      const qKey = getQuestionKey(q, currentIndex);
+      const userChoice = userAnswers[qKey];
       const correctKey = (q.kunci || '').toLowerCase();
 
       keys.forEach(k => {
@@ -919,7 +1015,6 @@
         optsContainer.appendChild(item);
       });
 
-      // Explanation box in review mode
       const expBox = document.getElementById('explanationBox');
       if (isReviewMode) {
         expBox.style.display = 'block';
@@ -937,17 +1032,15 @@
       }
 
       document.getElementById('btnPrev').disabled = currentIndex === 0;
-      const btnNext = document.getElementById('btnNext');
-      if (currentIndex === records.length - 1) {
-        btnNext.textContent = isReviewMode ? 'Selesai' : 'Selesai';
-      } else {
-        btnNext.textContent = 'Selanjutnya';
-      }
+      document.getElementById('btnNext').textContent = currentIndex === records.length - 1 ? 'Selesai' : 'Selanjutnya';
     }
 
     function selectOption(key) {
       if (isReviewMode) return;
-      userAnswers[currentIndex] = key;
+      const q = records[currentIndex];
+      const qKey = getQuestionKey(q, currentIndex);
+      userAnswers[qKey] = key;
+      saveCache();
       renderAll();
     }
 
@@ -960,7 +1053,8 @@
         btn.className = 'num-btn';
         btn.textContent = idx + 1;
 
-        const ans = userAnswers[idx];
+        const qKey = getQuestionKey(q, idx);
+        const ans = userAnswers[qKey];
         const correctKey = (q.kunci || '').toLowerCase();
 
         if (isReviewMode) {
@@ -973,6 +1067,7 @@
         if (idx === currentIndex) btn.classList.add('active');
         btn.onclick = () => {
           currentIndex = idx;
+          saveCache();
           renderAll();
         };
         grid.appendChild(btn);
@@ -980,13 +1075,16 @@
     }
 
     function updateProgress() {
-      const answeredCount = Object.keys(userAnswers).length;
+      const answeredCount = records.reduce((acc, q, idx) => {
+        return acc + (userAnswers[getQuestionKey(q, idx)] ? 1 : 0);
+      }, 0);
       document.getElementById('progressText').textContent = `${answeredCount}/${records.length}`;
     }
 
     function goPrev() {
       if (currentIndex > 0) {
         currentIndex--;
+        saveCache();
         renderAll();
       }
     }
@@ -994,24 +1092,21 @@
     function goNext() {
       if (currentIndex < records.length - 1) {
         currentIndex++;
+        saveCache();
         renderAll();
       } else if (!isReviewMode) {
         finishTryout();
       }
     }
 
-    function finishTryout() {
-      if (!records.length) return;
-      isReviewMode = true;
-      if (timerInterval) clearInterval(timerInterval);
-
+    function renderResultBanner() {
       let totalSkor = 0;
       const groupScores = {};
 
       records.forEach((q, idx) => {
         const grp = q.kelompok_soal || 'Umum';
         if (!groupScores[grp]) groupScores[grp] = 0;
-        const ans = userAnswers[idx];
+        const ans = userAnswers[getQuestionKey(q, idx)];
         if (ans) {
           const val = Number(q[`skor_${ans}`] ?? (ans === (q.kunci || '').toLowerCase() ? 5 : 0));
           totalSkor += val;
@@ -1026,24 +1121,45 @@
         `<div class="result-box" style="background: var(--pink);"><div class="lbl">TOTAL</div><div class="val">${totalSkor}</div></div>`;
 
       document.getElementById('resultBanner').classList.add('show');
+    }
+
+    function finishTryout({ autoExpired = false } = {}) {
+      if (!records.length) return;
+      isReviewMode = true;
+      remainingSeconds = computeRemainingSeconds();
+      if (timerInterval) clearInterval(timerInterval);
+
+      // Soal sudah diselesaikan -> hapus cache jawaban aktif
+      clearCache(activeUrl);
+
+      if (autoExpired) {
+        showStatus('Waktu tryout telah habis. Jawaban otomatis dikunci dan pembahasan ditampilkan.', 'info');
+      }
+
+      renderResultBanner();
       document.getElementById('btnFinish').style.display = 'none';
       currentIndex = 0;
       renderAll();
     }
 
     function resetTryout() {
+      // Memulai sesi tryout baru -> hapus cache lama
+      clearCache(activeUrl);
       isReviewMode = false;
       userAnswers = {};
       currentIndex = 0;
+      endTimestamp = Date.now() + DURATION_SECONDS * 1000;
+      remainingSeconds = DURATION_SECONDS;
       document.getElementById('resultBanner').classList.remove('show');
       document.getElementById('btnFinish').style.display = 'block';
-      startTimer();
+      showStatus('', '');
+      saveCache();
+      startTimerLoop();
       renderAll();
     }
 
-    // Muat otomatis saat halaman dibuka
     window.addEventListener('DOMContentLoaded', () => {
-      loadQuestions();
+      loadQuestions({ forceNew: false });
     });
   </script>
 </body>
