@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Beautifier & Modul Soal A4 Generator</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- SheetJS (xlsx) for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- MathJax for LaTeX formula rendering in TIU questions -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['\\(', '\\)'], ['$', '$']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Syntax Highlighting Colors */
+        .json-key { color: #0284c7; font-weight: 600; }
+        .dark .json-key { color: #38bdf8; }
+        .json-string { color: #16a34a; }
+        .dark .json-string { color: #4ade80; }
+        .json-number { color: #d97706; }
+        .dark .json-number { color: #fbbf24; }
+        .json-boolean { color: #9333ea; font-weight: 600; }
+        .dark .json-boolean { color: #c084fc; }
+        .json-null { color: #e11d48; font-style: italic; }
+        .dark .json-null { color: #fb7185; }
+
+        /* Tree View Styling */
+        .tree-node { user-select: none; }
+        .tree-row:hover { background-color: rgba(59, 130, 246, 0.08); }
+        .tree-row.active-node { background-color: rgba(59, 130, 246, 0.18); border-left: 3px solid #2563eb; }
+
+        /* HTML Table & Content Cleanup inside Questions */
+        .clean-html-content table {
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 0.9em;
+            max-width: 100%;
+        }
+        .clean-html-content td, .clean-html-content th {
+            border: 1px solid #334155;
+            padding: 4px 10px;
+            text-align: center;
+        }
+        .clean-html-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+            margin: 8px 0;
+            display: block;
+        }
+        .clean-html-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.4rem; margin-bottom: 0.4rem; }
+        .clean-html-content ol { list-style-type: none; padding-left: 0; margin: 0; }
+        .clean-html-content p { margin-bottom: 0.35rem; }
+
+        /* A4 Paper Preview Styling */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 16mm 18mm;
+            margin: 0 auto 20px auto;
+            background: #ffffff;
+            color: #1e293b;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            border-radius: 4px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .soal-card-a4 {
+            page-break-inside: avoid;
+            break-inside: avoid;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        /* Print Media Styles for Exact A4 PDF */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 14mm;
+            }
+            body, html {
+                background: #ffffff !important;
+                color: #000000 !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #main-content-wrapper, #tab-modul, #a4-container {
+                display: block !important;
+                height: auto !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+            }
+            .a4-page {
+                width: 100% !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            .page-break {
+                page-break-after: always;
+                break-after: page;
+            }
+            .soal-card-a4 {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            /* Full A4 Overlay print adjustments */
+            #full-a4-overlay {
+                position: static !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            #full-a4-content {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans h-screen flex flex-col overflow-hidden transition-colors duration-200">
+
+    <!-- Toast Notification Container (No alert()) -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header & Toolbar -->
+    <header class="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm z-20">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md">
+                <i class="fa-solid fa-code-branch text-base"></i>
+            </div>
+            <div>
+                <h1 class="text-sm sm:text-base font-bold leading-tight text-slate-900 dark:text-white">
+                    JSON Beautifier & Modul Soal A4
+                </h1>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Structure Tree • Tabel Bank Soal • Export Word, PDF & Excel
+                </p>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button onclick="beautifyJSON()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Beautify</span>
+            </button>
+            <button onclick="minifyJSON()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-compress"></i> <span class="hidden sm:inline">Minify</span>
+            </button>
+            <button onclick="copyFormattedJSON()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                <i class="fa-regular fa-copy"></i> <span class="hidden sm:inline">Copy</span>
+            </button>
+            <button onclick="loadSampleData()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-database"></i> <span class="hidden md:inline">Sample SKD</span>
+            </button>
+            <button onclick="clearJSON()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition flex items-center gap-1.5">
+                <i class="fa-regular fa-trash-can"></i> <span class="hidden sm:inline">Clear</span>
+            </button>
+            <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
+            <button onclick="toggleDarkMode()" title="Ganti Tema Dark/Light" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-amber-400 flex items-center justify-center transition">
+                <i id="theme-icon" class="fa-solid fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 flex items-center gap-1 overflow-x-auto shrink-0">
+        <button data-tab="editor" onclick="switchTab('editor')" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 flex items-center gap-2 whitespace-nowrap transition">
+            <i class="fa-solid fa-code"></i> 1. JSON Editor & Structure
+        </button>
+        <button data-tab="node" onclick="switchTab('node')" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+            <i class="fa-solid fa-magnifying-glass-chart"></i> 2. Node Detail Viewer
+            <span id="badge-node-active" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">Active</span>
+        </button>
+        <button data-tab="tabel" onclick="switchTab('tabel')" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+            <i class="fa-solid fa-table"></i> 3. Tabel Soal
+            <span id="badge-soal-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
+        </button>
+        <button data-tab="modul" onclick="switchTab('modul')" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+            <i class="fa-solid fa-file-lines"></i> 4. Modul Latihan (A4)
+        </button>
+    </nav>
+
+    <!-- Main Workspace Area -->
+    <main id="main-content-wrapper" class="flex-1 overflow-hidden relative">
+
+        <!-- =========================================================
+             TAB 1: JSON EDITOR & STRUCTURE TREE (SPLIT VIEW)
+        ========================================================== -->
+        <section id="tab-editor" class="tab-panel h-full flex flex-col lg:flex-row">
+            <!-- Left Column: Input (Top) + Structure Tree (Bottom) -->
+            <div class="w-full lg:w-[44%] h-1/2 lg:h-full flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <!-- Left Top: Raw JSON Input -->
+                <div class="h-1/2 flex flex-col border-b border-slate-200 dark:border-slate-800">
+                    <div class="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-to-square text-blue-500"></i> Input JSON Mentah
+                        </span>
+                        <span id="json-status" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                            Valid JSON
+                        </span>
+                    </div>
+                    <textarea id="raw-json-input" spellcheck="false" placeholder='Tempelkan (paste) seluruh JSON Tryout SKD Anda di sini...' class="flex-1 w-full p-3 font-mono text-xs bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 resize-none focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/40"></textarea>
+                </div>
+
+                <!-- Left Bottom: Interactive Structure Tree -->
+                <div class="h-1/2 flex flex-col">
+                    <div class="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-sitemap text-indigo-500"></i> Structure / Tree View
+                            <span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(klik node untuk buka detail)</span>
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="expandAllTree(true)" class="text-[10px] px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 transition">Expand</button>
+                            <button onclick="expandAllTree(false)" class="text-[10px] px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 transition">Collapse</button>
+                        </div>
+                    </div>
+                    <div id="json-tree-container" class="flex-1 overflow-auto p-2 font-mono text-xs bg-white dark:bg-slate-900"></div>
+                </div>
+            </div>
+
+            <!-- Right Column: Beautified JSON with Syntax Highlighting & Line Numbers -->
+            <div class="w-full lg:w-[56%] h-1/2 lg:h-full flex flex-col bg-slate-50 dark:bg-slate-950">
+                <div class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <span class="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-align-left text-emerald-500"></i> Output Beautified JSON
+                    </span>
+                    <span id="json-metrics" class="text-[11px] text-slate-500 dark:text-slate-400">0 baris • 0 KB</span>
+                </div>
+                <div class="flex-1 overflow-auto flex font-mono text-xs leading-relaxed">
+                    <div id="line-numbers" class="select-none text-right pr-3 pl-2 py-3 bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 border-r border-slate-200 dark:border-slate-800 shrink-0 min-w-[44px]"></div>
+                    <pre id="formatted-json-output" class="flex-1 p-3 m-0 overflow-x-auto whitespace-pre text-slate-800 dark:text-slate-200"></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 2: NODE DETAIL VIEWER
+        ========================================================== -->
+        <section id="tab-node" class="tab-panel hidden h-full overflow-auto p-4 sm:p-6 bg-slate-50 dark:bg-slate-950">
+            <div class="max-w-5xl mx-auto">
+                <div id="node-empty-state" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-4 text-2xl">
+                        <i class="fa-solid fa-hand-pointer"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white mb-1">Belum Ada Node yang Dipilih</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                        Silakan kembali ke <strong>Tab 1: JSON Editor & Structure</strong>, lalu klik salah satu node di panel <strong>Structure / Tree View</strong> (kiri bawah) untuk melihat detail isinya di sini.
+                    </p>
+                    <button onclick="switchTab('editor')" class="mt-4 px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> Kembali ke Structure Tree
+                    </button>
+                </div>
+
+                <div id="node-detail-content" class="hidden space-y-4">
+                    <!-- Node Metadata Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Path Node JSON</div>
+                            <div id="node-path-display" class="font-mono text-sm font-bold text-blue-600 dark:text-blue-400 break-all">$</div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="node-type-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">object</span>
+                            <span id="node-size-badge" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0 keys</span>
+                            <button onclick="copyNodeValue()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white transition flex items-center gap-1.5">
+                                <i class="fa-regular fa-copy"></i> Copy Isi Node
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Rendered HTML Preview (if string contains HTML) -->
+                    <div id="node-html-preview-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+                        <div class="px-4 py-2 bg-emerald-50 dark:bg-emerald-900/20 border-b border-emerald-100 dark:border-emerald-900/40 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                            <i class="fa-brands fa-html5"></i> Preview HTML Rendered
+                        </div>
+                        <div id="node-html-preview" class="p-4 clean-html-content text-sm text-slate-800 dark:text-slate-200"></div>
+                    </div>
+
+                    <!-- Formatted Node JSON Content -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+                        <div class="px-4 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-code"></i> Isi Node (Formatted JSON)
+                        </div>
+                        <pre id="node-json-display" class="p-4 font-mono text-xs overflow-auto max-h-[60vh] whitespace-pre-wrap text-slate-800 dark:text-slate-200"></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 3: TABEL SOAL
+        ========================================================== -->
+        <section id="tab-tabel" class="tab-panel hidden h-full flex flex-col bg-slate-50 dark:bg-slate-950">
+            <!-- Filter & Search Bar -->
+            <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative">
+                        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="search-soal-input" type="text" oninput="renderTabelSoal()" placeholder="Cari pertanyaan, sub-kategori..." class="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-56 sm:w-64">
+                    </div>
+                    <select id="filter-kategori" onchange="renderTabelSoal()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                        <option value="ALL">Semua Kategori</option>
+                        <option value="TWK">TWK</option>
+                        <option value="TIU">TIU</option>
+                        <option value="TKP">TKP</option>
+                    </select>
+                    <select id="filter-status" onchange="renderTabelSoal()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                        <option value="ALL">Semua Status</option>
+                        <option value="BENAR">BENAR</option>
+                        <option value="SALAH">SALAH</option>
+                    </select>
+
+                    <!-- Toggle View Mode: Ringkas vs 24-Kolom Template -->
+                    <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 hidden sm:block"></div>
+                    <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5">
+                        <button id="btn-view-ringkas" type="button" onclick="setTableViewMode('ringkas')" class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition">
+                            Tampilan Ringkas
+                        </button>
+                        <button id="btn-view-template24" type="button" onclick="setTableViewMode('template24')" class="px-2.5 py-1 text-[11px] font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+                            Format Template (24 Kolom)
+                        </button>
+                    </div>
+
+                    <!-- Format Text Option (Plain Text vs Raw HTML) -->
+                    <div id="template-format-wrapper" class="hidden inline-flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Format Teks:</span>
+                        <select id="template-text-format" onchange="renderTabelSoal()" class="px-2.5 py-1.5 text-xs rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 font-medium">
+                            <option value="text">Teks Biasa (Plain Text)</option>
+                            <option value="html">Format Teks HTML</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-copy-tsv" type="button" onclick="copyTemplateTSV()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-regular fa-clipboard"></i> Salin TSV (Siap Paste Excel/Sheets)
+                    </button>
+                    <button onclick="exportToExcel()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> Export Excel (.xlsx)
+                    </button>
+                    <button onclick="switchTab('modul')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-file-lines"></i> Buka Modul A4
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Wrapper -->
+            <div class="flex-1 overflow-auto p-4">
+                <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead id="tabel-soal-head" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 uppercase text-[10px] tracking-wider sticky top-0 z-10">
+                            <tr>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-10 text-center">No</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-20">Kategori</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-32">Sub-Kategori</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-24">Tipe</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 min-w-[260px]">Pertanyaan</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 min-w-[240px]">Opsi A–E</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-16 text-center">Kunci</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-16 text-center">Jawab</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-20 text-center">Status</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-14 text-center">Poin</th>
+                                <th class="p-3 border-b border-slate-200 dark:border-slate-700 min-w-[260px]">Pembahasan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-soal-body" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 4: MODUL LATIHAN SOAL (A4 HTML PAGE)
+        ========================================================== -->
+        <section id="tab-modul" class="tab-panel hidden h-full flex flex-col bg-slate-200 dark:bg-slate-950">
+            <!-- Modul Controls Toolbar -->
+            <div class="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm">
+                <!-- Toggle Checkboxes for A4 Appearance -->
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition">
+                        <input id="opt-highlight-options" type="checkbox" onchange="renderModulA4()" class="rounded text-blue-600 focus:ring-blue-500 w-3.5 h-3.5">
+                        <span class="font-medium text-slate-700 dark:text-slate-200">Highlight / Badge Opsi A–E</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-emerald-50 dark:bg-emerald-900/20 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 transition">
+                        <input id="opt-show-pembahasan" type="checkbox" checked onchange="renderModulA4()" class="rounded text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5">
+                        <span class="font-medium text-emerald-800 dark:text-emerald-300">Tampilkan Kunci &amp; Pembahasan</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-indigo-50 dark:bg-indigo-900/20 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40 transition">
+                        <input id="opt-show-status" type="checkbox" checked onchange="renderModulA4()" class="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+                        <span class="font-medium text-indigo-800 dark:text-indigo-300">Status &amp; Skor Peserta</span>
+                    </label>
+                </div>
+
+                <!-- Export Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openFullA4Mode()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-900 dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-expand"></i> Tampilan Bersih (Full A4)
+                    </button>
+                    <button onclick="setFreshModeA4()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-sparkles"></i> Opsi Fresh
+                    </button>
+                    <button onclick="printModulPDF()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-file-pdf"></i> Cetak / Simpan PDF (A4)
+                    </button>
+                    <button onclick="exportToWord()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-file-word"></i> Export Word (.doc)
+                    </button>
+                </div>
+            </div>
+
+            <!-- A4 Preview Canvas -->
+            <div id="a4-container" class="flex-1 overflow-auto p-4 sm:p-8">
+                <div id="a4-document" class="a4-page">
+                    <!-- Dynamic A4 content injected here -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Full-Screen Standalone A4 Preview Overlay -->
+    <div id="full-a4-overlay" class="hidden fixed inset-0 z-50 bg-slate-200/95 dark:bg-slate-950/95 flex flex-col overflow-hidden">
+        <!-- Thin Toolbar (auto-hidden on print) -->
+        <div class="no-print bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-300 dark:border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm shrink-0">
+            <button onclick="closeFullA4Mode()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-left"></i> Kembali ke Editor
+            </button>
+            <div class="flex items-center gap-2">
+                <button onclick="window.print()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-print"></i> Print / Simpan PDF (A4)
+                </button>
+                <button onclick="exportToWord(true)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-word"></i> Export ke Word (.doc)
+                </button>
+            </div>
+        </div>
+        <!-- Scrollable A4 Document Canvas -->
+        <div class="flex-1 overflow-auto p-4 sm:p-8">
+            <div id="full-a4-content" class="a4-page"></div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. GLOBAL STATE & CONSTANTS
+        // =========================================================================
+        let parsedData = null;
+        let selectedNodePath = '$';
+        let selectedNodeValue = null;
+        let tableViewMode = 'ringkas'; // 'ringkas' | 'template24'
+        const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const TEMPLATE_24_HEADERS = [
+            'id', 'soal', 'img_soal', 'a', 'b', 'c', 'd', 'e',
+            'img_a', 'img_b', 'img_c', 'img_d', 'img_e',
+            'kunci', 'jawaban_benar',
+            'skor_a', 'skor_b', 'skor_c', 'skor_d', 'skor_e',
+            'keterangan_pembahasan', 'gambar_pembahasan',
+            'kelompok_soal', 'sub_materi'
+        ];
+
+        const SAMPLE_SKD_DATA = {
+            data: {
+                isFirstTryout: true,
+                id: 678736,
+                userId: 464947,
+                paketLatihanId: 776,
+                point: 317,
+                kkm: 0,
+                maxPoint: 550,
+                finishAt: '2026-12-20T14:11:02.734Z',
+                waktuPengerjaan: 6000,
+                paketLatihan: {
+                    id: 776,
+                    nama: 'Tryout SKD Vol. 29 (Sample)',
+                    kkm: 0,
+                    waktu: 100,
+                    type: 'BIASA'
+                },
+                soalId: [
+                    {
+                        id: 30209302,
+                        isAnswer: 63040,
+                        soal: '<ol><li>Pengurus koperasi pasar akan menentukan sistem pembayaran baru. Hasil survei menunjukkan mayoritas pedagang besar mendukung pembayaran digital sepenuhnya, tetapi pedagang kecil belum dilibatkan. Penerapan sila keempat Pancasila yang paling tepat adalah ....</li></ol>',
+                        jawabanShow: [
+                            { id: 63036, jawaban: '<p>Melibatkan perwakilan pedagang kecil untuk menyampaikan kendala.</p>', isCorrect: false, point: 0 },
+                            { id: 63037, jawaban: '<p>Mengupayakan kesepakatan melalui musyawarah dengan mengutamakan efisiensi.</p>', isCorrect: false, point: 0 },
+                            { id: 63038, jawaban: '<p>Mengulang survei dengan melibatkan seluruh kelompok pedagang.</p>', isCorrect: false, point: 0 },
+                            { id: 63039, jawaban: '<p>Membahas alternatif lalu menyerahkan keputusan akhir kepada pengurus.</p>', isCorrect: false, point: 0 },
+                            { id: 63040, jawaban: '<p>Mengadakan musyawarah yang melibatkan seluruh kelompok pedagang untuk mempertimbangkan aspirasi dan dampak kebijakan sebelum mencapai keputusan bersama.</p>', isCorrect: true, point: 5 }
+                        ],
+                        pembahasan: '<p>Opsi E paling tepat karena sila keempat Pancasila menekankan musyawarah yang mempertimbangkan aspirasi seluruh pihak sebelum keputusan bersama.</p>',
+                        subCategory: 'Konsensus Kebangsaan',
+                        category: 'TWK',
+                        jawabanSelect: 63040,
+                        tipePenilaian: 'BENAR_SALAH',
+                        status: 'BENAR'
+                    },
+                    {
+                        id: 30209348,
+                        isAnswer: 63395,
+                        soal: '<p>Hasil yang paling mendekati nilai <span class="math-tex">\\(\\frac{297 \\times 48}{32}\\)</span> adalah...</p>',
+                        jawabanShow: [
+                            { id: 63391, jawaban: '<p>380</p>', isCorrect: false, point: 0 },
+                            { id: 63392, jawaban: '<p>400</p>', isCorrect: false, point: 0 },
+                            { id: 63393, jawaban: '<p>450</p>', isCorrect: true, point: 5 },
+                            { id: 63394, jawaban: '<p>480</p>', isCorrect: false, point: 0 },
+                            { id: 63395, jawaban: '<p>500</p>', isCorrect: false, point: 0 }
+                        ],
+                        pembahasan: '<p>Bulatkan 297 menjadi 300. Karena 48 : 32 = 3 : 2, diperoleh 300 × 3 : 2 = 450.</p>',
+                        subCategory: 'Numerik - Pola Bilangan',
+                        category: 'TIU',
+                        jawabanSelect: 63395,
+                        tipePenilaian: 'BENAR_SALAH',
+                        status: 'SALAH'
+                    },
+                    {
+                        id: 30209367,
+                        isAnswer: 63451,
+                        soal: '<p>Dalam layanan kependudukan keliling, alamat dokumen sejumlah warga berbeda dengan data sistem meski perubahan telah dilaporkan ke desa. Tindakan yang paling tepat adalah ....</p>',
+                        jawabanShow: [
+                            { id: 63451, jawaban: '<p>Memproses dokumen berdasarkan keterangan warga kemudian meminta perbaikan.</p>', isCorrect: false, point: 3 },
+                            { id: 63452, jawaban: '<p>Memeriksa bukti pelaporan dan status pembaruan melalui kanal yang tersedia, lalu menjelaskan alternatif penyelesaian agar warga tidak dirugikan.</p>', isCorrect: true, point: 5 },
+                            { id: 63453, jawaban: '<p>Menunda seluruh permohonan hingga sistem diperbarui.</p>', isCorrect: false, point: 1 },
+                            { id: 63454, jawaban: '<p>Meminta perangkat desa membuat surat keterangan kolektif.</p>', isCorrect: false, point: 4 },
+                            { id: 63455, jawaban: '<p>Mendahulukan warga dengan bukti terlengkap dan mengarahkan lainnya ke kantor induk.</p>', isCorrect: false, point: 2 }
+                        ],
+                        pembahasan: '<p>B (5) paling tepat karena petugas memeriksa bukti pelaporan dan status pembaruan alamat melalui kanal yang tersedia.</p>',
+                        subCategory: 'Pelayanan Publik',
+                        category: 'TKP',
+                        jawabanSelect: 63451,
+                        tipePenilaian: 'POINT',
+                        status: 'SALAH'
+                    }
+                ]
+            },
+            msg: 'Get data success'
+        };
+
+        // =========================================================================
+        // 2. UTILITY & HELPER FUNCTIONS
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-900 dark:bg-slate-800 text-white'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function stripHtmlToText(html) {
+            if (!html) return '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = String(html);
+            return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function cleanCMSHtml(html, unwrapSingleOl = false) {
+            if (!html) return '';
+            let out = String(html).trim();
+            if (unwrapSingleOl) {
+                const tmp = document.createElement('div');
+                tmp.innerHTML = out;
+                while (tmp.children.length === 1 && tmp.firstElementChild.tagName === 'OL' && tmp.firstElementChild.children.length === 1) {
+                    tmp.innerHTML = tmp.firstElementChild.firstElementChild.innerHTML;
+                }
+                out = tmp.innerHTML.trim();
+            }
+            return out;
+        }
+
+        function copyTextFallback(text, successMsg = 'Berhasil disalin!') {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('Gagal menyalin teks.', 'error');
+            }
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabId;
+                btn.className = active
+                    ? 'tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 flex items-center gap-2 whitespace-nowrap transition'
+                    : 'tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2 whitespace-nowrap transition';
+            });
+
+            if (tabId === 'tabel') renderTabelSoal();
+            if (tabId === 'modul') renderModulA4();
+        }
+
+        // =========================================================================
+        // 3. JSON BEAUTIFIER & SYNTAX HIGHLIGHTING
+        // =========================================================================
+        function syntaxHighlight(jsonStr) {
+            const escaped = escapeHtml(jsonStr);
+            return escaped.replace(
+                /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+                (match) => {
+                    let cls = 'json-number';
+                    if (/^"/.test(match)) {
+                        cls = /:$/.test(match) ? 'json-key' : 'json-string';
+                    } else if (/true|false/.test(match)) {
+                        cls = 'json-boolean';
+                    } else if (/null/.test(match)) {
+                        cls = 'json-null';
+                    }
+                    return `<span class="${cls}">${match}</span>`;
+                }
+            );
+        }
+
+        function setJsonStatus(isValid, text) {
+            const el = document.getElementById('json-status');
+            if (!el) return;
+            el.textContent = text;
+            el.className = isValid
+                ? 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                : 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
+        }
+
+        function beautifyJSON() {
+            const input = document.getElementById('raw-json-input')?.value?.trim() || '';
+            const outputEl = document.getElementById('formatted-json-output');
+            const lineEl = document.getElementById('line-numbers');
+            const metricsEl = document.getElementById('json-metrics');
+
+            if (!input) {
+                setJsonStatus(false, 'Kosong');
+                if (outputEl) outputEl.innerHTML = '';
+                if (lineEl) lineEl.innerHTML = '';
+                if (metricsEl) metricsEl.textContent = '0 baris • 0 KB';
+                return;
+            }
+
+            try {
+                parsedData = JSON.parse(input);
+                const pretty = JSON.stringify(parsedData, null, 2);
+                const lines = pretty.split('\n').length;
+                const kb = (new Blob([pretty]).size / 1024).toFixed(1);
+
+                setJsonStatus(true, 'Valid JSON');
+                if (outputEl) outputEl.innerHTML = syntaxHighlight(pretty);
+                if (lineEl) lineEl.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+                if (metricsEl) metricsEl.textContent = `${lines} baris • ${kb} KB`;
+
+                const soalArr = getSoalArray();
+                const badge = document.getElementById('badge-soal-count');
+                if (badge) badge.textContent = soalArr.length;
+
+                renderTreeView(parsedData);
+                renderTabelSoal();
+                renderModulA4();
+            } catch (err) {
+                setJsonStatus(false, 'Invalid JSON');
+                if (outputEl) outputEl.textContent = `Error: ${err.message}`;
+                showToast('Format JSON tidak valid: ' + err.message, 'error');
+            }
+        }
+
+        function minifyJSON() {
+            const ta = document.getElementById('raw-json-input');
+            if (!ta || !ta.value.trim()) return;
+            try {
+                const obj = JSON.parse(ta.value);
+                ta.value = JSON.stringify(obj);
+                beautifyJSON();
+                showToast('JSON berhasil diminify!', 'success');
+            } catch (e) {
+                showToast('JSON tidak valid.', 'error');
+            }
+        }
+
+        function copyFormattedJSON() {
+            if (!parsedData) {
+                showToast('Belum ada JSON valid untuk disalin.', 'error');
+                return;
+            }
+            copyTextFallback(JSON.stringify(parsedData, null, 2), 'Formatted JSON berhasil disalin!');
+        }
+
+        function clearJSON() {
+            const ta = document.getElementById('raw-json-input');
+            if (ta) ta.value = '';
+            parsedData = null;
+            document.getElementById('formatted-json-output').innerHTML = '';
+            document.getElementById('line-numbers').innerHTML = '';
+            document.getElementById('json-tree-container').innerHTML = '';
+            document.getElementById('badge-soal-count').textContent = '0';
+            setJsonStatus(false, 'Kosong');
+            showToast('Editor dibersihkan.', 'info');
+        }
+
+        function loadSampleData() {
+            const ta = document.getElementById('raw-json-input');
+            if (ta) ta.value = JSON.stringify(SAMPLE_SKD_DATA, null, 2);
+            beautifyJSON();
+            showToast('Sample SKD berhasil dimuat!', 'success');
+        }
+
+        // =========================================================================
+        // 4. INTERACTIVE STRUCTURE / TREE VIEW & NODE DETAIL VIEWER
+        // =========================================================================
+        function renderTreeView(data) {
+            const container = document.getElementById('json-tree-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const rootNode = buildTreeNode('root', data, '$', 0);
+            container.appendChild(rootNode);
+        }
+
+        function buildTreeNode(key, value, path, depth) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'tree-node';
+
+            const isArray = Array.isArray(value);
+            const isObj = value !== null && typeof value === 'object';
+
+            const row = document.createElement('div');
+            row.className = 'tree-row flex items-center gap-1.5 py-0.5 px-1.5 rounded cursor-pointer';
+            row.style.paddingLeft = `${depth * 14 + 6}px`;
+
+            let childrenContainer = null;
+            let caret = null;
+
+            if (isObj) {
+                caret = document.createElement('span');
+                caret.className = 'w-3 text-slate-400 text-[10px] inline-block text-center';
+                caret.innerHTML = depth < 2 ? '<i class="fa-solid fa-chevron-down"></i>' : '<i class="fa-solid fa-chevron-right"></i>';
+                row.appendChild(caret);
+            } else {
+                const spacer = document.createElement('span');
+                spacer.className = 'w-3 inline-block';
+                row.appendChild(spacer);
+            }
+
+            const label = document.createElement('span');
+            if (isArray) {
+                label.innerHTML = `<span class="json-key">${escapeHtml(key)}</span> <span class="text-slate-400">[${value.length}]</span>`;
+            } else if (isObj) {
+                label.innerHTML = `<span class="json-key">${escapeHtml(key)}</span> <span class="text-slate-400">{${Object.keys(value).length}}</span>`;
+            } else {
+                const preview = typeof value === 'string'
+                    ? `"${escapeHtml(value.length > 36 ? value.slice(0, 36) + '…' : value)}"`
+                    : escapeHtml(String(value));
+                const cls = typeof value === 'string' ? 'json-string' : typeof value === 'number' ? 'json-number' : typeof value === 'boolean' ? 'json-boolean' : 'json-null';
+                label.innerHTML = `<span class="json-key">${escapeHtml(key)}:</span> <span class="${cls}">${preview}</span>`;
+            }
+            row.appendChild(label);
+
+            row.addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.querySelectorAll('.tree-row.active-node').forEach(el => el.classList.remove('active-node'));
+                row.classList.add('active-node');
+                if (isObj && childrenContainer) {
+                    const isHidden = childrenContainer.classList.toggle('hidden');
+                    caret.innerHTML = isHidden ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-chevron-down"></i>';
+                }
+                openNodeDetail(path, value);
+            });
+
+            wrapper.appendChild(row);
+
+            if (isObj) {
+                childrenContainer = document.createElement('div');
+                if (depth >= 2) childrenContainer.classList.add('hidden');
+                const entries = isArray ? value.map((v, i) => [i, v]) : Object.entries(value);
+                entries.forEach(([k, v]) => {
+                    const childPath = isArray ? `${path}[${k}]` : `${path}.${k}`;
+                    childrenContainer.appendChild(buildTreeNode(String(k), v, childPath, depth + 1));
+                });
+                wrapper.appendChild(childrenContainer);
+            }
+
+            return wrapper;
+        }
+
+        function expandAllTree(expand) {
+            document.querySelectorAll('#json-tree-container .tree-node > div:nth-child(2)').forEach(el => {
+                el.classList.toggle('hidden', !expand);
+            });
+            document.querySelectorAll('#json-tree-container .fa-chevron-right, #json-tree-container .fa-chevron-down').forEach(ic => {
+                ic.className = expand ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-right';
+            });
+        }
+
+        function openNodeDetail(path, value) {
+            selectedNodePath = path;
+            selectedNodeValue = value;
+
+            document.getElementById('node-empty-state')?.classList.add('hidden');
+            document.getElementById('node-detail-content')?.classList.remove('hidden');
+            document.getElementById('badge-node-active')?.classList.remove('hidden');
+
+            document.getElementById('node-path-display').textContent = path;
+            const type = Array.isArray(value) ? 'array' : (value === null ? 'null' : typeof value);
+            document.getElementById('node-type-badge').textContent = type;
+            document.getElementById('node-size-badge').textContent =
+                type === 'array' ? `${value.length} items`
+                : type === 'object' ? `${Object.keys(value).length} keys`
+                : type === 'string' ? `${value.length} chars` : 'primitive';
+
+            const htmlCard = document.getElementById('node-html-preview-card');
+            const htmlBox = document.getElementById('node-html-preview');
+            if (typeof value === 'string' && /<[^>]+>/.test(value)) {
+                htmlCard.classList.remove('hidden');
+                htmlBox.innerHTML = value;
+            } else {
+                htmlCard.classList.add('hidden');
+            }
+
+            const jsonDisp = document.getElementById('node-json-display');
+            if (jsonDisp) {
+                jsonDisp.innerHTML = syntaxHighlight(JSON.stringify(value, null, 2));
+            }
+        }
+
+        function copyNodeValue() {
+            if (selectedNodeValue === null && selectedNodePath === '$') return;
+            const text = typeof selectedNodeValue === 'string' ? selectedNodeValue : JSON.stringify(selectedNodeValue, null, 2);
+            copyTextFallback(text, 'Isi node berhasil disalin!');
+        }
+
+        // =========================================================================
+        // 5. DATA EXTRACTION & META HELPERS
+        // =========================================================================
+        function getSoalArray() {
+            if (!parsedData) return [];
+            if (Array.isArray(parsedData.data?.soalId)) return parsedData.data.soalId;
+            if (Array.isArray(parsedData.soalId)) return parsedData.soalId;
+            if (Array.isArray(parsedData)) return parsedData;
+            return [];
+        }
+
+        function getPaketInfo() {
+            const d = parsedData?.data || parsedData || {};
+            const pl = d.paketLatihan || {};
+            const soalList = getSoalArray();
+            const byCategory = {};
+            let totalBenar = 0;
+            let totalSalah = 0;
+            let totalPoin = 0;
+
+            soalList.forEach(s => {
+                const cat = s.category || 'UMUM';
+                if (!byCategory[cat]) byCategory[cat] = { total: 0, benar: 0, salah: 0, poin: 0 };
+                byCategory[cat].total++;
+                const meta = parseSoalMeta(s);
+                if (s.status === 'BENAR') {
+                    totalBenar++;
+                    byCategory[cat].benar++;
+                } else {
+                    totalSalah++;
+                    byCategory[cat].salah++;
+                }
+                totalPoin += Number(meta.userPoint || 0);
+                byCategory[cat].poin += Number(meta.userPoint || 0);
+            });
+
+            return {
+                nama: pl.nama || 'Modul Latihan Soal',
+                waktu: pl.waktu || 0,
+                point: d.point ?? totalPoin,
+                maxPoint: d.maxPoint ?? (soalList.length * 5),
+                totalSoal: soalList.length,
+                stats: { totalBenar, totalSalah, totalPoin, byCategory }
+            };
+        }
+
+        function parseSoalMeta(s) {
+            const options = Array.isArray(s.jawabanShow) ? s.jawabanShow : (Array.isArray(s.jawaban) ? s.jawaban : []);
+            let keyIdx = options.findIndex(o => o.isCorrect === true);
+            if (keyIdx === -1 && options.length > 0) {
+                const maxPt = Math.max(...options.map(o => Number(o.point ?? 0)));
+                keyIdx = options.findIndex(o => Number(o.point ?? 0) === maxPt);
+            }
+            const userSelId = s.jawabanSelect ?? s.isAnswer;
+            const userIdx = options.findIndex(o => o.id === userSelId);
+            const keyLetter = keyIdx >= 0 ? (LETTERS[keyIdx] || '') : '';
+            const userLetter = userIdx >= 0 ? (LETTERS[userIdx] || '') : '-';
+            const userPoint = userIdx >= 0 ? (options[userIdx].point ?? 0) : 0;
+            return { options, keyIdx, userIdx, keyLetter, userLetter, userPoint };
+        }
+
+        // =========================================================================
+        // 6. EXPORT TO EXCEL (.XLSX)
+        // =========================================================================
+        function exportToExcel() {
+            const soalList = getSoalArray();
+            if (!soalList.length) {
+                showToast('Belum ada data soal untuk diekspor.', 'error');
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                showToast('Library SheetJS (XLSX) belum termuat.', 'error');
+                return;
+            }
+
+            showToast('Menyiapkan file Excel...', 'info');
+            setTimeout(() => {
+                try {
+                    const info = getPaketInfo();
+                    const wb = XLSX.utils.book_new();
+
+                    if (tableViewMode === 'template24') {
+                        const filtered = getFilteredSoalList();
+                        const textFormat = document.getElementById('template-text-format')?.value || 'text';
+                        const rows = buildTemplate24Rows(filtered, textFormat);
+                        const ws = XLSX.utils.json_to_sheet(rows, { header: TEMPLATE_24_HEADERS });
+                        ws['!cols'] = TEMPLATE_24_HEADERS.map(h => ({
+                            wch: (h === 'soal' || h === 'keterangan_pembahasan' || h === 'jawaban_benar') ? 45
+                                : (['a','b','c','d','e'].includes(h)) ? 30
+                                : h.startsWith('img_') || h === 'gambar_pembahasan' ? 28 : 14
+                        }));
+                        XLSX.utils.book_append_sheet(wb, ws, 'Template 24 Kolom');
+                    } else {
+                        const summaryRows = [
+                            { Keterangan: 'Nama Paket', Nilai: info.nama },
+                            { Keterangan: 'Total Soal', Nilai: info.totalSoal },
+                            { Keterangan: 'Skor Total', Nilai: `${info.point} / ${info.maxPoint}` },
+                            { Keterangan: 'Benar', Nilai: info.stats.totalBenar },
+                            { Keterangan: 'Salah', Nilai: info.stats.totalSalah }
+                        ];
+                        Object.entries(info.stats.byCategory).forEach(([cat, st]) => {
+                            summaryRows.push({
+                                Keterangan: `Kategori ${cat}`,
+                                Nilai: `${st.total} soal | Benar: ${st.benar} | Salah: ${st.salah} | Poin: ${st.poin}`
+                            });
+                        });
+
+                        const soalRows = soalList.map((s, idx) => {
+                            const meta = parseSoalMeta(s);
+                            const row = {
+                                'No': idx + 1,
+                                'ID Soal': s.id,
+                                'Kategori': s.category || '',
+                                'Sub-Kategori': s.subCategory || '',
+                                'Tipe Penilaian': s.tipePenilaian || '',
+                                'Pertanyaan': stripHtmlToText(cleanCMSHtml(s.soal, true))
+                            };
+                            LETTERS.slice(0, 5).forEach((l, oIdx) => {
+                                const opt = meta.options[oIdx];
+                                row[`Opsi ${l}`] = opt ? stripHtmlToText(cleanCMSHtml(opt.jawaban, true)) : '';
+                                row[`Poin ${l}`] = opt ? (opt.point ?? 0) : '';
+                            });
+                            row['Kunci Jawaban'] = meta.keyLetter;
+                            row['Jawaban Peserta'] = meta.userLetter;
+                            row['Status'] = s.status || '';
+                            row['Poin Diperoleh'] = meta.userPoint;
+                            row['Pembahasan'] = stripHtmlToText(s.pembahasan);
+                            return row;
+                        });
+
+                        const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+                        wsSummary['!cols'] = [{ wch: 28 }, { wch: 48 }];
+                        const wsSoal = XLSX.utils.json_to_sheet(soalRows);
+                        wsSoal['!cols'] = [
+                            { wch: 5 }, { wch: 11 }, { wch: 9 }, { wch: 24 }, { wch: 14 }, { wch: 50 },
+                            { wch: 32 }, { wch: 7 }, { wch: 32 }, { wch: 7 }, { wch: 32 }, { wch: 7 },
+                            { wch: 32 }, { wch: 7 }, { wch: 32 }, { wch: 7 },
+                            { wch: 13 }, { wch: 15 }, { wch: 10 }, { wch: 14 }, { wch: 55 }
+                        ];
+                        XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan');
+                        XLSX.utils.book_append_sheet(wb, wsSoal, 'Daftar Soal');
+                    }
+
+                    const filename = `${info.nama.replace(/[^a-z0-9]/gi, '_')}.xlsx`;
+                    XLSX.writeFile(wb, filename);
+                    showToast('File Excel (.xlsx) berhasil diunduh!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal mengekspor ke Excel: ' + err.message, 'error');
+                }
+            }, 20);
+        }
+
+        // =========================================================================
+        // 7. TAB 3: RENDER TABEL SOAL (RINGKAS & TEMPLATE 24 KOLOM)
+        // =========================================================================
+        function extractImageUrls(html) {
+            if (!html) return '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = String(html);
+            const imgs = Array.from(tmp.querySelectorAll('img'));
+            return imgs.map(img => img.getAttribute('src') || '').filter(Boolean).join(', ');
+        }
+
+        function setTableViewMode(mode) {
+            tableViewMode = mode;
+            const btnRingkas = document.getElementById('btn-view-ringkas');
+            const btnTpl = document.getElementById('btn-view-template24');
+            const fmtWrap = document.getElementById('template-format-wrapper');
+            const btnTsv = document.getElementById('btn-copy-tsv');
+
+            const isTpl = mode === 'template24';
+            if (btnRingkas && btnTpl) {
+                btnRingkas.className = isTpl
+                    ? 'px-2.5 py-1 text-[11px] font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition'
+                    : 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition';
+                btnTpl.className = isTpl
+                    ? 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition'
+                    : 'px-2.5 py-1 text-[11px] font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+            }
+            if (fmtWrap) fmtWrap.classList.toggle('hidden', !isTpl);
+            if (btnTsv) btnTsv.classList.toggle('hidden', !isTpl);
+            renderTabelSoal();
+        }
+
+        function getFilteredSoalList() {
+            const soalList = getSoalArray();
+            const q = (document.getElementById('search-soal-input')?.value || '').toLowerCase();
+            const catFilter = document.getElementById('filter-kategori')?.value || 'ALL';
+            const statusFilter = document.getElementById('filter-status')?.value || 'ALL';
+
+            return soalList.map((s, idx) => ({ s, idx })).filter(({ s }) => {
+                if (catFilter !== 'ALL' && s.category !== catFilter) return false;
+                if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
+                if (q) {
+                    const hay = `${s.soal} ${s.subCategory} ${s.category} ${s.pembahasan}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function buildTemplate24Rows(soalEntries, textFormat = 'text') {
+            const isHtml = textFormat === 'html';
+            const formatVal = (val) => isHtml ? String(val || '').trim() : stripHtmlToText(cleanCMSHtml(val, true));
+
+            return soalEntries.map(({ s }) => {
+                const options = Array.isArray(s.jawabanShow) ? s.jawabanShow : (Array.isArray(s.jawaban) ? s.jawaban : []);
+                let bestIdx = -1;
+                let maxPoint = -Infinity;
+
+                options.forEach((opt, i) => {
+                    if (opt.isCorrect === true) {
+                        bestIdx = i;
+                    } else if (bestIdx === -1 && Number(opt.point ?? 0) > maxPoint) {
+                        maxPoint = Number(opt.point ?? 0);
+                    }
+                });
+                if (bestIdx === -1 && options.length > 0) {
+                    bestIdx = options.findIndex(o => Number(o.point ?? 0) === maxPoint);
+                }
+
+                const kunci = bestIdx >= 0 ? (LETTERS[bestIdx] || '') : '';
+                const correctOpt = bestIdx >= 0 ? options[bestIdx] : null;
+
+                return {
+                    id: s.id ?? '',
+                    soal: isHtml ? String(s.soal || '').trim() : stripHtmlToText(cleanCMSHtml(s.soal, true)),
+                    img_soal: extractImageUrls(s.soal),
+                    a: options[0] ? formatVal(options[0].jawaban) : '',
+                    b: options[1] ? formatVal(options[1].jawaban) : '',
+                    c: options[2] ? formatVal(options[2].jawaban) : '',
+                    d: options[3] ? formatVal(options[3].jawaban) : '',
+                    e: options[4] ? formatVal(options[4].jawaban) : '',
+                    img_a: options[0] ? extractImageUrls(options[0].jawaban) : '',
+                    img_b: options[1] ? extractImageUrls(options[1].jawaban) : '',
+                    img_c: options[2] ? extractImageUrls(options[2].jawaban) : '',
+                    img_d: options[3] ? extractImageUrls(options[3].jawaban) : '',
+                    img_e: options[4] ? extractImageUrls(options[4].jawaban) : '',
+                    kunci,
+                    jawaban_benar: correctOpt ? formatVal(correctOpt.jawaban) : '',
+                    skor_a: options[0] ? (options[0].point ?? 0) : 0,
+                    skor_b: options[1] ? (options[1].point ?? 0) : 0,
+                    skor_c: options[2] ? (options[2].point ?? 0) : 0,
+                    skor_d: options[3] ? (options[3].point ?? 0) : 0,
+                    skor_e: options[4] ? (options[4].point ?? 0) : 0,
+                    keterangan_pembahasan: isHtml ? String(s.pembahasan || '').trim() : stripHtmlToText(s.pembahasan),
+                    gambar_pembahasan: extractImageUrls(s.pembahasan),
+                    kelompok_soal: s.category || '',
+                    sub_materi: s.subCategory || ''
+                };
+            });
+        }
+
+        function copyTemplateTSV() {
+            const filtered = getFilteredSoalList();
+            if (!filtered.length) {
+                showToast('Tidak ada data soal untuk disalin.', 'error');
+                return;
+            }
+            const textFormat = document.getElementById('template-text-format')?.value || 'text';
+            const rows = buildTemplate24Rows(filtered, textFormat);
+            const sanitizeCell = (v) => String(v ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, ' ');
+            const lines = [
+                TEMPLATE_24_HEADERS.join('\t'),
+                ...rows.map(r => TEMPLATE_24_HEADERS.map(h => sanitizeCell(r[h])).join('\t'))
+            ];
+            copyTextFallback(lines.join('\n'), `Berhasil menyalin ${rows.length} baris TSV (24 kolom)! Siap paste ke Excel/Sheets.`);
+        }
+
+        function renderTabelSoal() {
+            const thead = document.getElementById('tabel-soal-head');
+            const tbody = document.getElementById('tabel-soal-body');
+            if (!tbody || !thead) return;
+            const filtered = getFilteredSoalList();
+
+            if (tableViewMode === 'template24') {
+                const textFormat = document.getElementById('template-text-format')?.value || 'text';
+                const isHtml = textFormat === 'html';
+                thead.innerHTML = `<tr>${TEMPLATE_24_HEADERS.map(h => `<th class="p-2.5 border-b border-r border-slate-200 dark:border-slate-700 whitespace-nowrap font-bold lowercase text-[11px]">${h}</th>`).join('')}</tr>`;
+
+                if (!filtered.length) {
+                    tbody.innerHTML = `<tr><td colspan="${TEMPLATE_24_HEADERS.length}" class="p-8 text-center text-slate-400">Tidak ada data soal yang cocok.</td></tr>`;
+                    return;
+                }
+
+                const rows = buildTemplate24Rows(filtered, textFormat);
+                tbody.innerHTML = rows.map(r => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 align-top">
+                        ${TEMPLATE_24_HEADERS.map(h => {
+                            const val = r[h];
+                            const isScoreOrKey = h === 'kunci' || h.startsWith('skor_') || h === 'id';
+                            const isWide = h === 'soal' || h === 'keterangan_pembahasan' || h === 'jawaban_benar' || ['a','b','c','d','e'].includes(h);
+                            const tdCls = `p-2 border-r border-slate-200 dark:border-slate-800 text-[11px] ${isScoreOrKey ? 'text-center font-mono' : ''} ${isWide ? 'min-w-[200px] max-w-[320px]' : 'whitespace-nowrap'} ${isHtml && isWide ? 'font-mono text-[10px] text-slate-700 dark:text-slate-300' : 'text-slate-800 dark:text-slate-200'}`;
+                            return `<td class="${tdCls}"><div class="max-h-32 overflow-auto break-words">${escapeHtml(val)}</div></td>`;
+                        }).join('')}
+                    </tr>
+                `).join('');
+                return;
+            }
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-10 text-center">No</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-20">Kategori</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-32">Sub-Kategori</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-24">Tipe</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 min-w-[260px]">Pertanyaan</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 min-w-[240px]">Opsi A–E</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-16 text-center">Kunci</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-16 text-center">Jawab</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-20 text-center">Status</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 w-14 text-center">Poin</th>
+                    <th class="p-3 border-b border-slate-200 dark:border-slate-700 min-w-[260px]">Pembahasan</th>
+                </tr>
+            `;
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="11" class="p-8 text-center text-slate-400">Tidak ada data soal yang cocok.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(({ s, idx }) => {
+                const meta = parseSoalMeta(s);
+                const optsHtml = meta.options.map((opt, i) => {
+                    const l = LETTERS[i];
+                    const cls = l === meta.keyLetter
+                        ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                        : 'text-slate-600 dark:text-slate-300';
+                    const pt = s.tipePenilaian === 'POINT' ? ` <span class="text-[10px] text-slate-400">(${opt.point})</span>` : '';
+                    return `<div class="${cls} mb-0.5"><b>${l}.</b> ${stripHtmlToText(cleanCMSHtml(opt.jawaban, true))}${pt}</div>`;
+                }).join('');
+
+                const statusBadge = s.status === 'BENAR'
+                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">BENAR</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">SALAH</span>';
+
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 align-top">
+                        <td class="p-3 text-center font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="p-3 font-bold text-blue-600 dark:text-blue-400">${s.category || '-'}</td>
+                        <td class="p-3 text-slate-600 dark:text-slate-300">${s.subCategory || '-'}</td>
+                        <td class="p-3 text-[10px] text-slate-500">${s.tipePenilaian || '-'}</td>
+                        <td class="p-3 clean-html-content text-slate-800 dark:text-slate-200">${cleanCMSHtml(s.soal, true)}</td>
+                        <td class="p-3 text-[11px]">${optsHtml}</td>
+                        <td class="p-3 text-center font-bold text-emerald-600 dark:text-emerald-400">${meta.keyLetter}</td>
+                        <td class="p-3 text-center font-bold text-slate-700 dark:text-slate-200">${meta.userLetter}</td>
+                        <td class="p-3 text-center">${statusBadge}</td>
+                        <td class="p-3 text-center font-bold">${meta.userPoint}</td>
+                        <td class="p-3 clean-html-content text-[11px] text-slate-600 dark:text-slate-300">${cleanCMSHtml(s.pembahasan, false)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 8. TAB 4: MODUL LATIHAN (A4), FULL A4 PREVIEW, PRINT PDF & EXPORT WORD
+        // =========================================================================
+        function setFreshModeA4() {
+            const hl = document.getElementById('opt-highlight-options');
+            const st = document.getElementById('opt-show-status');
+            if (hl) hl.checked = false;
+            if (st) st.checked = false;
+            renderModulA4();
+            showToast('Mode Opsi Fresh diterapkan!', 'info');
+        }
+
+        function renderModulA4() {
+            const doc = document.getElementById('a4-document');
+            if (!doc) return;
+            const soalList = getSoalArray();
+            if (!soalList.length) {
+                doc.innerHTML = `<div class="text-center py-20 text-slate-400 text-sm">Belum ada data soal. Tempelkan JSON di Tab 1 atau klik <b>Sample SKD</b>.</div>`;
+                return;
+            }
+
+            const info = getPaketInfo();
+            const highlightOpts = document.getElementById('opt-highlight-options')?.checked ?? false;
+            const showPembahasan = document.getElementById('opt-show-pembahasan')?.checked ?? true;
+            const showStatus = document.getElementById('opt-show-status')?.checked ?? true;
+
+            const headerHtml = `
+                <div class="border-b-2 border-slate-800 pb-4 mb-6 flex items-start justify-between gap-4">
+                    <div>
+                        <div class="text-[10px] font-bold tracking-widest uppercase text-blue-700">Modul Latihan Soal</div>
+                        <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(info.nama)}</h2>
+                        <div class="text-xs text-slate-600 mt-1">Jumlah Soal: <b>${info.totalSoal}</b> • Durasi: <b>${info.waktu} menit</b></div>
+                    </div>
+                    ${showStatus ? `
+                        <div class="text-right bg-slate-100 border border-slate-300 rounded-lg px-3.5 py-2 text-xs">
+                            <div class="font-bold text-slate-900">Skor: ${info.point} / ${info.maxPoint}</div>
+                            <div class="text-emerald-700">Benar: ${info.stats.totalBenar}</div>
+                            <div class="text-rose-700">Salah: ${info.stats.totalSalah}</div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            const questionsHtml = soalList.map((s, idx) => {
+                const meta = parseSoalMeta(s);
+                const optsHtml = meta.options.map((opt, i) => {
+                    const l = LETTERS[i];
+                    let rowCls = 'flex items-start gap-2 py-1 px-2 rounded text-[13px] text-slate-800';
+                    let badge = '';
+                    if (highlightOpts) {
+                        if (i === meta.keyIdx) {
+                            rowCls = 'flex items-start gap-2 py-1 px-2 rounded text-[13px] bg-emerald-50 border border-emerald-300 text-emerald-900 font-medium';
+                            badge = ' <span class="text-[10px] font-bold text-emerald-700">[KUNCI]</span>';
+                        } else if (showStatus && i === meta.userIdx && i !== meta.keyIdx) {
+                            rowCls = 'flex items-start gap-2 py-1 px-2 rounded text-[13px] bg-rose-50 border border-rose-300 text-rose-900';
+                            badge = ' <span class="text-[10px] font-bold text-rose-700">[JAWABAN ANDA]</span>';
+                        }
+                    }
+                    return `<div class="${rowCls}"><span class="font-bold shrink-0">${l}.</span><div class="clean-html-content flex-1">${cleanCMSHtml(opt.jawaban, true)}${badge}</div></div>`;
+                }).join('');
+
+                const tkpPoints = s.tipePenilaian === 'POINT'
+                    ? ' | Bobot: ' + meta.options.map((o, i) => `${LETTERS[i]}=${o.point ?? 0}`).join(', ')
+                    : '';
+
+                const statusPill = showStatus
+                    ? (s.status === 'BENAR'
+                        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">BENAR (${meta.userPoint} poin)</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">SALAH (Jawab: ${meta.userLetter})</span>`)
+                    : '';
+
+                return `
+                    <div class="soal-card-a4">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <span class="font-bold bg-slate-900 text-white px-2 py-0.5 rounded">No. ${idx + 1}</span>
+                                <span class="font-semibold text-blue-700">${escapeHtml(s.category || '')}</span>
+                                <span class="text-slate-500">${escapeHtml(s.subCategory || '')}</span>
+                            </div>
+                            ${statusPill}
+                        </div>
+                        <div class="clean-html-content text-[13.5px] leading-relaxed text-slate-900 mb-2">${cleanCMSHtml(s.soal, true)}</div>
+                        <div class="space-y-1 ml-1 mb-2.5">${optsHtml}</div>
+                        ${showPembahasan ? `
+                            <div class="bg-slate-50 border-l-4 border-emerald-600 rounded-r px-3 py-2 text-[12px] text-slate-700">
+                                <div class="font-bold text-emerald-800 mb-0.5">Kunci Jawaban: ${meta.keyLetter}${tkpPoints}</div>
+                                <div class="clean-html-content">${cleanCMSHtml(s.pembahasan, false)}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            doc.innerHTML = headerHtml + questionsHtml;
+            if (window.MathJax && MathJax.typesetPromise) {
+                MathJax.typesetPromise([doc]).catch(() => {});
+            }
+        }
+
+        function openFullA4Mode() {
+            renderModulA4();
+            const src = document.getElementById('a4-document');
+            const dst = document.getElementById('full-a4-content');
+            const ovl = document.getElementById('full-a4-overlay');
+            if (src && dst && ovl) {
+                dst.innerHTML = src.innerHTML;
+                ovl.classList.remove('hidden');
+            }
+        }
+
+        function closeFullA4Mode() {
+            document.getElementById('full-a4-overlay')?.classList.add('hidden');
+        }
+
+        function printModulPDF() {
+            renderModulA4();
+            setTimeout(() => window.print(), 100);
+        }
+
+        function exportToWord(fromFullOverlay = false) {
+            const sourceEl = document.getElementById(fromFullOverlay ? 'full-a4-content' : 'a4-document');
+            if (!sourceEl || !sourceEl.innerHTML.trim()) {
+                showToast('Tidak ada konten modul untuk diekspor.', 'error');
+                return;
+            }
+            const clone = sourceEl.cloneNode(true);
+            const info = getPaketInfo();
+            const wordHtml = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:w="urn:schemas-microsoft-com:office:word"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="utf-8"><title>${escapeHtml(info.nama)}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; font-size: 11pt; color: #111827; line-height: 1.4; }
+                    table { border-collapse: collapse; margin: 8px 0; }
+                    td, th { border: 1px solid #334155; padding: 4px 8px; }
+                    img { max-width: 100%; height: auto; }
+                    .soal-card-a4 { margin-bottom: 16px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 12px; }
+                </style></head>
+                <body>${clone.innerHTML}</body></html>
+            `;
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${info.nama.replace(/[^a-z0-9]/gi, '_')}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File Word (.doc) berhasil diunduh!', 'success');
+        }
+
+        // Auto-load sample on first open
+        window.addEventListener('DOMContentLoaded', () => {
+            const ta = document.getElementById('raw-json-input');
+            if (ta) {
+                ta.addEventListener('input', () => {
+                    clearTimeout(window._jsonDebounce);
+                    window._jsonDebounce = setTimeout(beautifyJSON, 400);
+                });
+            }
+            loadSampleData();
+        });
+    </script>
+</body>
+</html>
