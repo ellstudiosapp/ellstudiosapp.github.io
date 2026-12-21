@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V2 Tryout SKD - Simulasi CAT</title>
+  <title>vv2 Tryout SKD - Simulasi CAT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -726,7 +726,7 @@
           type="url"
           id="jsonUrlInput"
           placeholder="Masukkan URL JSON soal..."
-          value="https://script.google.com/macros/s/AKfycbwTlF_KX3M0cVwMVe6HRBO68HgSH-iBQ-Ju7oGkyLJsC6wQ588-cBvoOLO_yc3prXtP/exec?action=read"
+          value=""
         />
         <button class="btn-load" id="btnLoadUrl" onclick="loadQuestions({ forceNew: true })">Muat Soal</button>
       </div>
@@ -805,7 +805,8 @@
   </div>
 
   <script>
-    const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwTlF_KX3M0cVwMVe6HRBO68HgSH-iBQ-Ju7oGkyLJsC6wQ588-cBvoOLO_yc3prXtP/exec?action=read';
+    const DEFAULT_URL = '';
+    const SAVED_URL_KEY = 'tryout_skd_saved_url_v1';
     const STORAGE_PREFIX = 'tryout_skd_cache_v1_';
     const DURATION_SECONDS = 100 * 60; // 100 menit
 
@@ -841,22 +842,36 @@
     let remainingSeconds = DURATION_SECONDS;
     let timerInterval = null;
 
-    /**
-     * Memformat teks/HTML soal, opsi, dan pembahasan sambil menjaga formula LaTeX tetap utuh.
-     */
+    function saveUrlToCache(url) {
+      try {
+        const clean = (url || '').trim();
+        if (clean) {
+          localStorage.setItem(SAVED_URL_KEY, clean);
+        } else {
+          localStorage.removeItem(SAVED_URL_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function readSavedUrl() {
+      try {
+        return (localStorage.getItem(SAVED_URL_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
     function formatRichContent(raw) {
       if (raw === null || raw === undefined) return '';
       let str = String(raw).trim();
       if (!str) return '';
 
-      // Decode HTML entities jika tag HTML dikirim dalam keadaan escaped
       if (/&lt;\s*\/?\s*(table|tr|td|th|ul|ol|li|p|div|br|b|strong|i|em|u|img|sup|sub)\b/i.test(str)) {
         const txt = document.createElement('textarea');
         txt.innerHTML = str;
         str = txt.value;
       }
 
-      // Lindungi blok/formula LaTeX sementara agar tidak tersentuh konversi <br> atau regex gambar
       const mathTokens = [];
       const protectMath = (pattern) => {
         str = str.replace(pattern, (match) => {
@@ -871,7 +886,6 @@
       protectMath(/\\\([\s\S]*?\\\)/g);
       protectMath(/(?<!\\)\$[^$\n]+?\$/g);
 
-      // Ubah URL gambar mentah menjadi <img> (kecuali yang sudah di src/href)
       const imgUrlRegex = /(https?:\/\/[^\s"'<>]+\.(?:png|jpe?g|gif|webp|svg|bmp)(?:\?[^\s"'<>]*)?)/gi;
       str = str.replace(imgUrlRegex, (match, url, offset, fullString) => {
         const before = fullString.slice(Math.max(0, offset - 6), offset);
@@ -881,13 +895,11 @@
         return `<img src="${url}" alt="Gambar" class="inline-img" loading="lazy" />`;
       });
 
-      // Ubah \n menjadi <br> jika tidak ada tag blok HTML
       const hasBlockTags = /<\s*(table|thead|tbody|tfoot|tr|td|th|ul|ol|li|p|div|br|h[1-6])\b/i.test(str);
       if (!hasBlockTags) {
         str = str.replace(/\r?\n/g, '<br>');
       }
 
-      // Kembalikan formula LaTeX
       str = str.replace(/@@MATH_TOKEN_(\d+)@@/g, (_, idx) => mathTokens[Number(idx)] || '');
 
       return str;
@@ -948,6 +960,7 @@
     }
 
     function readCache(url) {
+      if (!url) return null;
       try {
         const raw = localStorage.getItem(getCacheKey(url));
         if (!raw) return null;
@@ -958,6 +971,7 @@
     }
 
     function clearCache(url = activeUrl) {
+      if (!url) return;
       try {
         localStorage.removeItem(getCacheKey(url));
       } catch (e) {}
@@ -1005,9 +1019,38 @@
       }, 1000);
     }
 
+    function loadFallbackSession(message, type = 'info') {
+      records = FALLBACK_DATA.records;
+      currentIndex = 0;
+      userAnswers = {};
+      isReviewMode = false;
+      endTimestamp = Date.now() + DURATION_SECONDS * 1000;
+      remainingSeconds = DURATION_SECONDS;
+
+      document.getElementById('resultBanner').classList.remove('show');
+      document.getElementById('btnFinish').style.display = 'block';
+      showStatus(message, type);
+      startTimerLoop();
+      renderAll();
+    }
+
     async function loadQuestions({ forceNew = false } = {}) {
-      const url = document.getElementById('jsonUrlInput').value.trim() || DEFAULT_URL;
+      const inputEl = document.getElementById('jsonUrlInput');
+      const rawInput = inputEl.value.trim();
+      const savedUrl = readSavedUrl();
+
+      // Saat refresh (forceNew = false), prioritaskan URL yang tersimpan di cache jika input kosong
+      const url = forceNew ? rawInput : (rawInput || savedUrl || DEFAULT_URL);
       activeUrl = url;
+      if (url) {
+        inputEl.value = url;
+        saveUrlToCache(url);
+      }
+
+      if (!url) {
+        loadFallbackSession('URL JSON masih kosong. Masukkan URL JSON lalu klik "Muat Soal" (menampilkan soal contoh).', 'info');
+        return;
+      }
 
       const cached = !forceNew ? readCache(url) : null;
       if (cached && Array.isArray(cached.records) && cached.records.length > 0 && !cached.isReviewMode) {
@@ -1020,7 +1063,7 @@
 
         document.getElementById('resultBanner').classList.remove('show');
         document.getElementById('btnFinish').style.display = 'block';
-        showStatus('Cache jawaban & sisa waktu dipulihkan otomatis.', 'info');
+        showStatus('URL JSON, cache jawaban & sisa waktu dipulihkan otomatis.', 'info');
 
         if (remainingSeconds <= 0) {
           finishTryout({ autoExpired: true });
@@ -1062,19 +1105,7 @@
         renderAll();
       } catch (err) {
         console.warn('Fetch gagal, menggunakan data contoh:', err);
-        records = FALLBACK_DATA.records;
-        currentIndex = 0;
-        userAnswers = {};
-        isReviewMode = false;
-        endTimestamp = Date.now() + DURATION_SECONDS * 1000;
-        remainingSeconds = DURATION_SECONDS;
-
-        document.getElementById('resultBanner').classList.remove('show');
-        document.getElementById('btnFinish').style.display = 'block';
-        showStatus(`Gagal memuat dari URL (${err.message}). Menampilkan soal contoh sebagai fallback.`, 'error');
-        saveCache();
-        startTimerLoop();
-        renderAll();
+        loadFallbackSession(`Gagal memuat dari URL (${err.message}). URL tetap tersimpan; menampilkan soal contoh sebagai fallback.`, 'error');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Muat Soal';
@@ -1299,6 +1330,14 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      const inputEl = document.getElementById('jsonUrlInput');
+      const savedUrl = readSavedUrl();
+      if (savedUrl) {
+        inputEl.value = savedUrl;
+      }
+      inputEl.addEventListener('change', () => {
+        saveUrlToCache(inputEl.value);
+      });
       loadQuestions({ forceNew: false });
     });
   </script>
