@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tryout SKD - Simulasi CAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f5f6fa;
+      --card-bg: #ffffff;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --navy: #0f1742;
+      --pink: #ff0066;
+      --pink-hover: #e6005c;
+      --pink-soft: #fff0f5;
+      --green-bg: #e8f8f0;
+      --green-text: #1ea866;
+      --green-border: #1ea866;
+      --border-light: #e5e7eb;
+      --shadow-card: 0 4px 20px rgba(15, 23, 66, 0.04);
+      --radius-card: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px 24px 40px;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* Top Bar: Breadcrumb + Endpoint Control */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      background: #fff;
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      border: 1px solid #eef0f4;
+      overflow: hidden;
+    }
+
+    .bc-item {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px 8px 22px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      position: relative;
+      background: #fff;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+      margin-left: -8px;
+      white-space: nowrap;
+    }
+
+    .bc-item:first-child {
+      margin-left: 0;
+      padding-left: 14px;
+      padding-right: 18px;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+    }
+
+    .bc-item:last-child {
+      color: var(--text-main);
+      font-weight: 600;
+      padding-right: 18px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%);
+    }
+
+    .bc-sep {
+      background: #f1f3f7;
+    }
+
+    .url-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid #eef0f4;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      flex: 1;
+      max-width: 520px;
+      min-width: 280px;
+    }
+
+    .url-bar input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 12px;
+      font-family: inherit;
+      color: var(--text-main);
+      background: transparent;
+      padding: 4px 6px;
+    }
+
+    .btn-load {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+    }
+
+    .btn-load:hover {
+      opacity: 0.9;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      border: 1px solid #f0f2f5;
+      padding: 28px 32px;
+    }
+
+    /* Question Header */
+    .question-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .q-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge-sub {
+      background: var(--green-bg);
+      color: var(--green-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+    }
+
+    .badge-group {
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+
+    .q-number-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Timer */
+    .timer-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .timer-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+
+    .timer-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--pink);
+    }
+
+    .timer-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--pink);
+      letter-spacing: 0.4px;
+      margin-top: 2px;
+    }
+
+    /* Question Body & Rich HTML Styling */
+    .question-text {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #1f2937;
+      margin-bottom: 20px;
+    }
+
+    .rich-content p {
+      margin-bottom: 10px;
+    }
+
+    .rich-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .rich-content ul,
+    .rich-content ol {
+      margin: 8px 0 12px 24px;
+      padding-left: 4px;
+    }
+
+    .rich-content li {
+      margin-bottom: 5px;
+      line-height: 1.6;
+    }
+
+    .rich-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 14px;
+      background: #fff;
+      overflow-x: auto;
+      display: block;
+    }
+
+    .rich-content table th,
+    .rich-content table td {
+      border: 1px solid #d1d5db;
+      padding: 8px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .rich-content table th {
+      background: #f3f4f6;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .rich-content table tr:nth-child(even) td {
+      background: #f9fafb;
+    }
+
+    .rich-content img {
+      max-width: 100%;
+      max-height: 340px;
+      height: auto;
+      border-radius: 10px;
+      margin: 10px 0;
+      border: 1px solid var(--border-light);
+      display: block;
+    }
+
+    .question-img {
+      max-width: 100%;
+      max-height: 320px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border-light);
+      display: block;
+    }
+
+    /* Options */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .option-item:hover {
+      background: #f9fafb;
+    }
+
+    .option-item.selected {
+      background: var(--pink-soft);
+      border-color: var(--pink);
+    }
+
+    .option-item.correct-review {
+      background: #ecfdf5;
+      border-color: var(--green-border);
+    }
+
+    .option-item.wrong-review {
+      background: #fef2f2;
+      border-color: #ef4444;
+    }
+
+    .radio-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #d1d5db;
+      flex-shrink: 0;
+      margin-top: 3px;
+      position: relative;
+      transition: border-color 0.15s;
+    }
+
+    .option-item.selected .radio-circle {
+      border-color: var(--pink);
+    }
+
+    .option-item.selected .radio-circle::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: var(--pink);
+    }
+
+    .option-item.correct-review .radio-circle {
+      border-color: var(--green-border);
+    }
+
+    .option-item.correct-review .radio-circle::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: var(--green-border);
+    }
+
+    .option-item.wrong-review .radio-circle {
+      border-color: #ef4444;
+    }
+
+    .option-item.wrong-review .radio-circle::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    .option-letter {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-main);
+      min-width: 18px;
+      margin-top: 1px;
+    }
+
+    .option-content {
+      flex: 1;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #1f2937;
+    }
+
+    .option-content img {
+      max-width: 240px;
+      max-height: 160px;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+
+    .option-img {
+      max-width: 240px;
+      max-height: 160px;
+      border-radius: 8px;
+      margin-top: 8px;
+      border: 1px solid var(--border-light);
+      display: block;
+    }
+
+    .score-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #f3f4f6;
+      color: #374151;
+      margin-left: 8px;
+      white-space: nowrap;
+    }
+
+    /* Explanation Box (Review Mode) */
+    .explanation-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+
+    .explanation-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .explanation-text {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #334155;
+    }
+
+    .explanation-img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 10px;
+      border: 1px solid var(--border-light);
+    }
+
+    /* Navigation Buttons */
+    .nav-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-top: 12px;
+    }
+
+    .btn-nav {
+      height: 46px;
+      padding: 0 28px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-prev {
+      background: #fff;
+      color: var(--pink);
+      border: 1.5px solid #ff8ab8;
+      border-radius: 24px 0 0 24px;
+      margin-right: -1px;
+    }
+
+    .btn-prev:disabled {
+      color: #f7a6c5;
+      border-color: #fbcfe0;
+      cursor: not-allowed;
+    }
+
+    .btn-next {
+      background: var(--pink);
+      color: #fff;
+      border: 1.5px solid var(--pink);
+      border-radius: 0 24px 24px 0;
+    }
+
+    .btn-next:hover:not(:disabled) {
+      background: var(--pink-hover);
+      border-color: var(--pink-hover);
+    }
+
+    .btn-finish {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 18px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-finish:hover {
+      opacity: 0.9;
+    }
+
+    /* Sidebar */
+    .sidebar-card {
+      padding: 24px 20px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .sidebar-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .progress-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .number-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 7px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .num-btn {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .num-btn:hover {
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+
+    .num-btn.answered {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .num-btn.review-correct {
+      background: var(--green-border);
+      color: #fff;
+      border-color: var(--green-border);
+    }
+
+    .num-btn.review-wrong {
+      background: #ef4444;
+      color: #fff;
+      border-color: #ef4444;
+    }
+
+    .num-btn.active {
+      background: var(--pink) !important;
+      color: #fff !important;
+      border-color: var(--pink) !important;
+      box-shadow: 0 3px 10px rgba(255, 0, 102, 0.3);
+    }
+
+    /* Status / Result Banner */
+    .status-msg {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .status-msg.info {
+      display: block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .status-msg.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .result-banner {
+      display: none;
+      background: linear-gradient(135deg, var(--navy), #1e2952);
+      color: #fff;
+      border-radius: var(--radius-card);
+      padding: 20px 26px;
+      margin-bottom: 20px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .result-banner.show {
+      display: flex;
+    }
+
+    .result-scores {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .result-box {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 10px 16px;
+      border-radius: 10px;
+      text-align: center;
+      min-width: 90px;
+    }
+
+    .result-box .lbl {
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .result-box .val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .number-grid {
+        grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <span class="bc-item" title="Beranda">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+        </span>
+        <span class="bc-item">Paket saya</span>
+        <span class="bc-item bc-sep">TRYOUT SKD VOL. 29</span>
+        <span class="bc-item">Tryout</span>
+        <span class="bc-item">Tryout SKD Vol. 29</span>
+      </nav>
+
+      <div class="url-bar">
+        <input
+          type="url"
+          id="jsonUrlInput"
+          placeholder="Masukkan URL JSON soal..."
+          value="https://script.google.com/macros/s/AKfycbwTlF_KX3M0cVwMVe6HRBO68HgSH-iBQ-Ju7oGkyLJsC6wQ588-cBvoOLO_yc3prXtP/exec?action=read"
+        />
+        <button class="btn-load" id="btnLoadUrl" onclick="loadQuestions({ forceNew: true })">Muat Soal</button>
+      </div>
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
+
+    <!-- Result Summary (after Finish) -->
+    <div id="resultBanner" class="result-banner">
+      <div>
+        <div style="font-size: 18px; font-weight: 700;">Hasil Tryout & Pembahasan</div>
+        <div style="font-size: 13px; opacity: 0.85;">Klik nomor soal di samping untuk meninjau jawaban dan pembahasan.</div>
+      </div>
+      <div class="result-scores" id="resultScores"></div>
+      <button class="btn-load" style="background: var(--pink);" onclick="resetTryout()">Ulangi Tryout</button>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="main-grid">
+      <!-- Left: Question Card -->
+      <div class="card">
+        <div class="question-header">
+          <div class="q-title-wrap">
+            <span class="badge-sub" id="subMateriBadge">Memuat...</span>
+            <span class="badge-group" id="kelompokBadge" style="display:none;"></span>
+            <h1 class="q-number-title" id="soalTitle">Soal No 1</h1>
+          </div>
+
+          <div class="timer-wrap" aria-label="Sisa Waktu">
+            <div class="timer-unit">
+              <span class="timer-val" id="timerJam">1</span>
+              <span class="timer-label">JAM</span>
+            </div>
+            <div class="timer-unit">
+              <span class="timer-val" id="timerMenit">40</span>
+              <span class="timer-label">MENIT</span>
+            </div>
+            <div class="timer-unit">
+              <span class="timer-val" id="timerDetik">00</span>
+              <span class="timer-label">DETIK</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="questionArea">
+          <div class="question-text rich-content" id="soalText">Sedang mengambil data soal dari URL JSON...</div>
+          <img id="soalImg" class="question-img" style="display:none;" alt="Gambar soal" />
+          <div class="options-list" id="optionsList"></div>
+
+          <div class="explanation-box" id="explanationBox" style="display:none;">
+            <div class="explanation-title">
+              <span>Pembahasan</span>
+              <span id="kunciInfo"></span>
+            </div>
+            <div class="explanation-text rich-content" id="explanationText"></div>
+            <img id="explanationImg" class="explanation-img" style="display:none;" alt="Gambar pembahasan" />
+          </div>
+        </div>
+
+        <div class="nav-buttons">
+          <button class="btn-nav btn-prev" id="btnPrev" onclick="goPrev()">Sebelumnya</button>
+          <button class="btn-nav btn-next" id="btnNext" onclick="goNext()">Selanjutnya</button>
+        </div>
+      </div>
+
+      <!-- Right: Number Grid -->
+      <div class="card sidebar-card">
+        <div class="sidebar-header">
+          <h2 class="sidebar-title">Nomor Soal</h2>
+          <span class="progress-text" id="progressText">0/0</span>
+        </div>
+        <div class="number-grid" id="numberGrid"></div>
+        <button class="btn-finish" id="btnFinish" onclick="finishTryout()">Selesai & Lihat Pembahasan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwTlF_KX3M0cVwMVe6HRBO68HgSH-iBQ-Ju7oGkyLJsC6wQ588-cBvoOLO_yc3prXtP/exec?action=read';
+    const STORAGE_PREFIX = 'tryout_skd_cache_v1_';
+    const DURATION_SECONDS = 100 * 60; // 100 menit
+
+    const FALLBACK_DATA = {
+      records: [
+        {
+          id: 1,
+          soal: "DPR dan pemerintah sedang membahas rancangan undang-undang tentang pemekaran wilayah. Sejumlah pihak mengusulkan agar DPD hanya dimintai pendapat setelah pembahasan selesai karena keputusan akhir bukan berada di tangan DPD. Penerapan kewenangan DPD yang paling tepat adalah ....",
+          img_soal: "",
+          a: "Memberikan pertimbangan tertulis kepada DPR setelah pembahasan rancangan undang-undang selesai.",
+          b: "Ikut membahas rancangan undang-undang, sedangkan persetujuan akhir tetap dilakukan DPR dan Presiden.",
+          c: "Ikut membahas dan memberikan persetujuan akhir bersama DPR serta Presiden.",
+          d: "Mengawasi pelaksanaan undang-undang setelah disahkan tanpa terlibat dalam proses pembahasannya.",
+          e: "Menyampaikan rekomendasi mengenai kepentingan daerah kepada DPR tanpa ikut dalam pembahasan.",
+          img_a: "", img_b: "", img_c: "", img_d: "", img_e: "",
+          kunci: "b",
+          jawaban_benar: "Ikut membahas rancangan undang-undang, sedangkan persetujuan akhir tetap dilakukan DPR dan Presiden.",
+          skor_a: 0, skor_b: 5, skor_c: 0, skor_d: 0, skor_e: 0,
+          keterangan_pembahasan: "Opsi B paling tepat karena Pasal 22D ayat (2) UUD 1945 memberikan kewenangan kepada DPD untuk ikut membahas rancangan undang-undang yang berkaitan dengan pembentukan, pemekaran, dan penggabungan daerah. Namun, berdasarkan Pasal 20 ayat (2), persetujuan bersama terhadap rancangan undang-undang dilakukan oleh DPR dan Presiden.",
+          gambar_pembahasan: "",
+          kelompok_soal: "TWK",
+          sub_materi: "Konsensus Kebangsaan"
+        },
+        {
+          id: 2,
+          soal: "Dalam ujian sertifikasi berbasis komputer, seorang peserta dengan hambatan penglihatan kesulitan membaca soal. Panitia menolak penggunaan perangkat pembaca layar karena seluruh peserta diwajibkan mengikuti ujian dengan fasilitas yang sama. Berdasarkan Pasal 28H ayat (2) UUD 1945, langkah yang paling tepat adalah ....",
+          img_soal: "",
+          a: "Memberikan ujian terpisah dengan soal yang lebih sederhana agar peserta tetap dapat memperoleh sertifikasi.",
+          b: "Mempertahankan ketentuan yang sama karena perbedaan fasilitas dapat menimbulkan ketidakadilan bagi peserta lain.",
+          c: "Menyediakan akomodasi yang sesuai dengan kebutuhan peserta tanpa mengurangi standar kompetensi yang diuji.",
+          d: "Memberikan pendamping khusus yang membantu peserta menentukan jawaban agar keterbatasannya tidak memengaruhi hasil ujian.",
+          e: "Mengizinkan peserta menggunakan fasilitas tambahan apabila seluruh peserta lain menyetujui penyesuaian tersebut.",
+          img_a: "", img_b: "", img_c: "", img_d: "", img_e: "",
+          kunci: "c",
+          jawaban_benar: "Menyediakan akomodasi yang sesuai dengan kebutuhan peserta tanpa mengurangi standar kompetensi yang diuji.",
+          skor_a: 0, skor_b: 0, skor_c: 5, skor_d: 0, skor_e: 0,
+          keterangan_pembahasan: "Opsi C paling tepat karena Pasal 28H ayat (2) UUD 1945 menjamin kemudahan dan perlakuan khusus untuk memperoleh kesempatan dan manfaat yang sama guna mencapai persamaan serta keadilan. Penyediaan akomodasi yang sesuai bukanlah bentuk keistimewaan yang tidak adil, melainkan upaya menghilangkan hambatan agar peserta dapat menunjukkan kompetensinya. Opsi B menekankan kesamaan perlakuan, padahal perlakuan yang identik belum tentu menghasilkan kesempatan yang setara. Opsi A dan D mengubah substansi penilaian, sedangkan E menjadikan pemenuhan hak bergantung pada persetujuan peserta lain.",
+          gambar_pembahasan: "",
+          kelompok_soal: "TWK",
+          sub_materi: "Konsensus Kebangsaan"
+        }
+      ]
+    };
+
+    let activeUrl = DEFAULT_URL;
+    let records = [];
+    let currentIndex = 0;
+    let userAnswers = {};
+    let isReviewMode = false;
+    let endTimestamp = null;
+    let remainingSeconds = DURATION_SECONDS;
+    let timerInterval = null;
+
+    /**
+     * Memformat teks/HTML soal, opsi, dan pembahasan:
+     * 1. Menangani HTML entity jika tag tersimpan dalam bentuk &lt;table&gt; dll.
+     * 2. Mengubah URL gambar yang tertulis langsung di teks menjadi tag <img>.
+     * 3. Mempertahankan tag HTML (<table>, <ul>, <ol>, <b>, <i>, <br>, dll.) agar dirender sebagai elemen.
+     * 4. Mengubah baris baru (\n) di luar blok HTML menjadi <br>.
+     */
+    function formatRichContent(raw) {
+      if (raw === null || raw === undefined) return '';
+      let str = String(raw).trim();
+      if (!str) return '';
+
+      // Decode HTML entities jika tag HTML dikirim dalam keadaan escaped (mis. &lt;table&gt;)
+      if (/&lt;\s*\/?\s*(table|tr|td|th|ul|ol|li|p|div|br|b|strong|i|em|u|img|sup|sub)\b/i.test(str)) {
+        const txt = document.createElement('textarea');
+        txt.innerHTML = str;
+        str = txt.value;
+      }
+
+      // Ubah URL gambar mentah yang TIDAK berada di dalam atribut HTML (src="..." / href="...") menjadi <img>
+      const imgUrlRegex = /(https?:\/\/[^\s"'<>]+\.(?:png|jpe?g|gif|webp|svg|bmp)(?:\?[^\s"'<>]*)?)/gi;
+      str = str.replace(imgUrlRegex, (match, url, offset, fullString) => {
+        const before = fullString.slice(Math.max(0, offset - 6), offset);
+        if (/(?:src|href)=["']?$/i.test(before)) {
+          return match;
+        }
+        return `<img src="${url}" alt="Gambar" class="inline-img" loading="lazy" />`;
+      });
+
+      // Cek apakah konten sudah mengandung tag HTML blok/format
+      const hasBlockTags = /<\s*(table|thead|tbody|tfoot|tr|td|th|ul|ol|li|p|div|br|h[1-6])\b/i.test(str);
+      if (!hasBlockTags) {
+        str = str.replace(/\r?\n/g, '<br>');
+      }
+
+      return str;
+    }
+
+    function hashUrl(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function getCacheKey(url = activeUrl) {
+      return STORAGE_PREFIX + hashUrl(url);
+    }
+
+    function getQuestionKey(q, idx) {
+      return q && q.id !== undefined && q.id !== null ? `id_${q.id}` : `idx_${idx}`;
+    }
+
+    function saveCache() {
+      if (!activeUrl || !records.length) return;
+      if (isReviewMode) return;
+      try {
+        const payload = {
+          url: activeUrl,
+          records,
+          currentIndex,
+          userAnswers,
+          isReviewMode: false,
+          endTimestamp,
+          remainingSeconds,
+          savedAt: Date.now()
+        };
+        localStorage.setItem(getCacheKey(activeUrl), JSON.stringify(payload));
+      } catch (e) {
+        console.warn('Gagal menyimpan cache localStorage:', e);
+      }
+    }
+
+    function readCache(url) {
+      try {
+        const raw = localStorage.getItem(getCacheKey(url));
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearCache(url = activeUrl) {
+      try {
+        localStorage.removeItem(getCacheKey(url));
+      } catch (e) {}
+    }
+
+    function showStatus(msg, type = 'info') {
+      const el = document.getElementById('statusMsg');
+      if (!msg) {
+        el.className = 'status-msg';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.className = `status-msg ${type}`;
+    }
+
+    function computeRemainingSeconds() {
+      if (isReviewMode) return Math.max(0, remainingSeconds);
+      if (!endTimestamp) return DURATION_SECONDS;
+      return Math.max(0, Math.floor((endTimestamp - Date.now()) / 1000));
+    }
+
+    function updateTimerDisplay() {
+      const sec = computeRemainingSeconds();
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const rem = sec % 60;
+      document.getElementById('timerJam').textContent = hrs;
+      document.getElementById('timerMenit').textContent = String(mins).padStart(2, '0');
+      document.getElementById('timerDetik').textContent = String(rem).padStart(2, '0');
+    }
+
+    function startTimerLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        if (isReviewMode) return;
+        const sec = computeRemainingSeconds();
+        remainingSeconds = sec;
+        updateTimerDisplay();
+        if (sec <= 0) {
+          clearInterval(timerInterval);
+          finishTryout({ autoExpired: true });
+        }
+      }, 1000);
+    }
+
+    async function loadQuestions({ forceNew = false } = {}) {
+      const url = document.getElementById('jsonUrlInput').value.trim() || DEFAULT_URL;
+      activeUrl = url;
+
+      const cached = !forceNew ? readCache(url) : null;
+      if (cached && Array.isArray(cached.records) && cached.records.length > 0 && !cached.isReviewMode) {
+        records = cached.records;
+        userAnswers = cached.userAnswers || {};
+        isReviewMode = false;
+        currentIndex = Math.min(Math.max(0, cached.currentIndex || 0), records.length - 1);
+        endTimestamp = cached.endTimestamp || (Date.now() + DURATION_SECONDS * 1000);
+        remainingSeconds = computeRemainingSeconds();
+
+        document.getElementById('resultBanner').classList.remove('show');
+        document.getElementById('btnFinish').style.display = 'block';
+        showStatus('Cache jawaban & sisa waktu dipulihkan otomatis.', 'info');
+
+        if (remainingSeconds <= 0) {
+          finishTryout({ autoExpired: true });
+        } else {
+          startTimerLoop();
+          renderAll();
+        }
+        return;
+      }
+
+      if (forceNew) {
+        clearCache(url);
+      }
+
+      const btn = document.getElementById('btnLoadUrl');
+      btn.disabled = true;
+      btn.textContent = 'Memuat...';
+      showStatus('Mengambil data soal dari endpoint JSON...', 'info');
+
+      try {
+        const res = await fetch(url, { redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.records || []);
+        if (!list.length) throw new Error('Data records kosong.');
+
+        records = list;
+        currentIndex = 0;
+        userAnswers = {};
+        isReviewMode = false;
+        endTimestamp = Date.now() + DURATION_SECONDS * 1000;
+        remainingSeconds = DURATION_SECONDS;
+
+        document.getElementById('resultBanner').classList.remove('show');
+        document.getElementById('btnFinish').style.display = 'block';
+        showStatus('', '');
+        saveCache();
+        startTimerLoop();
+        renderAll();
+      } catch (err) {
+        console.warn('Fetch gagal, menggunakan data contoh:', err);
+        records = FALLBACK_DATA.records;
+        currentIndex = 0;
+        userAnswers = {};
+        isReviewMode = false;
+        endTimestamp = Date.now() + DURATION_SECONDS * 1000;
+        remainingSeconds = DURATION_SECONDS;
+
+        document.getElementById('resultBanner').classList.remove('show');
+        document.getElementById('btnFinish').style.display = 'block';
+        showStatus(`Gagal memuat dari URL (${err.message}). Menampilkan 2 soal contoh sebagai fallback.`, 'error');
+        saveCache();
+        startTimerLoop();
+        renderAll();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Muat Soal';
+      }
+    }
+
+    function renderAll() {
+      renderQuestion();
+      renderNumberGrid();
+      updateProgress();
+      updateTimerDisplay();
+    }
+
+    function renderQuestion() {
+      const q = records[currentIndex];
+      if (!q) return;
+
+      document.getElementById('subMateriBadge').textContent = q.sub_materi || q.kelompok_soal || 'Umum';
+      const kBadge = document.getElementById('kelompokBadge');
+      if (q.kelompok_soal) {
+        kBadge.textContent = q.kelompok_soal;
+        kBadge.style.display = 'inline-block';
+      } else {
+        kBadge.style.display = 'none';
+      }
+
+      document.getElementById('soalTitle').textContent = `Soal No ${currentIndex + 1}`;
+      // Render soal sebagai HTML element & ubah URL gambar menjadi <img>
+      document.getElementById('soalText').innerHTML = formatRichContent(q.soal || '');
+
+      const sImg = document.getElementById('soalImg');
+      if (q.img_soal && String(q.img_soal).trim() !== '') {
+        sImg.src = String(q.img_soal).trim();
+        sImg.style.display = 'block';
+      } else {
+        sImg.style.display = 'none';
+      }
+
+      const optsContainer = document.getElementById('optionsList');
+      optsContainer.innerHTML = '';
+
+      const keys = ['a', 'b', 'c', 'd', 'e'];
+      const qKey = getQuestionKey(q, currentIndex);
+      const userChoice = userAnswers[qKey];
+      const correctKey = (q.kunci || '').toLowerCase();
+
+      keys.forEach(k => {
+        const text = q[k];
+        const imgUrl = q[`img_${k}`];
+        if (!text && !imgUrl) return;
+
+        const item = document.createElement('div');
+        item.className = 'option-item';
+
+        if (isReviewMode) {
+          if (k === correctKey) item.classList.add('correct-review');
+          else if (k === userChoice && userChoice !== correctKey) item.classList.add('wrong-review');
+        } else {
+          if (k === userChoice) item.classList.add('selected');
+          item.onclick = () => selectOption(k);
+        }
+
+        const skor = q[`skor_${k}`];
+        const skorHtml = isReviewMode && skor !== undefined
+          ? `<span class="score-pill">Skor: ${skor}</span>`
+          : '';
+
+        const formattedText = formatRichContent(text || '');
+        const cleanImgUrl = imgUrl ? String(imgUrl).trim() : '';
+
+        item.innerHTML = `
+          <div class="radio-circle"></div>
+          <div class="option-letter">${k.toUpperCase()}.</div>
+          <div class="option-content rich-content">
+            <div>${formattedText}${skorHtml}</div>
+            ${cleanImgUrl ? `<img src="${cleanImgUrl}" class="option-img" alt="Gambar opsi ${k.toUpperCase()}" loading="lazy" />` : ''}
+          </div>
+        `;
+        optsContainer.appendChild(item);
+      });
+
+      const expBox = document.getElementById('explanationBox');
+      if (isReviewMode) {
+        expBox.style.display = 'block';
+        document.getElementById('kunciInfo').textContent = `Kunci: ${correctKey.toUpperCase() || '-'}`;
+        // Render pembahasan sebagai HTML element & ubah URL gambar menjadi <img>
+        document.getElementById('explanationText').innerHTML = formatRichContent(q.keterangan_pembahasan || 'Tidak ada pembahasan.');
+        const expImg = document.getElementById('explanationImg');
+        if (q.gambar_pembahasan && String(q.gambar_pembahasan).trim() !== '') {
+          expImg.src = String(q.gambar_pembahasan).trim();
+          expImg.style.display = 'block';
+        } else {
+          expImg.style.display = 'none';
+        }
+      } else {
+        expBox.style.display = 'none';
+      }
+
+      document.getElementById('btnPrev').disabled = currentIndex === 0;
+      document.getElementById('btnNext').textContent = currentIndex === records.length - 1 ? 'Selesai' : 'Selanjutnya';
+    }
+
+    function selectOption(key) {
+      if (isReviewMode) return;
+      const q = records[currentIndex];
+      const qKey = getQuestionKey(q, currentIndex);
+      userAnswers[qKey] = key;
+      saveCache();
+      renderAll();
+    }
+
+    function renderNumberGrid() {
+      const grid = document.getElementById('numberGrid');
+      grid.innerHTML = '';
+
+      records.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'num-btn';
+        btn.textContent = idx + 1;
+
+        const qKey = getQuestionKey(q, idx);
+        const ans = userAnswers[qKey];
+        const correctKey = (q.kunci || '').toLowerCase();
+
+        if (isReviewMode) {
+          if (ans && ans === correctKey) btn.classList.add('review-correct');
+          else btn.classList.add('review-wrong');
+        } else if (ans) {
+          btn.classList.add('answered');
+        }
+
+        if (idx === currentIndex) btn.classList.add('active');
+        btn.onclick = () => {
+          currentIndex = idx;
+          saveCache();
+          renderAll();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function updateProgress() {
+      const answeredCount = records.reduce((acc, q, idx) => {
+        return acc + (userAnswers[getQuestionKey(q, idx)] ? 1 : 0);
+      }, 0);
+      document.getElementById('progressText').textContent = `${answeredCount}/${records.length}`;
+    }
+
+    function goPrev() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        saveCache();
+        renderAll();
+      }
+    }
+
+    function goNext() {
+      if (currentIndex < records.length - 1) {
+        currentIndex++;
+        saveCache();
+        renderAll();
+      } else if (!isReviewMode) {
+        finishTryout();
+      }
+    }
+
+    function renderResultBanner() {
+      let totalSkor = 0;
+      const groupScores = {};
+
+      records.forEach((q, idx) => {
+        const grp = q.kelompok_soal || 'Umum';
+        if (!groupScores[grp]) groupScores[grp] = 0;
+        const ans = userAnswers[getQuestionKey(q, idx)];
+        if (ans) {
+          const val = Number(q[`skor_${ans}`] ?? (ans === (q.kunci || '').toLowerCase() ? 5 : 0));
+          totalSkor += val;
+          groupScores[grp] += val;
+        }
+      });
+
+      const scoresEl = document.getElementById('resultScores');
+      scoresEl.innerHTML = Object.entries(groupScores)
+        .map(([g, s]) => `<div class="result-box"><div class="lbl">${g}</div><div class="val">${s}</div></div>`)
+        .join('') +
+        `<div class="result-box" style="background: var(--pink);"><div class="lbl">TOTAL</div><div class="val">${totalSkor}</div></div>`;
+
+      document.getElementById('resultBanner').classList.add('show');
+    }
+
+    function finishTryout({ autoExpired = false } = {}) {
+      if (!records.length) return;
+      isReviewMode = true;
+      remainingSeconds = computeRemainingSeconds();
+      if (timerInterval) clearInterval(timerInterval);
+
+      clearCache(activeUrl);
+
+      if (autoExpired) {
+        showStatus('Waktu tryout telah habis. Jawaban otomatis dikunci dan pembahasan ditampilkan.', 'info');
+      }
+
+      renderResultBanner();
+      document.getElementById('btnFinish').style.display = 'none';
+      currentIndex = 0;
+      renderAll();
+    }
+
+    function resetTryout() {
+      clearCache(activeUrl);
+      isReviewMode = false;
+      userAnswers = {};
+      currentIndex = 0;
+      endTimestamp = Date.now() + DURATION_SECONDS * 1000;
+      remainingSeconds = DURATION_SECONDS;
+      document.getElementById('resultBanner').classList.remove('show');
+      document.getElementById('btnFinish').style.display = 'block';
+      showStatus('', '');
+      saveCache();
+      startTimerLoop();
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadQuestions({ forceNew: false });
+    });
+  </script>
+</body>
+</html>
