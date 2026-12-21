@@ -7,6 +7,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- MathJax v3 untuk render formula LaTeX (seperti \(\frac{297 \times 48}{32}\)) -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)'], ['$', '$']],
+        displayMath: [['\\[', '\\]'], ['$$', '$$']],
+        processEscapes: true
+      },
+      options: {
+        processHtmlClass: 'rich-content',
+        ignoreHtmlClass: 'tex2jax_ignore'
+      },
+      startup: {
+        typeset: false
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
   <style>
     :root {
       --bg-page: #f5f6fa;
@@ -290,6 +310,11 @@
       margin: 10px 0;
       border: 1px solid var(--border-light);
       display: block;
+    }
+
+    .rich-content mjx-container[jax="CHTML"][display="true"] {
+      margin: 12px 0;
+      overflow-x: auto;
     }
 
     .question-img {
@@ -788,39 +813,21 @@
       records: [
         {
           id: 1,
-          soal: "DPR dan pemerintah sedang membahas rancangan undang-undang tentang pemekaran wilayah. Sejumlah pihak mengusulkan agar DPD hanya dimintai pendapat setelah pembahasan selesai karena keputusan akhir bukan berada di tangan DPD. Penerapan kewenangan DPD yang paling tepat adalah ....",
+          soal: "Jika diketahui perhitungan berikut: \\(\\frac{297 \\times 48}{32}\\), maka hasil akhirnya adalah ....",
           img_soal: "",
-          a: "Memberikan pertimbangan tertulis kepada DPR setelah pembahasan rancangan undang-undang selesai.",
-          b: "Ikut membahas rancangan undang-undang, sedangkan persetujuan akhir tetap dilakukan DPR dan Presiden.",
-          c: "Ikut membahas dan memberikan persetujuan akhir bersama DPR serta Presiden.",
-          d: "Mengawasi pelaksanaan undang-undang setelah disahkan tanpa terlibat dalam proses pembahasannya.",
-          e: "Menyampaikan rekomendasi mengenai kepentingan daerah kepada DPR tanpa ikut dalam pembahasan.",
+          a: "425",
+          b: "445,5",
+          c: "450",
+          d: "462",
+          e: "468,5",
           img_a: "", img_b: "", img_c: "", img_d: "", img_e: "",
           kunci: "b",
-          jawaban_benar: "Ikut membahas rancangan undang-undang, sedangkan persetujuan akhir tetap dilakukan DPR dan Presiden.",
+          jawaban_benar: "445,5",
           skor_a: 0, skor_b: 5, skor_c: 0, skor_d: 0, skor_e: 0,
-          keterangan_pembahasan: "Opsi B paling tepat karena Pasal 22D ayat (2) UUD 1945 memberikan kewenangan kepada DPD untuk ikut membahas rancangan undang-undang yang berkaitan dengan pembentukan, pemekaran, dan penggabungan daerah. Namun, berdasarkan Pasal 20 ayat (2), persetujuan bersama terhadap rancangan undang-undang dilakukan oleh DPR dan Presiden.",
+          keterangan_pembahasan: "Sederhanakan pecahan: \\(\\frac{297 \\times 48}{32} = 297 \\times \\frac{3}{2} = \\frac{891}{2} = 445,5\\).",
           gambar_pembahasan: "",
-          kelompok_soal: "TWK",
-          sub_materi: "Konsensus Kebangsaan"
-        },
-        {
-          id: 2,
-          soal: "Dalam ujian sertifikasi berbasis komputer, seorang peserta dengan hambatan penglihatan kesulitan membaca soal. Panitia menolak penggunaan perangkat pembaca layar karena seluruh peserta diwajibkan mengikuti ujian dengan fasilitas yang sama. Berdasarkan Pasal 28H ayat (2) UUD 1945, langkah yang paling tepat adalah ....",
-          img_soal: "",
-          a: "Memberikan ujian terpisah dengan soal yang lebih sederhana agar peserta tetap dapat memperoleh sertifikasi.",
-          b: "Mempertahankan ketentuan yang sama karena perbedaan fasilitas dapat menimbulkan ketidakadilan bagi peserta lain.",
-          c: "Menyediakan akomodasi yang sesuai dengan kebutuhan peserta tanpa mengurangi standar kompetensi yang diuji.",
-          d: "Memberikan pendamping khusus yang membantu peserta menentukan jawaban agar keterbatasannya tidak memengaruhi hasil ujian.",
-          e: "Mengizinkan peserta menggunakan fasilitas tambahan apabila seluruh peserta lain menyetujui penyesuaian tersebut.",
-          img_a: "", img_b: "", img_c: "", img_d: "", img_e: "",
-          kunci: "c",
-          jawaban_benar: "Menyediakan akomodasi yang sesuai dengan kebutuhan peserta tanpa mengurangi standar kompetensi yang diuji.",
-          skor_a: 0, skor_b: 0, skor_c: 5, skor_d: 0, skor_e: 0,
-          keterangan_pembahasan: "Opsi C paling tepat karena Pasal 28H ayat (2) UUD 1945 menjamin kemudahan dan perlakuan khusus untuk memperoleh kesempatan dan manfaat yang sama guna mencapai persamaan serta keadilan. Penyediaan akomodasi yang sesuai bukanlah bentuk keistimewaan yang tidak adil, melainkan upaya menghilangkan hambatan agar peserta dapat menunjukkan kompetensinya. Opsi B menekankan kesamaan perlakuan, padahal perlakuan yang identik belum tentu menghasilkan kesempatan yang setara. Opsi A dan D mengubah substansi penilaian, sedangkan E menjadikan pemenuhan hak bergantung pada persetujuan peserta lain.",
-          gambar_pembahasan: "",
-          kelompok_soal: "TWK",
-          sub_materi: "Konsensus Kebangsaan"
+          kelompok_soal: "TIU",
+          sub_materi: "Numerik"
         }
       ]
     };
@@ -835,25 +842,36 @@
     let timerInterval = null;
 
     /**
-     * Memformat teks/HTML soal, opsi, dan pembahasan:
-     * 1. Menangani HTML entity jika tag tersimpan dalam bentuk &lt;table&gt; dll.
-     * 2. Mengubah URL gambar yang tertulis langsung di teks menjadi tag <img>.
-     * 3. Mempertahankan tag HTML (<table>, <ul>, <ol>, <b>, <i>, <br>, dll.) agar dirender sebagai elemen.
-     * 4. Mengubah baris baru (\n) di luar blok HTML menjadi <br>.
+     * Memformat teks/HTML soal, opsi, dan pembahasan sambil menjaga formula LaTeX tetap utuh.
      */
     function formatRichContent(raw) {
       if (raw === null || raw === undefined) return '';
       let str = String(raw).trim();
       if (!str) return '';
 
-      // Decode HTML entities jika tag HTML dikirim dalam keadaan escaped (mis. &lt;table&gt;)
+      // Decode HTML entities jika tag HTML dikirim dalam keadaan escaped
       if (/&lt;\s*\/?\s*(table|tr|td|th|ul|ol|li|p|div|br|b|strong|i|em|u|img|sup|sub)\b/i.test(str)) {
         const txt = document.createElement('textarea');
         txt.innerHTML = str;
         str = txt.value;
       }
 
-      // Ubah URL gambar mentah yang TIDAK berada di dalam atribut HTML (src="..." / href="...") menjadi <img>
+      // Lindungi blok/formula LaTeX sementara agar tidak tersentuh konversi <br> atau regex gambar
+      const mathTokens = [];
+      const protectMath = (pattern) => {
+        str = str.replace(pattern, (match) => {
+          const token = `@@MATH_TOKEN_${mathTokens.length}@@`;
+          mathTokens.push(match);
+          return token;
+        });
+      };
+
+      protectMath(/\$\$[\s\S]*?\$\$/g);
+      protectMath(/\\\[[\s\S]*?\\\]/g);
+      protectMath(/\\\([\s\S]*?\\\)/g);
+      protectMath(/(?<!\\)\$[^$\n]+?\$/g);
+
+      // Ubah URL gambar mentah menjadi <img> (kecuali yang sudah di src/href)
       const imgUrlRegex = /(https?:\/\/[^\s"'<>]+\.(?:png|jpe?g|gif|webp|svg|bmp)(?:\?[^\s"'<>]*)?)/gi;
       str = str.replace(imgUrlRegex, (match, url, offset, fullString) => {
         const before = fullString.slice(Math.max(0, offset - 6), offset);
@@ -863,13 +881,33 @@
         return `<img src="${url}" alt="Gambar" class="inline-img" loading="lazy" />`;
       });
 
-      // Cek apakah konten sudah mengandung tag HTML blok/format
+      // Ubah \n menjadi <br> jika tidak ada tag blok HTML
       const hasBlockTags = /<\s*(table|thead|tbody|tfoot|tr|td|th|ul|ol|li|p|div|br|h[1-6])\b/i.test(str);
       if (!hasBlockTags) {
         str = str.replace(/\r?\n/g, '<br>');
       }
 
+      // Kembalikan formula LaTeX
+      str = str.replace(/@@MATH_TOKEN_(\d+)@@/g, (_, idx) => mathTokens[Number(idx)] || '');
+
       return str;
+    }
+
+    function typesetMath() {
+      const targets = [
+        document.getElementById('soalText'),
+        document.getElementById('optionsList'),
+        document.getElementById('explanationText')
+      ].filter(Boolean);
+
+      if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+        if (typeof window.MathJax.typesetClear === 'function') {
+          window.MathJax.typesetClear(targets);
+        }
+        window.MathJax.typesetPromise(targets).catch((err) => {
+          console.warn('MathJax typeset error:', err);
+        });
+      }
     }
 
     function hashUrl(str) {
@@ -1033,7 +1071,7 @@
 
         document.getElementById('resultBanner').classList.remove('show');
         document.getElementById('btnFinish').style.display = 'block';
-        showStatus(`Gagal memuat dari URL (${err.message}). Menampilkan 2 soal contoh sebagai fallback.`, 'error');
+        showStatus(`Gagal memuat dari URL (${err.message}). Menampilkan soal contoh sebagai fallback.`, 'error');
         saveCache();
         startTimerLoop();
         renderAll();
@@ -1064,7 +1102,6 @@
       }
 
       document.getElementById('soalTitle').textContent = `Soal No ${currentIndex + 1}`;
-      // Render soal sebagai HTML element & ubah URL gambar menjadi <img>
       document.getElementById('soalText').innerHTML = formatRichContent(q.soal || '');
 
       const sImg = document.getElementById('soalImg');
@@ -1122,7 +1159,6 @@
       if (isReviewMode) {
         expBox.style.display = 'block';
         document.getElementById('kunciInfo').textContent = `Kunci: ${correctKey.toUpperCase() || '-'}`;
-        // Render pembahasan sebagai HTML element & ubah URL gambar menjadi <img>
         document.getElementById('explanationText').innerHTML = formatRichContent(q.keterangan_pembahasan || 'Tidak ada pembahasan.');
         const expImg = document.getElementById('explanationImg');
         if (q.gambar_pembahasan && String(q.gambar_pembahasan).trim() !== '') {
@@ -1137,6 +1173,8 @@
 
       document.getElementById('btnPrev').disabled = currentIndex === 0;
       document.getElementById('btnNext').textContent = currentIndex === records.length - 1 ? 'Selesai' : 'Selanjutnya';
+
+      typesetMath();
     }
 
     function selectOption(key) {
