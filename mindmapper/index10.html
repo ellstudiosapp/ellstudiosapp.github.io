@@ -1440,6 +1440,179 @@
     /* ==========================================================================
        RESPONSIVE MOBILE / TABLET
        ========================================================================== */
+
+    /* ==========================================================================
+       MOBILE-FIRST UI/UX ENHANCEMENTS (THUMB-ZONE, BOTTOM DOCK, SAFE AREA)
+       ========================================================================== */
+    .mobile-action-dock {
+      display: none;
+    }
+    .mobile-inspector-toggle {
+      display: none;
+    }
+    .mind-node.long-press-active {
+      transform: translate(-50%, -50%) scale(1.05);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.35), var(--shadow-lg);
+    }
+
+    @media (max-width: 860px) {
+      body {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .topbar {
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        left: 8px;
+        right: 8px;
+        padding: 6px 10px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        gap: 6px;
+      }
+      .topbar::-webkit-scrollbar {
+        display: none;
+      }
+      .brand-group {
+        flex-shrink: 0;
+      }
+      .project-title-input {
+        width: 128px;
+        max-width: 34vw;
+        font-size: 13.5px;
+      }
+      .save-status {
+        font-size: 10px;
+        max-width: 150px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .drive-pill-btn {
+        max-width: 112px;
+        padding: 4px 8px;
+        font-size: 11px;
+        flex-shrink: 0;
+      }
+      .toolbar-actions {
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+        gap: 4px;
+      }
+      .search-box {
+        display: none;
+      }
+      .btn {
+        min-height: 36px;
+        padding: 6px 9px;
+      }
+      .btn-icon {
+        min-width: 36px;
+        min-height: 36px;
+      }
+      .side-toolbar {
+        display: none;
+      }
+      .bottom-bar {
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+        left: 8px;
+        right: 8px;
+        justify-content: flex-end;
+      }
+      .zoom-controls {
+        padding: 4px 8px;
+        gap: 4px;
+      }
+      .mobile-action-dock {
+        display: flex;
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        z-index: 55;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        padding: 6px 8px;
+        background: var(--bg-surface);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        box-shadow: var(--shadow-lg);
+      }
+      .m-dock-btn {
+        flex: 1;
+        min-height: 44px;
+        border: none;
+        border-radius: 11px;
+        background: transparent;
+        color: var(--text-primary);
+        font-size: 10.5px;
+        font-weight: 700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        cursor: pointer;
+      }
+      .m-dock-btn:active:not(:disabled) {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .m-dock-btn:disabled {
+        opacity: 0.4;
+      }
+      .mobile-inspector-toggle {
+        display: inline-flex;
+        position: fixed;
+        right: 12px;
+        bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+        z-index: 52;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        align-items: center;
+        gap: 6px;
+        box-shadow: var(--shadow-lg);
+        cursor: pointer;
+      }
+      .inspector-panel {
+        top: auto;
+        bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-height: 52vh;
+        border-radius: 18px 18px 14px 14px;
+        z-index: 65;
+      }
+      .inspector-panel.hidden {
+        transform: translateY(24px);
+      }
+      .node-context-menu {
+        min-width: 220px;
+        max-width: calc(100vw - 16px);
+      }
+      .ctx-item {
+        min-height: 44px;
+        font-size: 13px;
+      }
+      .toast-container {
+        bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+      }
+      .readonly-banner {
+        top: calc(62px + env(safe-area-inset-top, 0px));
+        font-size: 11px;
+        padding: 4px 12px;
+      }
+    }
+
     @media (max-width: 860px) {
       .shortcut-pill {
         display: none;
@@ -1923,6 +2096,36 @@
       </div>
     </div>
   </div>
+
+
+  <!-- Mobile Quick Dock (Thumb Zone) & Inspector Toggle -->
+  <button type="button" class="mobile-inspector-toggle" id="btn-mobile-inspector" title="Buka/Tutup Properti Node">
+    <span>⚙️</span>
+    <span>Properti</span>
+  </button>
+
+  <nav class="mobile-action-dock" id="mobile-action-dock" aria-label="Aksi Cepat Mobile">
+    <button type="button" class="m-dock-btn" id="m-btn-add-child">
+      <span>➕</span>
+      <span>Cabang</span>
+    </button>
+    <button type="button" class="m-dock-btn" id="m-btn-add-sibling">
+      <span>↳</span>
+      <span>Saudara</span>
+    </button>
+    <button type="button" class="m-dock-btn" id="m-btn-edit">
+      <span>✏️</span>
+      <span>Edit</span>
+    </button>
+    <button type="button" class="m-dock-btn" id="m-btn-notulen">
+      <span>📝</span>
+      <span>Notulen</span>
+    </button>
+    <button type="button" class="m-dock-btn" id="m-btn-delete" style="color: var(--danger);">
+      <span>🗑️</span>
+      <span>Hapus</span>
+    </button>
+  </nav>
 
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toast-container"></div>
@@ -3213,7 +3416,8 @@
         const lockIds = [
           'btn-new', 'btn-import-json', 'btn-undo', 'btn-redo',
           'btn-add-child', 'btn-add-sibling', 'btn-edit-node',
-          'btn-duplicate-node', 'btn-delete-node', 'btn-move-up', 'btn-move-down'
+          'btn-duplicate-node', 'btn-delete-node', 'btn-move-up', 'btn-move-down',
+          'm-btn-add-child', 'm-btn-add-sibling', 'm-btn-edit', 'm-btn-delete'
         ];
         lockIds.forEach(id => {
           const el = document.getElementById(id);
@@ -5037,6 +5241,26 @@
           isDragging = true;
           moved = false;
           currentDropTarget = null;
+          let longPressTimer = null;
+          if (e.pointerType === 'touch') {
+            el.classList.add('long-press-active');
+            const px = e.clientX;
+            const py = e.clientY;
+            longPressTimer = setTimeout(() => {
+              el.classList.remove('long-press-active');
+              if (!moved && isDragging) {
+                isDragging = false;
+                openNodeContextMenu(node.id, px, py);
+              }
+            }, 520);
+          }
+          el._clearLongPress = () => {
+            el.classList.remove('long-press-active');
+            if (longPressTimer) {
+              clearTimeout(longPressTimer);
+              longPressTimer = null;
+            }
+          };
           startClientX = e.clientX;
           startClientY = e.clientY;
           origX = node.x;
@@ -5067,6 +5291,7 @@
 
           if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
             moved = true;
+            if (el._clearLongPress) el._clearLongPress();
             pushHistory();
           }
 
@@ -5109,6 +5334,7 @@
         });
 
         const endDrag = e => {
+          if (el._clearLongPress) el._clearLongPress();
           if (!isDragging) return;
           isDragging = false;
           const dropInfo = currentDropTarget;
@@ -5367,6 +5593,38 @@
           e.preventDefault();
           const factor = e.deltaY < 0 ? 1.1 : 0.9;
           zoomAtPoint(factor, e.clientX, e.clientY);
+        }, { passive: false });
+
+        // Pinch-to-zoom 2 jari di perangkat mobile/tablet
+        let pinchStartDist = 0;
+        let pinchMidX = 0;
+        let pinchMidY = 0;
+        viewportEl.addEventListener('touchstart', e => {
+          if (e.touches && e.touches.length === 2) {
+            isPanning = false;
+            const t0 = e.touches[0];
+            const t1 = e.touches[1];
+            pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+            pinchMidX = (t0.clientX + t1.clientX) / 2;
+            pinchMidY = (t0.clientY + t1.clientY) / 2;
+          }
+        }, { passive: true });
+        viewportEl.addEventListener('touchmove', e => {
+          if (e.touches && e.touches.length === 2) {
+            e.preventDefault();
+            const t0 = e.touches[0];
+            const t1 = e.touches[1];
+            const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+            const midX = (t0.clientX + t1.clientX) / 2;
+            const midY = (t0.clientY + t1.clientY) / 2;
+            const factor = dist / pinchStartDist;
+            if (Math.abs(factor - 1) > 0.015) {
+              zoomAtPoint(factor, midX, midY);
+              pinchStartDist = dist;
+              pinchMidX = midX;
+              pinchMidY = midY;
+            }
+          }
         }, { passive: false });
       }
 
@@ -6365,6 +6623,24 @@
         document.addEventListener('click', e => {
           if (!e.target.closest('#node-context-menu')) closeNodeContextMenu();
         });
+
+        // Event Mobile Dock & Properti Bottom Sheet
+        const mAddChild = document.getElementById('m-btn-add-child');
+        const mAddSibling = document.getElementById('m-btn-add-sibling');
+        const mEdit = document.getElementById('m-btn-edit');
+        const mNotulen = document.getElementById('m-btn-notulen');
+        const mDelete = document.getElementById('m-btn-delete');
+        const mInspToggle = document.getElementById('btn-mobile-inspector');
+        if (mAddChild) mAddChild.addEventListener('click', () => addChildNode(state.selectedId));
+        if (mAddSibling) mAddSibling.addEventListener('click', () => addSiblingNode(state.selectedId));
+        if (mEdit) mEdit.addEventListener('click', () => startInlineEdit(state.selectedId));
+        if (mNotulen) mNotulen.addEventListener('click', () => exportNodeNotulenToDocx(state.selectedId));
+        if (mDelete) mDelete.addEventListener('click', () => deleteNode(state.selectedId));
+        if (mInspToggle) {
+          mInspToggle.addEventListener('click', () => {
+            inspectorPanel.classList.toggle('hidden');
+          });
+        }
 
       function showToast(message) {
         const container = document.getElementById('toast-container');
