@@ -3,7 +3,7 @@
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran Studio — V8 (Google Drive Sync)</title>
+  <title>PetaPikiran Studio — V88 (Google Drive Sync)</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <!-- Google Identity Services & Google API (Picker + Drive) -->
@@ -1744,13 +1744,8 @@
       'use strict';
 
       // ========================================================================
-      // KONFIGURASI PEMILIK APLIKASI (DIISI SEKALI OLEH DEVELOPER)
-      // Pengguna akhir cukup klik "Masuk dengan Google" tanpa perlu mengatur apa pun.
+      // KONFIGURASI PEMILIK APLIKASI (SUDAH TERPASANG)
       // ========================================================================
-
-      // CLIENT ID : 321760386885-0dk38qn7o5f465lq2k3ek9mkoa55h5n5.apps.googleusercontent.com
-      // API KEY : AIzaSyCfWg5G7scSQ_xs_Jpf3gM4NSLWGt31ih4
-
       const DEFAULT_GOOGLE_CLIENT_ID = '321760386885-0dk38qn7o5f465lq2k3ek9mkoa55h5n5.apps.googleusercontent.com';
       const DEFAULT_GOOGLE_API_KEY = 'AIzaSyCfWg5G7scSQ_xs_Jpf3gM4NSLWGt31ih4';
 
@@ -2177,6 +2172,10 @@
       }
 
       function requestGoogleSignIn(promptMode = 'select_account') {
+        if (window.location.protocol === 'file:') {
+          showToast('Buka aplikasi melalui server HTTP/HTTPS (bukan file://) agar Google Sign-In aktif.');
+          return;
+        }
         if (!isOAuthConfigured()) {
           showToast('Konfigurasi Google Client ID belum diisi oleh admin aplikasi.');
           return;
@@ -2397,7 +2396,7 @@
 
       function sanitizeDriveFileName(titleStr) {
         const clean = String(titleStr || 'Peta Pikiran')
-          .replace(/[\/:*?"<>|]+/g, '-')
+          .replace(/[\\/:*?"<>|]+/g, '-')
           .trim() || 'Peta Pikiran';
         return clean.toLowerCase().endsWith('.json') ? clean : `${clean}.json`;
       }
@@ -2422,20 +2421,12 @@
 
         const boundary = 'petapikiran_multipart_' + Date.now();
         const multipartBody =
-          `--${boundary}
-` +
-          `Content-Type: application/json; charset=UTF-8
-
-` +
-          `${JSON.stringify(metadata)}
-` +
-          `--${boundary}
-` +
-          `Content-Type: application/json; charset=UTF-8
-
-` +
-          `${contentStr}
-` +
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${contentStr}\r\n` +
           `--${boundary}--`;
 
         setSaveStatusIndicator('syncing', 'Membuat file di Google Drive...');
@@ -2782,8 +2773,7 @@
           const children = getChildren(node.id);
           children.forEach((child, idx) => {
             const nextNum = numbering ? `${numbering}.${idx + 1}` : `${idx + 1}`;
-            traverse(child, level + 1, nextNum, (node.text || '').replace(/
-+/g, ' '));
+            traverse(child, level + 1, nextNum, (node.text || '').replace(/\n+/g, ' '));
           });
         }
 
@@ -2792,8 +2782,7 @@
       }
 
       function buildWordRunsXml(text, opts = {}) {
-        const lines = String(text || '').split('
-');
+        const lines = String(text || '').split('\n');
         const rPrParts = [];
         if (opts.bold) rPrParts.push('<w:b/>');
         if (opts.italic) rPrParts.push('<w:i/>');
@@ -3041,10 +3030,8 @@
           cells += makeExcelInlineCellXml(2 + maxDepth + 2, excelRowNum, baseStyle, item.note);
 
           const lineCount = Math.max(
-            (item.text || '').split('
-').length,
-            (item.note || '').split('
-').length
+            (item.text || '').split('\n').length,
+            (item.note || '').split('\n').length
           );
           const rowHeight = Math.max(22, lineCount * 18 + 6);
           sheetRowsXml += `<row r="${excelRowNum}" ht="${rowHeight}" customHeight="1">${cells}</row>`;
@@ -3532,8 +3519,7 @@
           sourceRootId: rootCopy.id,
           items
         };
-        showToast(`"${rootCopy.text.split('
-')[0]}" disalin (Tekan Ctrl+V untuk tempel)`);
+        showToast(`"${rootCopy.text.split('\n')[0]}" disalin (Tekan Ctrl+V untuk tempel)`);
         return true;
       }
 
@@ -3624,8 +3610,7 @@
         state.selectedId = node.id;
         autoArrangeCurrentLayout();
         saveToStorage();
-        showToast(`Cabang digabungkan ke "${newParent.text.split('
-')[0]}"`);
+        showToast(`Cabang digabungkan ke "${newParent.text.split('\n')[0]}"`);
         return true;
       }
 
@@ -3725,8 +3710,7 @@
         autoArrangeCurrentLayout();
         saveToStorage();
         const posLabel = position === 'top' ? 'atas' : 'bawah';
-        showToast(`Urutan dipindahkan ke ${posLabel} "${target.text.split('
-')[0]}" (#${insertIdx + 1})`);
+        showToast(`Urutan dipindahkan ke ${posLabel} "${target.text.split('\n')[0]}" (#${insertIdx + 1})`);
         return true;
       }
 
@@ -3744,10 +3728,8 @@
         const fSize = getEffectiveFontSize(node);
         const iSize = getEffectiveIconSize(node);
         const hasVisualIcon = Boolean(node.icon || isValidImageUrl(node.iconUrl));
-        const lines = (node.text || 'Topik').split('
-');
-        const noteLines = node.note ? node.note.split('
-') : [];
+        const lines = (node.text || 'Topik').split('\n');
+        const noteLines = node.note ? node.note.split('\n') : [];
         const maxLen = lines.reduce((m, l) => Math.max(m, l.length), 6);
         const estW = node.customWidth || Math.max(100, maxLen * (fSize * 0.58) + (hasVisualIcon ? iSize + 40 : 36));
         const textH = lines.length * (fSize * 1.38);
@@ -4349,8 +4331,7 @@
           finished = true;
           state.editingId = null;
           if (saveChanges) {
-            const newText = (nodeEl.innerText || '').replace(/
-/g, '').trim();
+            const newText = (nodeEl.innerText || '').replace(/\r/g, '').trim();
             if (newText && newText !== node.text) {
               pushHistory();
               node.text = newText;
@@ -4400,8 +4381,7 @@
           finished = true;
           state.editingId = null;
           if (saveChanges) {
-            const newNote = (noteEl.innerText || '').replace(/
-/g, '').trim();
+            const newNote = (noteEl.innerText || '').replace(/\r/g, '').trim();
             if (newNote !== (node.note || '')) {
               pushHistory();
               node.note = newNote;
@@ -4833,8 +4813,7 @@
           const padY = isRoot ? 14 : 10;
           const useEmojiPrefix = node.icon && !isValidImageUrl(node.iconUrl);
           const label = (useEmojiPrefix ? node.icon + ' ' : '') + node.text;
-          const rawParagraphs = label.split('
-');
+          const rawParagraphs = label.split('\n');
           const innerMaxW = node.customWidth ? Math.max(60, node.customWidth - padX * 2) : Infinity;
 
           const lines = [];
@@ -4859,8 +4838,7 @@
           ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
           const noteLines = [];
           if (hasNote) {
-            ('📝 ' + node.note).split('
-').forEach(np => {
+            ('📝 ' + node.note).split('\n').forEach(np => {
               wrapCanvasText(ctx, np, noteWrapW).forEach(wnl => noteLines.push(wnl));
             });
           }
@@ -5059,64 +5037,34 @@
           byteLength += bytes.length;
         }
 
-        pushStr('%PDF-1.4
-');
+        pushStr('%PDF-1.4\n');
 
         offsets.push(byteLength);
-        pushStr('1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
-endobj
-');
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
         offsets.push(byteLength);
-        pushStr('2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
-endobj
-');
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
 
         offsets.push(byteLength);
-        pushStr(`3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>
-endobj
-`);
+        pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
 
         offsets.push(byteLength);
-        pushStr(`4 0 obj
-<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>
-stream
-`);
+        pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
         pushBytes(imgBytes);
-        pushStr('
-endstream
-endobj
-');
+        pushStr('\nendstream\nendobj\n');
 
-        const contentStream = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q
-`;
+        const contentStream = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q\n`;
         offsets.push(byteLength);
-        pushStr(`5 0 obj
-<< /Length ${contentStream.length} >>
-stream
-${contentStream}endstream
-endobj
-`);
+        pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
 
         const xrefStart = byteLength;
-        pushStr(`xref
-0 ${offsets.length}
-`);
-        pushStr('0000000000 65535 f 
-');
+        pushStr(`xref\n0 ${offsets.length}\n`);
+        pushStr('0000000000 65535 f \n');
         for (let i = 1; i < offsets.length; i++) {
-          pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n 
-');
+          pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
         }
 
-        pushStr(`trailer
-<< /Size ${offsets.length} /Root 1 0 R >>
-startxref
-${xrefStart}
-%%EOF`);
+        pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
 
         return new Blob(chunks, { type: 'application/pdf' });
       }
