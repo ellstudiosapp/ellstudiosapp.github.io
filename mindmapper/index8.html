@@ -3,12 +3,11 @@
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran Studio — V888.888 (Google Drive Sync)</title>
+  <title>PetaPikiran Studio — V88HOKI (Google Drive Sync)</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js" crossorigin="anonymous"></script>
-  <!-- Google Identity Services & Google API (Picker + Drive) -->
+  <!-- Google Identity Services (Single Sign-In + Drive OAuth Token) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="https://apis.google.com/js/api.js" async defer></script>
   <style>
     /* ==========================================================================
        VARIABEL TEMA & RESET DASAR (100% Mandiri Tanpa Dependensi Eksternal)
@@ -105,15 +104,17 @@
 
     .auth-card {
       width: 100%;
-      max-width: 450px;
+      max-width: 470px;
+      max-height: 92vh;
+      overflow-y: auto;
       background: var(--bg-surface-solid);
       border: 1px solid var(--border-color);
       border-radius: 20px;
-      padding: 28px;
+      padding: 26px;
       box-shadow: var(--shadow-lg);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .auth-header {
@@ -152,6 +153,7 @@
       color: var(--accent);
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
     }
 
@@ -224,6 +226,41 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .folder-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+      padding: 4px;
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+    }
+
+    .folder-option-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-canvas);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .folder-option-item:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .folder-option-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
     }
 
     /* ==========================================================================
@@ -1336,7 +1373,7 @@
 <body>
 
   <!-- ========================================================================
-       GERBANG SINGLE SIGN-IN GOOGLE & PILIH FOLDER GOOGLE DRIVE (RAMAH AWAM)
+       GERBANG SINGLE SIGN-IN GOOGLE & PILIH / BUAT FOLDER GOOGLE DRIVE
        ======================================================================== -->
   <section class="auth-gate" id="auth-gate">
     <div class="auth-card">
@@ -1358,12 +1395,12 @@
       </div>
 
       <p class="auth-sub">
-        Silakan masuk dengan akun Google Anda, lalu pilih folder Google Drive tempat menyimpan file peta pikiran. Semua perubahan akan tersimpan otomatis dan tidak tercampur dengan pengguna lain.
+        Masuk dengan akun Google Anda, lalu tentukan folder Google Drive tempat menyimpan file peta pikiran. Semua perubahan tersimpan otomatis dan terisolasi per akun.
       </p>
 
       <!-- Langkah 1: Sign-In Akun Google -->
       <div class="auth-step-box">
-        <div class="auth-step-title">Langkah 1 • Masuk Akun Google</div>
+        <div class="auth-step-title"><span>Langkah 1 • Akun Google</span></div>
         <div id="auth-signed-out-view">
           <button type="button" class="google-signin-btn" id="btn-google-signin">
             <svg width="18" height="18" viewBox="0 0 48 48">
@@ -1388,15 +1425,25 @@
         </div>
       </div>
 
-      <!-- Langkah 2: Pilih Folder Google Drive yang Diizinkan -->
+      <!-- Langkah 2: Pilih atau Buat Folder Google Drive -->
       <div class="auth-step-box" id="auth-folder-step" style="opacity: 0.55; pointer-events: none;">
-        <div class="auth-step-title">Langkah 2 • Pilih Folder Google Drive</div>
-        <div style="font-size: 12.5px; color: var(--text-secondary);" id="gate-folder-desc">
-          Tentukan folder di Google Drive Anda yang diizinkan untuk menyimpan file peta pikiran.
+        <div class="auth-step-title">
+          <span>Langkah 2 • Folder Google Drive</span>
+          <button type="button" class="btn" id="btn-refresh-gate-folders" style="padding: 2px 7px; font-size: 11px;">↻ Segarkan</button>
         </div>
+        <div style="font-size: 12.5px; color: var(--text-secondary);" id="gate-folder-desc">
+          Pilih folder yang sudah ada atau buat folder baru di Google Drive Anda untuk menyimpan file JSON peta pikiran.
+        </div>
+
+        <div class="folder-picker-list" id="gate-folder-list">
+          <div style="padding: 12px; text-align: center; font-size: 12px; color: var(--text-secondary);">
+            Silakan login terlebih dahulu untuk memuat folder Google Drive Anda.
+          </div>
+        </div>
+
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-primary" id="btn-pick-drive-folder" style="flex: 1;">
-            📁 Pilih Folder Google Drive
+          <button type="button" class="btn btn-primary" id="btn-create-drive-folder" style="flex: 1;">
+            📁 + Buat Folder Baru di Drive
           </button>
           <button type="button" class="btn" id="btn-continue-saved-folder" style="display: none; flex: 1;">
             Lanjutkan ke Folder Terakhir →
@@ -1711,7 +1758,7 @@
           <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Folder Terpilih</div>
           <div style="font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="modal-folder-name">-</div>
         </div>
-        <button type="button" class="btn" id="btn-change-drive-folder" style="font-size: 12px;">Ganti Folder</button>
+        <button type="button" class="btn" id="btn-change-drive-folder" style="font-size: 12px;">Ganti / Buat Folder</button>
       </div>
 
       <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -1744,10 +1791,9 @@
       'use strict';
 
       // ========================================================================
-      // KONFIGURASI PEMILIK APLIKASI (SUDAH TERPASANG)
+      // KONFIGURASI PEMILIK APLIKASI (TANPA MEMERLUKAN GOOGLE PICKER / API KEY)
       // ========================================================================
       const DEFAULT_GOOGLE_CLIENT_ID = '321760386885-0dk38qn7o5f465lq2k3ek9mkoa55h5n5.apps.googleusercontent.com';
-      const DEFAULT_GOOGLE_API_KEY = 'AIzaSyCfWg5G7scSQ_xs_Jpf3gM4NSLWGt31ih4';
 
       const GOOGLE_SCOPES = [
         'openid',
@@ -1764,11 +1810,10 @@
       // State Autentikasi & Google Drive per Pengguna
       let authState = {
         clientId: '',
-        apiKey: '',
         accessToken: '',
         tokenExpiresAt: 0,
         user: null,          // { email, name, picture, sub }
-        folderId: '',        // ID folder Drive yang dipilih pengguna
+        folderId: '',        // ID folder Drive yang dipilih/dibuat pengguna
         folderName: '',
         activeFileId: '',    // ID file .json aktif di dalam folder Drive
         activeFileName: '',
@@ -1778,7 +1823,6 @@
       };
 
       let tokenClient = null;
-      let pickerApiLoaded = false;
 
       // Palet Warna Kurasi Modern (Background, Border, Teks)
       const COLOR_PALETTE = [
@@ -1832,7 +1876,6 @@
 
       let activeEmojiCategory = 'populer';
 
-      // Helper merender Twemoji SVG dengan aman
       function parseTwemojiSafe(targetEl) {
         if (window.twemoji && typeof window.twemoji.parse === 'function') {
           try {
@@ -1845,7 +1888,6 @@
         }
       }
 
-      // Helper ukuran huruf & ukuran ikon standar per node
       function getEffectiveFontSize(node) {
         if (typeof node.fontSize === 'number' && !Number.isNaN(node.fontSize)) {
           return Math.max(10, Math.min(48, node.fontSize));
@@ -2102,20 +2144,14 @@
       const inspNote = document.getElementById('insp-note');
 
       // ========================================================================
-      // MODUL GOOGLE SINGLE SIGN-IN, PERSISTENSI SESI REFRESH & GOOGLE DRIVE
+      // MODUL GOOGLE SINGLE SIGN-IN, PEMILIH FOLDER LANGSUNG & AUTO-SAVE DRIVE
       // ========================================================================
       function loadOAuthConfig() {
         authState.clientId = (DEFAULT_GOOGLE_CLIENT_ID || '').trim();
-        authState.apiKey = (DEFAULT_GOOGLE_API_KEY || '').trim();
       }
 
       function isOAuthConfigured() {
-        return (
-          authState.clientId &&
-          !authState.clientId.startsWith('ISI_DENGAN_') &&
-          authState.apiKey &&
-          !authState.apiKey.startsWith('ISI_DENGAN_')
-        );
+        return authState.clientId && !authState.clientId.startsWith('ISI_DENGAN_');
       }
 
       function saveSessionToStorage() {
@@ -2229,14 +2265,6 @@
       }
 
       function initGoogleLibraries(retryCount = 0) {
-        if (window.gapi && !pickerApiLoaded) {
-          window.gapi.load('picker', {
-            callback: () => {
-              pickerApiLoaded = true;
-            }
-          });
-        }
-
         if (window.google && window.google.accounts && window.google.accounts.oauth2) {
           if (!tokenClient && isOAuthConfigured()) {
             tokenClient = window.google.accounts.oauth2.initTokenClient({
@@ -2324,6 +2352,7 @@
 
           saveSessionToStorage();
           updateAuthGateUI();
+          await renderGateFolderList();
           showToast(`Berhasil masuk sebagai ${authState.user.email}`);
         } catch (err) {
           console.error(err);
@@ -2366,10 +2395,10 @@
           authState.activeFileId = savedPref.activeFileId || '';
           authState.activeFileName = savedPref.activeFileName || '';
 
-          folderDesc.innerHTML = `Folder terakhir Anda: <strong>${escapeHtmlSimple(authState.folderName)}</strong>. Anda dapat langsung melanjutkan atau memilih folder lain.`;
+          folderDesc.innerHTML = `Folder terakhir Anda: <strong>${escapeHtmlSimple(authState.folderName)}</strong>. Pilih folder di bawah atau buat folder baru.`;
           btnContinue.style.display = 'inline-flex';
         } else {
-          folderDesc.textContent = 'Tentukan folder di Google Drive Anda yang diizinkan untuk menyimpan file peta pikiran.';
+          folderDesc.textContent = 'Pilih folder yang sudah ada atau buat folder baru di Google Drive Anda untuk menyimpan file JSON peta pikiran.';
           btnContinue.style.display = 'none';
         }
       }
@@ -2403,45 +2432,6 @@
         showToast('Anda telah keluar dari akun Google');
       }
 
-      async function openGoogleFolderPicker() {
-        try {
-          const token = await ensureValidAccessToken();
-          if (!pickerApiLoaded || !window.google || !window.google.picker) {
-            showToast('Menyiapkan pemilih folder Google Drive, silakan klik sekali lagi...');
-            return;
-          }
-
-          const folderView = new window.google.picker.DocsView(window.google.picker.ViewId.FOLDERS)
-            .setIncludeFolders(true)
-            .setSelectFolderEnabled(true)
-            .setMimeTypes('application/vnd.google-apps.folder');
-
-          const picker = new window.google.picker.PickerBuilder()
-            .setAppId(authState.clientId.split('-')[0])
-            .setOAuthToken(token)
-            .setDeveloperKey(authState.apiKey)
-            .addView(folderView)
-            .setTitle('Pilih Folder Google Drive yang Diizinkan untuk PetaPikiran Studio')
-            .setCallback(async (data) => {
-              if (data.action === window.google.picker.Action.PICKED && data.docs && data.docs[0]) {
-                const picked = data.docs[0];
-                authState.folderId = picked.id;
-                authState.folderName = picked.name || 'Folder Terpilih';
-                authState.activeFileId = '';
-                authState.activeFileName = '';
-                saveUserDrivePref();
-                await enterWorkspaceWithDriveFolder();
-              }
-            })
-            .build();
-
-          picker.setVisible(true);
-        } catch (err) {
-          console.error(err);
-          showToast('Gagal membuka pemilih folder: ' + err.message);
-        }
-      }
-
       async function driveApiFetch(url, options = {}) {
         const token = await ensureValidAccessToken();
         const headers = Object.assign({}, options.headers || {}, {
@@ -2449,7 +2439,6 @@
         });
         let res = await fetch(url, Object.assign({}, options, { headers }));
 
-        // Jika token ditolak server (401), paksa perbarui token sekali lalu ulangi
         if (res.status === 401) {
           authState.accessToken = '';
           authState.tokenExpiresAt = 0;
@@ -2463,6 +2452,112 @@
           throw new Error(`Drive API (${res.status}): ${errText}`);
         }
         return res;
+      }
+
+      // Daftar folder yang diizinkan diakses oleh aplikasi (scope drive.file)
+      async function listAccessibleDriveFolders() {
+        const q = encodeURIComponent(
+          `mimeType = 'application/vnd.google-apps.folder' and trashed = false`
+        );
+        const fields = encodeURIComponent('files(id, name, modifiedTime)');
+        const orderBy = encodeURIComponent('modifiedTime desc');
+        const res = await driveApiFetch(
+          `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&orderBy=${orderBy}&pageSize=50`
+        );
+        const data = await res.json();
+        return data.files || [];
+      }
+
+      async function createNewDriveFolder(folderTitle) {
+        const cleanName = String(folderTitle || 'PetaPikiran Studio')
+          .replace(/[\\/:*?"<>|]+/g, '-')
+          .trim() || 'PetaPikiran Studio';
+
+        const res = await driveApiFetch(
+          'https://www.googleapis.com/drive/v3/files?fields=id,name,modifiedTime',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json; charset=UTF-8'
+            },
+            body: JSON.stringify({
+              name: cleanName,
+              mimeType: 'application/vnd.google-apps.folder'
+            })
+          }
+        );
+        return await res.json();
+      }
+
+      async function renderGateFolderList() {
+        const listEl = document.getElementById('gate-folder-list');
+        if (!authState.user) return;
+        listEl.innerHTML = '<div style="padding: 12px; text-align: center; font-size: 12px; color: var(--text-secondary);">Memuat folder Google Drive Anda...</div>';
+
+        try {
+          let folders = await listAccessibleDriveFolders();
+
+          // Jika pengguna baru pertama kali memakai aplikasi dan belum punya folder aplikasi,
+          // buatkan folder default "PetaPikiran Studio" secara otomatis di latar belakang
+          if (folders.length === 0) {
+            const autoFolder = await createNewDriveFolder('PetaPikiran Studio');
+            folders = [autoFolder];
+          }
+
+          listEl.innerHTML = '';
+          folders.forEach(folder => {
+            const row = document.createElement('div');
+            row.className = 'folder-option-item' + (folder.id === authState.folderId ? ' active' : '');
+
+            const modDate = folder.modifiedTime
+              ? new Date(folder.modifiedTime).toLocaleDateString('id-ID', { dateStyle: 'medium' })
+              : 'Baru saja';
+
+            row.innerHTML = `
+              <div style="min-width: 0; flex: 1;">
+                <div style="font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  📁 ${escapeHtmlSimple(folder.name)}
+                </div>
+                <div style="font-size: 11px; color: var(--text-secondary);">Folder Google Drive • ${escapeHtmlSimple(modDate)}</div>
+              </div>
+              <span style="font-size: 11.5px; font-weight: 700; color: var(--accent);">Buka →</span>
+            `;
+
+            row.addEventListener('click', async () => {
+              authState.folderId = folder.id;
+              authState.folderName = folder.name;
+              if (loadUserDrivePref().folderId !== folder.id) {
+                authState.activeFileId = '';
+                authState.activeFileName = '';
+              }
+              saveUserDrivePref();
+              await enterWorkspaceWithDriveFolder(false);
+            });
+
+            listEl.appendChild(row);
+          });
+        } catch (err) {
+          console.error(err);
+          listEl.innerHTML = `<div style="padding: 12px; text-align: center; font-size: 12px; color: var(--danger);">Gagal memuat folder: ${escapeHtmlSimple(err.message)}</div>`;
+        }
+      }
+
+      async function promptAndCreateDriveFolder() {
+        try {
+          const name = prompt('Nama folder baru di Google Drive Anda:', 'PetaPikiran Studio');
+          if (name === null) return;
+          const created = await createNewDriveFolder(name);
+          authState.folderId = created.id;
+          authState.folderName = created.name;
+          authState.activeFileId = '';
+          authState.activeFileName = '';
+          saveUserDrivePref();
+          showToast(`Folder "${created.name}" berhasil dibuat`);
+          await enterWorkspaceWithDriveFolder(false);
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membuat folder Drive: ' + err.message);
+        }
       }
 
       async function listJsonFilesInSelectedFolder() {
@@ -2668,7 +2763,6 @@
         document.getElementById('auth-gate').classList.add('hidden');
         updateTopbarDriveLabels();
 
-        // Muat cadangan lokal seketika agar kanvas langsung tampil cepat saat refresh
         if (loadLocalCacheBackupIfAvailable()) {
           renderAll();
           setTimeout(() => fitToScreen(false), 60);
@@ -2691,16 +2785,13 @@
           }
         } catch (err) {
           console.error(err);
+          document.getElementById('auth-gate').classList.remove('hidden');
+          updateAuthGateUI();
           if (isSilentRestore) {
-            // Jika silent refresh diblokir browser karena sesi Google perlu klik ulang,
-            // kembalikan ke gerbang login dengan akun & folder sudah terisi siap klik 1x
-            document.getElementById('auth-gate').classList.remove('hidden');
-            updateAuthGateUI();
             showToast('Sesi Google berakhir, klik "Lanjutkan ke Folder Terakhir" untuk menyambung ulang');
           } else {
-            showToast('Folder tidak dapat diakses lagi, silakan pilih ulang folder Drive');
-            document.getElementById('auth-gate').classList.remove('hidden');
-            updateAuthGateUI();
+            showToast('Folder tidak dapat diakses, silakan pilih atau buat folder baru');
+            renderGateFolderList();
           }
         }
       }
@@ -3276,6 +3367,8 @@
           updateAuthGateUI();
           if (authState.folderId) {
             enterWorkspaceWithDriveFolder(true);
+          } else {
+            renderGateFolderList();
           }
         }
       }
@@ -5222,12 +5315,13 @@
       function bindEvents() {
         setupViewportPanZoom();
 
-        // Event Gerbang Login Google & Pemilihan Folder Drive
+        // Event Gerbang Login Google & Pemilih Folder Drive Langsung
         document.getElementById('btn-google-signin').addEventListener('click', () => {
           requestGoogleSignIn('select_account');
         });
         document.getElementById('btn-gate-signout').addEventListener('click', signOutGoogle);
-        document.getElementById('btn-pick-drive-folder').addEventListener('click', openGoogleFolderPicker);
+        document.getElementById('btn-refresh-gate-folders').addEventListener('click', renderGateFolderList);
+        document.getElementById('btn-create-drive-folder').addEventListener('click', promptAndCreateDriveFolder);
         document.getElementById('btn-continue-saved-folder').addEventListener('click', () => {
           enterWorkspaceWithDriveFolder(false);
         });
@@ -5241,7 +5335,9 @@
         document.getElementById('btn-modal-signout').addEventListener('click', signOutGoogle);
         document.getElementById('btn-change-drive-folder').addEventListener('click', () => {
           document.getElementById('drive-manager-modal').classList.remove('open');
-          openGoogleFolderPicker();
+          document.getElementById('auth-gate').classList.remove('hidden');
+          updateAuthGateUI();
+          renderGateFolderList();
         });
         document.getElementById('btn-refresh-drive-files').addEventListener('click', openDriveFileManagerModal);
         document.getElementById('btn-drive-sync-now').addEventListener('click', async () => {
