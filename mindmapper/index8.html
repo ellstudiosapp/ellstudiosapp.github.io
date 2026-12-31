@@ -3,7 +3,7 @@
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PetaPikiran Studio — V888888 (Google Drive Sync)</title>
+  <title>PetaPikiran Studio — V888.888 (Google Drive Sync)</title>
   <!-- Pustaka Twemoji Online untuk Rendering Ikon Emoji Konsisten & Lengkap -->
   <script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <!-- Google Identity Services & Google API (Picker + Drive) -->
@@ -1756,6 +1756,7 @@
         'https://www.googleapis.com/auth/drive.file'
       ].join(' ');
 
+      const SESSION_STORAGE_KEY = 'petapikiran_google_session_v1';
       const STORAGE_PREFIX = 'petapikiran_studio_v1';
       const DRIVE_PREF_PREFIX = 'petapikiran_drive_pref_v1';
       const THEME_KEY = 'petapikiran_theme_v1';
@@ -2101,7 +2102,7 @@
       const inspNote = document.getElementById('insp-note');
 
       // ========================================================================
-      // MODUL GOOGLE SINGLE SIGN-IN, GOOGLE PICKER & AUTO-SAVE GOOGLE DRIVE
+      // MODUL GOOGLE SINGLE SIGN-IN, PERSISTENSI SESI REFRESH & GOOGLE DRIVE
       // ========================================================================
       function loadOAuthConfig() {
         authState.clientId = (DEFAULT_GOOGLE_CLIENT_ID || '').trim();
@@ -2115,6 +2116,47 @@
           authState.apiKey &&
           !authState.apiKey.startsWith('ISI_DENGAN_')
         );
+      }
+
+      function saveSessionToStorage() {
+        if (!authState.user) return;
+        try {
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+            user: authState.user,
+            accessToken: authState.accessToken,
+            tokenExpiresAt: authState.tokenExpiresAt
+          }));
+        } catch (_) {}
+      }
+
+      function clearSessionFromStorage() {
+        try {
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+        } catch (_) {}
+      }
+
+      function restoreSavedSessionFromStorage() {
+        try {
+          const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+          if (!raw) return false;
+          const saved = JSON.parse(raw);
+          if (!saved || !saved.user || !saved.user.email) return false;
+
+          authState.user = saved.user;
+          authState.accessToken = saved.accessToken || '';
+          authState.tokenExpiresAt = Number(saved.tokenExpiresAt) || 0;
+
+          const pref = loadUserDrivePref();
+          if (pref && pref.folderId) {
+            authState.folderId = pref.folderId;
+            authState.folderName = pref.folderName || 'Folder Google Drive';
+            authState.activeFileId = pref.activeFileId || '';
+            authState.activeFileName = pref.activeFileName || '';
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
       }
 
       function getUserScopedStorageKey() {
@@ -2149,6 +2191,43 @@
         }
       }
 
+      function loadLocalCacheBackupIfAvailable() {
+        try {
+          const raw = localStorage.getItem(getUserScopedStorageKey());
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.nodes === 'object' && parsed.nodes.root) {
+            state.title = parsed.title || 'Peta Pikiran';
+            state.nodes = parsed.nodes;
+            state.selectedId = 'root';
+            normalizeAllSiblingOrders();
+            titleInputEl.value = state.title;
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      function waitForTokenClientReady(timeoutMs = 7500) {
+        return new Promise((resolve, reject) => {
+          if (tokenClient) {
+            resolve(tokenClient);
+            return;
+          }
+          const start = Date.now();
+          const timer = setInterval(() => {
+            initGoogleLibraries(99);
+            if (tokenClient) {
+              clearInterval(timer);
+              resolve(tokenClient);
+            } else if (Date.now() - start > timeoutMs) {
+              clearInterval(timer);
+              reject(new Error('Layanan Google Sign-In belum siap'));
+            }
+          }, 200);
+        });
+      }
+
       function initGoogleLibraries(retryCount = 0) {
         if (window.gapi && !pickerApiLoaded) {
           window.gapi.load('picker', {
@@ -2159,7 +2238,7 @@
         }
 
         if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-          if (isOAuthConfigured()) {
+          if (!tokenClient && isOAuthConfigured()) {
             tokenClient = window.google.accounts.oauth2.initTokenClient({
               client_id: authState.clientId,
               scope: GOOGLE_SCOPES,
@@ -2187,30 +2266,36 @@
           showToast('Menyiapkan layanan Google Sign-In, silakan klik sekali lagi...');
           return;
         }
-        tokenClient.requestAccessToken({ prompt: promptMode });
+        const opts = { prompt: promptMode };
+        if (promptMode === '' && authState.user && authState.user.email) {
+          opts.hint = authState.user.email;
+        }
+        tokenClient.requestAccessToken(opts);
       }
 
       async function ensureValidAccessToken() {
         if (authState.accessToken && Date.now() < authState.tokenExpiresAt - 60000) {
           return authState.accessToken;
         }
+        const client = await waitForTokenClientReady();
         return new Promise((resolve, reject) => {
-          if (!tokenClient) {
-            reject(new Error('Sesi Google belum siap'));
-            return;
-          }
-          const origCallback = tokenClient.callback;
-          tokenClient.callback = (resp) => {
-            tokenClient.callback = origCallback;
+          const origCallback = client.callback;
+          client.callback = (resp) => {
+            client.callback = origCallback;
             if (resp && resp.access_token) {
               authState.accessToken = resp.access_token;
               authState.tokenExpiresAt = Date.now() + ((resp.expires_in || 3500) * 1000);
+              saveSessionToStorage();
               resolve(resp.access_token);
             } else {
               reject(new Error(resp && resp.error ? resp.error : 'Gagal memperbarui sesi Google'));
             }
           };
-          tokenClient.requestAccessToken({ prompt: '' });
+          const opts = { prompt: '' };
+          if (authState.user && authState.user.email) {
+            opts.hint = authState.user.email;
+          }
+          client.requestAccessToken(opts);
         });
       }
 
@@ -2237,6 +2322,7 @@
             picture: profile.picture || ''
           };
 
+          saveSessionToStorage();
           updateAuthGateUI();
           showToast(`Berhasil masuk sebagai ${authState.user.email}`);
         } catch (err) {
@@ -2302,6 +2388,7 @@
           } catch (_) {}
         }
         clearTimeout(authState.syncTimer);
+        clearSessionFromStorage();
         authState.accessToken = '';
         authState.tokenExpiresAt = 0;
         authState.user = null;
@@ -2360,7 +2447,17 @@
         const headers = Object.assign({}, options.headers || {}, {
           Authorization: `Bearer ${token}`
         });
-        const res = await fetch(url, Object.assign({}, options, { headers }));
+        let res = await fetch(url, Object.assign({}, options, { headers }));
+
+        // Jika token ditolak server (401), paksa perbarui token sekali lalu ulangi
+        if (res.status === 401) {
+          authState.accessToken = '';
+          authState.tokenExpiresAt = 0;
+          const freshToken = await ensureValidAccessToken();
+          headers.Authorization = `Bearer ${freshToken}`;
+          res = await fetch(url, Object.assign({}, options, { headers }));
+        }
+
         if (!res.ok) {
           const errText = await res.text();
           throw new Error(`Drive API (${res.status}): ${errText}`);
@@ -2567,9 +2664,15 @@
         document.getElementById('modal-active-folder-name').textContent = label;
       }
 
-      async function enterWorkspaceWithDriveFolder() {
+      async function enterWorkspaceWithDriveFolder(isSilentRestore = false) {
         document.getElementById('auth-gate').classList.add('hidden');
         updateTopbarDriveLabels();
+
+        // Muat cadangan lokal seketika agar kanvas langsung tampil cepat saat refresh
+        if (loadLocalCacheBackupIfAvailable()) {
+          renderAll();
+          setTimeout(() => fitToScreen(false), 60);
+        }
 
         try {
           const files = await listJsonFilesInSelectedFolder();
@@ -2588,9 +2691,17 @@
           }
         } catch (err) {
           console.error(err);
-          showToast('Folder tidak dapat diakses lagi, silakan pilih ulang folder Drive');
-          document.getElementById('auth-gate').classList.remove('hidden');
-          updateAuthGateUI();
+          if (isSilentRestore) {
+            // Jika silent refresh diblokir browser karena sesi Google perlu klik ulang,
+            // kembalikan ke gerbang login dengan akun & folder sudah terisi siap klik 1x
+            document.getElementById('auth-gate').classList.remove('hidden');
+            updateAuthGateUI();
+            showToast('Sesi Google berakhir, klik "Lanjutkan ke Folder Terakhir" untuk menyambung ulang');
+          } else {
+            showToast('Folder tidak dapat diakses lagi, silakan pilih ulang folder Drive');
+            document.getElementById('auth-gate').classList.remove('hidden');
+            updateAuthGateUI();
+          }
         }
       }
 
@@ -3158,6 +3269,15 @@
         setTimeout(() => fitToScreen(false), 60);
         bindEvents();
         initGoogleLibraries();
+
+        // Pulihkan sesi login Google jika pengguna sudah pernah login sebelum refresh
+        const hasSavedSession = restoreSavedSessionFromStorage();
+        if (hasSavedSession) {
+          updateAuthGateUI();
+          if (authState.folderId) {
+            enterWorkspaceWithDriveFolder(true);
+          }
+        }
       }
 
       function initTheme() {
@@ -5108,7 +5228,9 @@
         });
         document.getElementById('btn-gate-signout').addEventListener('click', signOutGoogle);
         document.getElementById('btn-pick-drive-folder').addEventListener('click', openGoogleFolderPicker);
-        document.getElementById('btn-continue-saved-folder').addEventListener('click', enterWorkspaceWithDriveFolder);
+        document.getElementById('btn-continue-saved-folder').addEventListener('click', () => {
+          enterWorkspaceWithDriveFolder(false);
+        });
 
         // Event Manajer File Google Drive di Topbar & Modal
         document.getElementById('btn-open-drive-manager').addEventListener('click', openDriveFileManagerModal);
